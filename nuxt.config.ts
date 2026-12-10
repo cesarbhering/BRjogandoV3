@@ -4,7 +4,7 @@ export default defineNuxtConfig({
   router: { options: { scrollBehaviorType: "smooth" } },
 
   devtools: { enabled: true },
-  ssr: false,
+  ssr: true,
 
   runtimeConfig: {
     // SQLite file for the chat. Override with NUXT_CHAT_DB_PATH on the server.
@@ -12,6 +12,12 @@ export default defineNuxtConfig({
     // Header the reverse proxy puts the visitor's IP in (e.g. "x-real-ip"), used for chat flags.
     // Empty means the socket's own address. Override with NUXT_CHAT_CLIENT_IP_HEADER.
     chatClientIpHeader: "",
+    // Password for /admin (adding X posts to matches). Set NUXT_ADMIN_TOKEN on the server;
+    // while it is empty the admin API only works in development, with the password "admin".
+    adminToken: "",
+    // PandaScore token for server routes (head-to-head). Override with NUXT_PANDASCORE_TOKEN;
+    // when empty, the API_PANDASCORE_TOKEN the Netlify functions use is read instead.
+    pandascoreToken: "",
     public: {
       gtagId: 'G-54X94ZFNWQ',
     }
@@ -27,7 +33,7 @@ export default defineNuxtConfig({
       { code: "en", language: "en-US", name: "English" },
       { code: "pt-BR", language: "pt-BR", name: "Português" },
     ],
-    // English is always the default; the visitor's choice is saved by plugins/locale.client.js
+    // English is always the default; the visitor's choice is saved in a cookie by app/plugins/locale.js
     detectBrowserLanguage: false,
   },
 

@@ -1,7 +1,7 @@
 // Country of a chat user, looked up offline from their IP when they pick a nickname.
 // Uses GeoLite2 data created by MaxMind (https://www.maxmind.com), via the geoip-country package.
 import geoip from "geoip-country";
-import { isCountryCode } from "../../utils/countries";
+import { isCountryCode } from "#shared/utils/countries";
 
 // clientIpHeader names the header the reverse proxy puts the visitor's IP in, for example
 // "x-real-ip" (nginx) or "cf-connecting-ip" (Cloudflare). Leave it empty when Node faces the

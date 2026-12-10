@@ -1,5 +1,6 @@
 const fetch = require("node-fetch");
 const fs = require("fs");
+const path = require("path");
 
 /**
  * Reads the text file with the relevant team or player IDs.
@@ -8,8 +9,9 @@ const fs = require("fs");
  */
 const constructArrayWithRelevantIds = (fileWithIds) => {
   let idsArray = [];
-  if (process.env.DEV === 'true') { // Needed so the file resolves both in local development and in production.
-    fs.readFileSync(fileWithIds)
+  if (process.env.DEV === 'true') {
+    // Locally, read the copy next to this function (helpers/), not one relative to the working directory.
+    fs.readFileSync(path.join(__dirname, fileWithIds))
       .toString()
       .split("\n")
       .forEach((line) => {

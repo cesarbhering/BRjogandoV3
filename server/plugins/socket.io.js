@@ -14,6 +14,7 @@ import {
   NicknameTakenError,
 } from "../chat/db";
 import { lookupCountry } from "../chat/geo";
+import { socketClientInfo } from "../chat/client-info";
 import {
   parseRoom,
   parseNickname,
@@ -136,6 +137,7 @@ export default defineNitroPlugin((nitroApp) => {
         mentions: parseMentions(mentions, text),
         matchPhase: parseMatchPhase(name, matchPhase),
         replyToId: reply.id,
+        client: socketClientInfo(socket.handshake, config.chatClientIpHeader),
       });
       io.to(name).emit("message:new", message);
       return { ok: true, message };

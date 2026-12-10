@@ -6,9 +6,11 @@ const MATCH_PHASES = new Set(["not_started", "running", "finished"]);
 const NICKNAME_PATTERN = /^[\p{L}\p{N}_.\- ]{2,20}$/u;
 const SLUG_PATTERN = /^[a-z0-9_]{3,60}$/;
 
+// "global", "match:<PandaScore match id>" or "player:<PandaScore player id>". A room is only a label
+// on its messages: nothing is stored for it until someone sends the first message.
 export function parseRoom(room) {
   if (room === "global") return room;
-  if (typeof room === "string" && /^match:\d{1,12}$/.test(room)) return room;
+  if (typeof room === "string" && /^(match|player):\d{1,12}$/.test(room)) return room;
   return null;
 }
 

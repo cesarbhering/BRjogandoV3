@@ -1,0 +1,335 @@
+<template>
+  <!-- Upcoming match card ("Próximas partidas"). -->
+  <button type="button" class="big-card" @click="open(matchInfo.id)">
+    <div class="card-header">
+      <img class="game-image" :src="videoGameImage(matchInfo.videogame.name)" :alt="matchInfo.videogame.name" />
+      <div class="header-tags">
+        <img v-if="national" class="national-flag" src="~/assets/image/br-flag.svg" :alt="$t('cards.national')" :title="$t('cards.national')" />
+        <CardsTierTag :match-info="matchInfo" />
+      </div>
+      <div v-if="specialMatchName" class="stage-band">
+        <span class="stage-name">{{ specialMatchName }}</span>
+        <span v-if="waiting" class="stage-countdown">{{ $t("cards.waitingToStart") }}</span>
+        <span v-else-if="countdown" class="stage-countdown" :aria-label="countdown">
+          <!-- Poppins has no tabular digits, so each digit gets a fixed-width slot and the clock stays still. -->
+          <span v-for="(char, i) in countdown" :key="i" :class="{ digit: char !== ':' }" aria-hidden="true">{{ char }}</span>
+        </span>
+      </div>
+      <span v-if="matchInfo.status === 'running'" class="live-indicator">
+        <span class="live-dot" aria-hidden="true" />{{ $t("cards.live") }}
+      </span>
+    </div>
+
+    <div class="card-body">
+      <div class="match-info">
+        <p class="match-league">
+          {{ matchInfo.league.name }}
+        </p>
+        <p>{{ formatDate(matchInfo.begin_at) }}</p>
+      </div>
+
+      <div v-if="matchInfo.opponents.length === 2" class="opponents">
+        <span v-for="(opponent, index) in matchInfo.opponents" :key="index" class="team" :class="`team-${index}`">
+          <img
+            v-if="opponent.opponent.image_url || opponent.opponent.location"
+            class="team-logo"
+            :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+            alt=""
+          />
+          <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
+        </span>
+        <span class="versus" aria-hidden="true">x</span>
+      </div>
+    </div>
+  </button>
+</template>
+
+<script setup>
+import { hasBrazilianConnection } from "~/utils/brazil";
+
+const props = defineProps({
+  matchInfo: { type: Object, required: true },
+});
+
+const { teamLogoThumb } = useLogos();
+const { formatDate } = useFormatDate();
+const { open } = useMatchModal();
+const { t } = useI18n();
+
+const national = computed(() => hasBrazilianConnection(props.matchInfo));
+
+// Playoff stage, shown in the yellow band ("Grande final" in the design).
+const specialMatchName = computed(() => {
+  const name = props.matchInfo.name.toLowerCase();
+  if (name.includes("semifinal")) return t("cards.semifinal");
+  if (name.includes("quarterfinal")) return t("cards.quarterfinal");
+  if (name.includes("playoffs")) return t("cards.playoffs");
+  if (name.includes("final")) return t("cards.final");
+  return null;
+});
+
+// Countdown to the start (hh:mm:ss), only while the stage band is shown. Once the scheduled time has
+// passed and the match still has not started (delays are common), a short text replaces the clock.
+const now = ref(Date.now());
+let timer = null;
+onMounted(() => {
+  if (specialMatchName.value) timer = setInterval(() => (now.value = Date.now()), 1000);
+});
+onBeforeUnmount(() => clearInterval(timer));
+
+const diff = computed(() => new Date(props.matchInfo.begin_at) - now.value);
+const waiting = computed(() => props.matchInfo.status === "not_started" && !(diff.value > 0));
+
+const countdown = computed(() => {
+  if (props.matchInfo.status !== "not_started" || !(diff.value > 0)) return null;
+  const total = Math.floor(diff.value / 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+});
+
+/**
+ * Image at the top of the card for each game.
+ * @param {String} videogameName
+ * @returns {URL} URL of the locally hosted image.
+ */
+function videoGameImage(videogameName) {
+  switch (videogameName) {
+    case "LoL":
+      return new URL("~/assets/image/LoLBg.png", import.meta.url);
+    case "Counter-Strike":
+      return new URL("~/assets/image/counterStrikeBg.png", import.meta.url);
+    case "Dota 2":
+      return new URL("~/assets/image/dota2Bg.png", import.meta.url);
+    case "Valorant":
+      return new URL("~/assets/image/valorantBg.png", import.meta.url);
+    case "Free Fire":
+      return new URL("~/assets/image/dota2Bg.png", import.meta.url);
+    case "Rainbow 6 Siege":
+      return new URL("~/assets/image/rb6Bg.png", import.meta.url);
+    case "Rocket League":
+      return "/images/games/rl.webp";
+    case "StarCraft 2":
+      return "/images/games/starcraft-2.webp";
+    case "King of Glory":
+      return "/images/games/kog.webp";
+    default:
+      /* TODO: ask the designer for a default image */
+      return new URL("../../assets/image/LoLBg.png", import.meta.url);
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.big-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--brj-cold-gray);
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+  box-shadow: var(--brj-shadow-md);
+  font-family: var(--brj-font);
+  text-align: center;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: var(--brj-shadow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: 2px;
+  }
+}
+
+.card-header {
+  position: relative;
+  flex-shrink: 0;
+  height: 88px;
+  background: var(--brj-gradient-azul);
+}
+
+.game-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.header-tags {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.national-flag {
+  display: block;
+  width: 24px;
+  height: auto;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.stage-band {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--brj-flag-yellow);
+}
+
+.stage-name {
+  color: var(--brj-white);
+  font-size: var(--brj-text-body);
+  font-weight: var(--brj-weight-bold);
+  text-transform: uppercase;
+}
+
+.stage-countdown {
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-body);
+  white-space: nowrap;
+
+  .digit {
+    display: inline-block;
+    width: 0.62em;
+    text-align: center;
+  }
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.match-info {
+  width: 100%;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-body);
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Team 0 · x · team 1, with the "x" centered whatever the name lengths. */
+.opponents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: auto 0;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  &.team-0 {
+    grid-column: 1;
+    justify-content: flex-end;
+  }
+
+  &.team-1 {
+    grid-column: 3;
+    justify-content: flex-start;
+  }
+}
+
+.team-logo {
+  flex-shrink: 0;
+  max-width: 28px;
+  max-height: 22px;
+  object-fit: contain;
+}
+
+// Subtitle size: three cards per row leave about 80px per team name.
+.acronym {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brj-black-piano);
+  font-size: var(--brj-text-subtitle);
+  font-weight: var(--brj-weight-bold);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.versus {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-subtitle);
+  font-weight: var(--brj-weight-bold);
+  line-height: 1;
+}
+
+// Badge on the header image, so the body stays the same height.
+.live-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-white);
+  color: var(--brj-error);
+  font-size: var(--brj-text-caption);
+}
+
+.live-dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+/* Dark mode (not part of the design system yet) */
+[data-theme="dark"] .big-card {
+  border-color: var(--border, #333333);
+  background: var(--bg-secondary, #1a1a1a);
+
+  .acronym {
+    color: #ffffff;
+  }
+
+  .match-info {
+    color: #e0e0e0;
+  }
+}
+</style>

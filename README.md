@@ -12,7 +12,7 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 
 - **Live, upcoming and past matches** pulled from the [PandaScore](https://pandascore.co) API.
 - **Match details modal** with the score, the date and time, team rosters and links to the live streams.
-- **Liquipedia links** for each team, found automatically by a serverless function.
+- **Liquipedia links** for the league and each team, which open the page directly when the name matches.
 - **Per-game icons and artwork** so you can tell at a glance which game a match belongs to.
 - **English and Portuguese**, with a language switch in the header. English is the default and the choice is remembered.
 - **Dark mode** and a responsive layout for phones and desktops.
@@ -21,13 +21,12 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 
 | Layer | Technology |
 |---|---|
-| Framework | [Nuxt 4](https://nuxt.com) as a single-page app, with Vue 3 |
+| Framework | [Nuxt 4](https://nuxt.com) with server-side rendering, Vue 3 |
 | UI | [Vuetify 3](https://vuetifyjs.com), Sass, Material Design Icons, Font Awesome |
 | State | [Pinia](https://pinia.vuejs.org) |
 | i18n | `@nuxtjs/i18n`, English by default with a Portuguese (pt-BR) switch in the header |
 | Backend | [Netlify Functions](https://docs.netlify.com/functions/overview/) on Node.js |
 | Data | PandaScore REST API |
-| Scraping | `playwright-core` to search Liquipedia |
 | Hosting | Netlify |
 
 ## How it works
@@ -35,28 +34,45 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 The browser never talks to PandaScore directly. The Nuxt app calls the Netlify functions, which add the API token on the server and return only the data the page needs.
 
 ```
-Browser (Nuxt SPA)
+Browser (Nuxt, server-rendered)
    │
    ▼
 /.netlify/functions/*
    ├── fetchPandaScoreMatches   live, upcoming and past matches
-   ├── fetchGameRosters         players of both teams in a match
-   └── searchLiquipediaLinks    Liquipedia page for each team
+   └── fetchGameRosters         players of both teams in a match
    │
    ▼
-PandaScore API · Liquipedia
+PandaScore API
 ```
 
 ## Project structure
 
+The standard Nuxt 4 layout: the Vue app lives in `app/`, the Nitro server in `server/`, and code
+used by both in `shared/`.
+
 ```
-components/          Vue components: header, footer, match cards and modals
-composables/         Shared logic, such as dark mode and team logos
-pages/               Routes: home page, per-game page and info pages
-store/games.js       Pinia store that loads matches, rosters and links
-netlify/functions/   Serverless functions that call the external APIs
-helpers/             Lists of Brazilian team and player IDs used for filtering
-plugins/             Vuetify, Iconify and Google Analytics setup
+app/
+  app.vue            Root component
+  assets/            Styles (design tokens), images and icons bundled by Vite
+  components/        Header, footer, match cards, modals (match, player, past match) and chat
+  composables/       Shared logic: match modal, chat, chat windows, dark mode, language
+  data/news.json     Our own articles for the news section
+  layouts/           Default layout
+  pages/             Home, chat window, admin panel, match links and info pages
+  plugins/           Vuetify, Iconify (plus custom game logos), language, analytics
+  stores/games.js    Pinia store: matches and rosters
+  utils/             Game metadata and helpers used by the app
+server/
+  api/               News, head-to-head, players, match summaries, X posts, links, admin
+  chat/              Chat database (SQLite), validation, client info
+  news/              News sources and sitemap reader
+  plugins/           Socket.IO chat, news warm-up, data retention
+shared/utils/        Code used by both app and server (country codes)
+i18n/                English and Portuguese messages
+public/              Files served as-is (favicons, game images, logos)
+netlify/functions/   PandaScore functions (matches, rosters); helpers/ has the Brazilian team and player IDs
+docs/                Design system notes
+design/              Figma files and original artwork (not in git, not served)
 ```
 
 ## Getting started

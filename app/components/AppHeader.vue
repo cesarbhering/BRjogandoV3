@@ -1,0 +1,351 @@
+<template>
+  <!-- HEADER DESKTOP -->
+  <header v-if="!mobile" class="header">
+    <div class="header-inner">
+      <NuxtLink to="/" class="header-logo" :aria-label="$t('nav.home')">
+        <img src="../assets/image/Logo-Branca.png" alt="BR Jogando" />
+      </NuxtLink>
+
+      <nav class="header-nav" :aria-label="$t('nav.label')">
+        <NuxtLink to="/" class="nav-item" exact-active-class="is-active">{{ $t("nav.home") }}</NuxtLink>
+
+        <v-menu v-model="gamesOpen" location="bottom start" offset="16">
+          <template #activator="{ props }">
+            <button type="button" class="nav-item nav-games" :class="{ 'is-open': gamesOpen }" v-bind="props">
+              {{ $t("nav.games") }}
+              <i class="fa-solid" :class="gamesOpen ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true" />
+            </button>
+          </template>
+          <div class="games-menu">
+            <span class="games-menu-arrow" aria-hidden="true" />
+            <NuxtLink
+              v-for="game in FEATURED_GAMES"
+              :key="game.slug"
+              :to="gameLink(game.slug)"
+              class="games-menu-item"
+              @click="gamesOpen = false"
+            >
+              {{ game.name }}
+            </NuxtLink>
+          </div>
+        </v-menu>
+
+        <NuxtLink :to="{ name: 'institutional-cronogram' }" class="nav-item" active-class="is-active">{{ $t("nav.schedule") }}</NuxtLink>
+        <NuxtLink :to="{ name: 'institutional-about' }" class="nav-item" active-class="is-active">{{ $t("nav.about") }}</NuxtLink>
+        <NuxtLink :to="{ name: 'institutional-support' }" class="nav-item" active-class="is-active">{{ $t("nav.support") }}</NuxtLink>
+      </nav>
+
+      <div class="header-tools">
+        <!-- Language Switch -->
+        <v-btn class="lang-switch" variant="outlined" size="small" :title="$t('header.switchLanguage')" :aria-label="$t('header.switchLanguage')" @click="toggleLocale">
+          <v-icon start>mdi-translate</v-icon>{{ nextLocaleLabel }}
+        </v-btn>
+
+        <!-- Dark Mode Toggle -->
+        <div class="theme-toggle">
+          <v-icon class="theme-icon">mdi-weather-sunny</v-icon>
+          <v-switch
+            v-model="isDarkMode"
+            @update:model-value="toggleDarkMode"
+            hide-details
+            inset
+            color="primary"
+            class="theme-switch"
+          ></v-switch>
+          <v-icon class="theme-icon">mdi-weather-night</v-icon>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HEADER MOBILE -->
+  <v-app-bar v-else class="header mobile-header pl-0">
+    <NuxtLink to="/" class="header-logo" :aria-label="$t('nav.home')">
+      <img src="../assets/image/Logo-Branca.png" alt="BR Jogando" />
+    </NuxtLink>
+
+    <template v-slot:append>
+      <!-- Mobile Language Switch -->
+      <v-btn class="lang-switch mobile" variant="text" size="small" :title="$t('header.switchLanguage')" :aria-label="$t('header.switchLanguage')" @click="toggleLocale">
+        {{ nextLocaleLabel }}
+      </v-btn>
+
+      <!-- Mobile Dark Mode Toggle -->
+      <v-switch
+        v-model="isDarkMode"
+        @update:model-value="toggleDarkMode"
+        hide-details
+        inset
+        color="primary"
+        class="theme-switch mobile"
+      ></v-switch>
+
+      <v-app-bar-nav-icon :aria-label="$t('nav.label')" @click.stop="drawer = !drawer"></v-app-bar-nav-icon>
+    </template>
+  </v-app-bar>
+
+  <v-navigation-drawer v-if="mobile" v-model="drawer" temporary location="right" class="mobile-nav">
+    <nav class="mobile-nav-list" :aria-label="$t('nav.label')">
+      <NuxtLink to="/" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.home") }}</NuxtLink>
+      <p class="mobile-nav-heading">{{ $t("nav.games") }}</p>
+      <NuxtLink
+        v-for="game in FEATURED_GAMES"
+        :key="game.slug"
+        :to="gameLink(game.slug)"
+        class="mobile-nav-item is-sub"
+        @click="drawer = false"
+      >
+        {{ game.name }}
+      </NuxtLink>
+      <NuxtLink :to="{ name: 'institutional-cronogram' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.schedule") }}</NuxtLink>
+      <NuxtLink :to="{ name: 'institutional-about' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.about") }}</NuxtLink>
+      <NuxtLink :to="{ name: 'institutional-support' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.support") }}</NuxtLink>
+    </nav>
+  </v-navigation-drawer>
+
+  <div class="nation-colors-line"></div>
+</template>
+
+<script setup>
+import { useDisplay } from "vuetify";
+import { useDarkMode } from "~/composables/useDarkMode";
+import { FEATURED_GAMES, gameSectionHash } from "~/utils/games";
+import { useGamesStore } from "~/stores/games";
+
+const { mobile } = useDisplay();
+const { isDarkMode, toggleDarkMode } = useDarkMode();
+const { nextLocaleLabel, toggleLocale } = useLocaleSwitch();
+
+const gamesOpen = ref(false);
+const drawer = ref(false);
+
+// The home page filters its match lists by ?game= and scrolls to the game's live or upcoming matches.
+const gamesStore = useGamesStore();
+const gameLink = (slug) => ({ path: "/", query: { game: slug }, hash: gameSectionHash(slug, gamesStore.runningMatches) });
+</script>
+
+<style lang="scss" scoped>
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 99;
+  height: 80px;
+  width: 100%;
+  background-color: var(--brj-alt-blue);
+  font-family: var(--brj-font);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 100%;
+  max-width: calc(var(--brj-content-width) + 2 * var(--brj-gutter));
+  margin: 0 auto;
+  padding: 0 var(--brj-gutter);
+}
+
+.header-logo {
+  display: flex;
+  flex-shrink: 0;
+
+  img {
+    height: 50px;
+  }
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+}
+
+.nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--brj-white);
+  font: var(--brj-weight-regular) var(--brj-text-body) / var(--brj-line-height) var(--brj-font);
+  text-decoration: none;
+  white-space: nowrap;
+  position: relative;
+  cursor: pointer;
+
+  // One line under the label and the chevron (text-decoration would skip the gap between them).
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: currentColor;
+    opacity: 0;
+  }
+
+  &:hover::after {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-yellow);
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    font-weight: var(--brj-weight-bold);
+  }
+
+  .fa-solid {
+    font-size: var(--brj-icon-sm);
+  }
+}
+
+.nav-games.is-open {
+  color: var(--brj-flag-yellow);
+}
+
+.games-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 207px;
+  padding: 24px;
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+  box-shadow: var(--brj-shadow);
+  font-family: var(--brj-font);
+}
+
+.games-menu-arrow {
+  position: absolute;
+  top: -5px;
+  left: 24px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--brj-radius-sm);
+  background: var(--brj-white);
+  transform: rotate(45deg);
+}
+
+.games-menu-item {
+  color: var(--brj-black-piano);
+  font-size: var(--brj-text-body);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.mobile-header {
+  position: fixed !important;
+  background-color: var(--brj-alt-blue) !important;
+
+  .header-logo {
+    margin-left: 12px;
+  }
+}
+
+.mobile-nav-list {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  font-family: var(--brj-font);
+}
+
+.mobile-nav-heading {
+  margin: 16px 0 4px;
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-small);
+}
+
+.mobile-nav-item {
+  padding: 8px 0;
+  color: var(--brj-black-piano);
+  font-size: var(--brj-text-body);
+  text-decoration: none;
+
+  &.is-sub {
+    padding-left: 12px;
+  }
+}
+
+/* Language Switch */
+.v-btn.lang-switch {
+  color: var(--brj-white);
+  border-color: rgba(255, 255, 255, 0.5);
+  background-color: transparent;
+  padding: 0 10px;
+  font-weight: var(--brj-weight-bold);
+  letter-spacing: 0.5px;
+  text-transform: none;
+
+  &.mobile {
+    min-width: 0;
+    margin-right: 4px;
+  }
+}
+
+/* Theme Toggle */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-icon {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: var(--brj-icon-md);
+}
+
+.theme-switch {
+  :deep(.v-switch__track) {
+    background-color: rgba(255, 255, 255, 0.3) !important;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+  }
+
+  :deep(.v-switch__thumb) {
+    background-color: white !important;
+  }
+
+  &.mobile {
+    transform: scale(0.8);
+  }
+}
+
+/* Dark mode */
+[data-theme="dark"] .theme-icon {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="dark"] .theme-switch {
+  :deep(.v-switch__track) {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+}
+
+[data-theme="dark"] .games-menu,
+[data-theme="dark"] .games-menu-arrow {
+  background: #1a1a1a;
+}
+
+[data-theme="dark"] .games-menu-item {
+  color: #ffffff;
+}
+</style>

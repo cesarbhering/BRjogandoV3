@@ -57,6 +57,61 @@ const MIGRATIONS = [
     }
     database.exec("CREATE UNIQUE INDEX users_nickname_key ON users (nickname_key);");
   },
+  // 4: X (Twitter) posts the admin attaches to a match, shown in its modal (server/match-posts.js)
+  `
+  CREATE TABLE match_posts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    match_id    INTEGER NOT NULL,   -- PandaScore match id
+    tweet_id    TEXT NOT NULL,
+    url         TEXT NOT NULL,      -- https://x.com/<user>/status/<tweet id>
+    created_at  INTEGER NOT NULL,
+    UNIQUE (match_id, tweet_id)
+  );
+  `,
+  // 5: the post's author and text, read from X's oEmbed API when it is added, for the compact cards
+  `
+  ALTER TABLE match_posts ADD COLUMN author_name TEXT;
+  ALTER TABLE match_posts ADD COLUMN author_handle TEXT;
+  ALTER TABLE match_posts ADD COLUMN text TEXT;
+  ALTER TABLE match_posts ADD COLUMN posted_label TEXT;  -- the date as X writes it, e.g. "Dec 10, 2026"
+  ALTER TABLE match_posts ADD COLUMN has_media INTEGER NOT NULL DEFAULT 0;
+  `,
+  // 6: visitors can add posts from verified accounts in the modal; the admin can add any post
+  `
+  ALTER TABLE match_posts ADD COLUMN verified INTEGER;              -- 1/0, NULL until checked
+  ALTER TABLE match_posts ADD COLUMN added_by TEXT NOT NULL DEFAULT 'admin';  -- admin | visitor
+  `,
+  // 7: who sent each chat message and X post, to trace bad actors (server/chat/client-info.js).
+  // Never returned to visitors.
+  `
+  ALTER TABLE messages ADD COLUMN ip TEXT;
+  ALTER TABLE messages ADD COLUMN user_agent TEXT;
+  ALTER TABLE messages ADD COLUMN browser TEXT;
+  ALTER TABLE messages ADD COLUMN os TEXT;
+  ALTER TABLE messages ADD COLUMN device TEXT;        -- desktop | mobile | tablet | bot
+  CREATE INDEX messages_ip ON messages (ip);
+
+  ALTER TABLE match_posts ADD COLUMN ip TEXT;
+  ALTER TABLE match_posts ADD COLUMN user_agent TEXT;
+  ALTER TABLE match_posts ADD COLUMN browser TEXT;
+  ALTER TABLE match_posts ADD COLUMN os TEXT;
+  ALTER TABLE match_posts ADD COLUMN device TEXT;
+  ALTER TABLE match_posts ADD COLUMN chat_user_id TEXT;  -- the visitor's chat account, when they have one
+  ALTER TABLE match_posts ADD COLUMN nickname TEXT;      -- their chat nickname then, or "admin"
+  CREATE INDEX match_posts_ip ON match_posts (ip);
+  `,
+  // 8: links the admin adds to a match's (or a whole league's) "Relevant links" (server/match-links.js)
+  `
+  CREATE TABLE custom_links (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope       TEXT NOT NULL,      -- match | league
+    target_id   INTEGER NOT NULL,   -- PandaScore match id or league id
+    label       TEXT NOT NULL,
+    url         TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  CREATE INDEX custom_links_target ON custom_links (scope, target_id);
+  `,
 ];
 
 export function openChatDb(path) {
@@ -135,11 +190,13 @@ export function getReplyTarget(id, room) {
   return row ? { userId: row.user_id } : null;
 }
 
-export function insertMessage({ room, userId, body, mentions, matchPhase, replyToId }) {
+// client is the sender's { ip, userAgent, browser, os, device } (server/chat/client-info.js).
+export function insertMessage({ room, userId, body, mentions, matchPhase, replyToId, client = {} }) {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO messages (room, user_id, body, mentions, match_phase, reply_to_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO messages (room, user_id, body, mentions, match_phase, reply_to_id, created_at,
+                             ip, user_agent, browser, os, device)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       room,
@@ -148,7 +205,12 @@ export function insertMessage({ room, userId, body, mentions, matchPhase, replyT
       mentions.length ? JSON.stringify(mentions) : null,
       matchPhase,
       replyToId,
-      Date.now()
+      Date.now(),
+      client.ip ?? null,
+      client.userAgent ?? null,
+      client.browser ?? null,
+      client.os ?? null,
+      client.device ?? null
     );
   return getMessage(Number(lastInsertRowid));
 }
