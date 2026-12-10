@@ -12,12 +12,12 @@ export default defineNuxtConfig({
   modules: ["@nuxtjs/i18n", "@pinia/nuxt"],
 
   i18n: {
-    vueI18n: "./i18n.config.js",
+    vueI18n: "./i18n.config.js", // resolved from the i18n/ folder
     strategy: "no_prefix",
     defaultLocale: "en",
     locales: [
-      { code: "en", iso: "en-US", name: "English" },
-      { code: "pt-BR", iso: "pt-BR", name: "Português" },
+      { code: "en", language: "en-US", name: "English" },
+      { code: "pt-BR", language: "pt-BR", name: "Português" },
     ],
     // English is always the default; the visitor's choice is saved by plugins/locale.client.js
     detectBrowserLanguage: false,
@@ -33,10 +33,6 @@ export default defineNuxtConfig({
   build: {
     transpile: ["vuetify"],
   },
-  
-  alias: {
-    // Works around a Pinia bug when installed with npm (Cannot start nuxt: Cannot find module 'pinia/dist/pinia.mjs')
-    pinia: "/node_modules/@pinia/nuxt/node_modules/pinia/dist/pinia.mjs"
-  }
 
+  compatibilityDate: "2026-12-10",
 });

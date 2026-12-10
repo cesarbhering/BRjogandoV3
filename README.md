@@ -21,7 +21,7 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 
 | Layer | Technology |
 |---|---|
-| Framework | [Nuxt 3](https://nuxt.com) as a single-page app, with Vue 3 |
+| Framework | [Nuxt 4](https://nuxt.com) as a single-page app, with Vue 3 |
 | UI | [Vuetify 3](https://vuetifyjs.com), Sass, Material Design Icons, Font Awesome |
 | State | [Pinia](https://pinia.vuejs.org) |
 | i18n | `@nuxtjs/i18n`, English by default with a Portuguese (pt-BR) switch in the header |
@@ -63,7 +63,7 @@ plugins/             Vuetify, Iconify and Google Analytics setup
 
 ### Requirements
 
-- Node.js 18 or newer
+- Node.js 22.22.3+ or 24.15+ (required by Nuxt 4.7)
 - A free [PandaScore](https://pandascore.co) API token
 - The [Netlify CLI](https://docs.netlify.com/cli/get-started/), to run the functions locally
 

@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
 
-export const useGamesStore = defineStore({
-  id: "games-store",
+export const useGamesStore = defineStore("games-store", {
   state: () => {
     return {
       upcomingMatches: [],
