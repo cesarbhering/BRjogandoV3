@@ -67,12 +67,12 @@ function formatPlayerName(player) {
 
 .player-item {
   padding: 6px 8px;
-  background-color: #f8f9fa;
-  border-radius: 4px;
+  background-color: var(--brj-fake-white);
+  border-radius: var(--brj-radius-sm);
   transition: all 0.2s;
   
   &:hover {
-    background-color: #e9ecef;
+    background-color: var(--brj-cold-gray);
   }
   
 
@@ -89,17 +89,17 @@ function formatPlayerName(player) {
 }
 
 .player-name {
-  font-family: "Poppins";
-  font-weight: 500;
-  font-size: 13px;
-  color: #333;
+  font-family: var(--brj-font);
+  font-weight: var(--brj-weight-regular);
+  font-size: var(--brj-text-small);
+  color: var(--brj-fake-black);
   flex: 0 1 80%; /* Takes 80% of the container */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   
   @media (max-width: 960px) {
-    font-size: 12px;
+    font-size: var(--brj-text-caption);
   }
 }
 
@@ -112,7 +112,7 @@ function formatPlayerName(player) {
 .player-flag {
   width: 20px;
   height: 15px;
-  border-radius: 2px;
+  border-radius: var(--brj-radius-sm);
   
   @media (max-width: 960px) {
     width: 18px;

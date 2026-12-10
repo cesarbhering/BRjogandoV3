@@ -66,11 +66,11 @@ const title = computed(() => {
   max-width: 100%;
   margin: 0 1px;
   padding: 0 7px 0 5px;
-  border-radius: 999px;
+  border-radius: var(--brj-radius-pill);
   border: 1px solid rgba(0, 39, 118, 0.25);
   background: rgba(0, 39, 118, 0.08);
-  color: #002776;
-  font: 600 0.8125rem/1.6 "Poppins", sans-serif;
+  color: var(--brj-flag-blue);
+  font: var(--brj-weight-bold) var(--brj-text-small) / 1.6 var(--brj-font);
   vertical-align: baseline;
   cursor: pointer;
   white-space: nowrap;
@@ -81,7 +81,7 @@ const title = computed(() => {
   }
 
   &:focus-visible {
-    outline: 2px solid #002776;
+    outline: 2px solid var(--brj-flag-blue);
     outline-offset: 1px;
   }
 
@@ -104,7 +104,7 @@ const title = computed(() => {
 .mention-vs {
   margin: 0 3px;
   opacity: 0.6;
-  font-weight: 400;
+  font-weight: var(--brj-weight-regular);
 }
 
 .mention-teams {
@@ -118,12 +118,12 @@ const title = computed(() => {
   gap: 3px;
   padding-left: 5px;
   border-left: 1px solid currentColor;
-  font-weight: 500;
+  font-weight: var(--brj-weight-regular);
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
 
   &.live {
-    color: #d32f2f;
+    color: var(--brj-error);
     opacity: 1;
   }
 }

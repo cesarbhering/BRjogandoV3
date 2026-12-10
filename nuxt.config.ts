@@ -29,6 +29,8 @@ export default defineNuxtConfig({
   },
 
   css: [
+    // Design tokens (docs/design-system.md). Loaded first so every stylesheet can use them.
+    "@/assets/style/tokens.scss",
     "vuetify/lib/styles/main.sass",
     "@mdi/font/css/materialdesignicons.min.css",
     "@fortawesome/fontawesome-free/css/all.css",

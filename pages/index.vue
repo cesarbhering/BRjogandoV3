@@ -20,7 +20,7 @@
           <v-skeleton-loader :width="mobile ? '180' : '280'" type="image"></v-skeleton-loader>
         </v-col>
       </v-row>
-      <v-sheet color="#E4E7EC">
+      <v-sheet color="var(--brj-cold-gray)">
         <!-- Show centered cards when few matches -->
         <div v-if="filteredRunningMatches.length <= 3" class="centered-matches">
           <div v-for="(runningMatch, index) in filteredRunningMatches" :key="index" class="match-card-wrapper">
@@ -184,7 +184,7 @@ const { mobile } = useDisplay();
 
 <style lang="scss" scoped>
 .home {
-  background-color: #e4e7ec;
+  background-color: var(--brj-cold-gray);
   @media (max-width: 960px) {
     padding: 0px;
       margin-top:78px;
@@ -193,51 +193,51 @@ const { mobile } = useDisplay();
 
 .container-title {
   /* Desktop/Hero */
-  font-family: "Poppins";
+  font-family: var(--brj-font);
   font-style: normal;
-  font-weight: 900;
-  font-size: 3vw;
+  font-weight: var(--brj-weight-black);
+  font-size: var(--brj-text-hero);
   line-height: 69px;
   text-align: center;
   /* Flag/Blue */
-  color: #002776;
+  color: var(--brj-flag-blue);
 
   @media (max-width: 960px) {
-    font-size: 2rem;
+    font-size: var(--brj-text-hero);
   }
 }
 
 .filter-button {
-  border-radius: 25px !important; /* Very rounded corners */
+  border-radius: var(--brj-radius-pill) !important; /* Very rounded corners */
   padding: 8px 24px !important;
-  font-weight: 600;
+  font-weight: var(--brj-weight-bold);
   text-transform: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--brj-shadow-md);
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   min-height: 40px !important;
-  background-color: #002776 !important; /* Same blue as the "Live matches" title */
+  background-color: var(--brj-flag-blue) !important; /* Same blue as the "Live matches" title */
   color: white !important;
   
   &:hover {
-    background-color: #001a5c !important; /* Darker blue on hover */
+    background-color: var(--brj-alt-blue) !important; /* Darker blue on hover */
   }
   
   @media (max-width: 960px) {
     padding: 6px 20px !important;
-    font-size: 0.875rem;
+    font-size: var(--brj-text-button);
     min-height: 36px !important;
   }
 }
 
 /* Green state when filtering */
 .filter-button.v-btn--variant-flat.bg-green {
-  background-color: #4caf50 !important;
+  background-color: var(--brj-flag-green) !important;
   color: white !important;
   
   &:hover {
-    background-color: #45a049 !important;
+    background-color: var(--brj-alt-green) !important;
   }
 }
 
@@ -312,10 +312,10 @@ const { mobile } = useDisplay();
 
 .last-matches {
   /* Desktop/H2 */
-  font-family: "Poppins";
+  font-family: var(--brj-font);
   font-style: normal;
-  font-weight: 700;
-  font-size: 1.3rem;
-  color: #000000;
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-subtitle);
+  color: var(--brj-black-piano);
 }
 </style>

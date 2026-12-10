@@ -1,0 +1,81 @@
+// Design tokens from the BR Jogando design system (docs/design-system.md).
+// Use these instead of raw values. Dark mode is not part of the design yet, so its
+// colors still live in the dark-mode rules.
+
+:root {
+  /* Brand */
+  --brj-flag-green: #009c3b;
+  --brj-flag-yellow: #ffdf00;
+  --brj-flag-blue: #002776;
+  --brj-alt-green: #04ff63;
+  --brj-alt-yellow: #ffb800;
+  --brj-alt-blue: #040c2d;
+
+  /* Neutrals */
+  --brj-white: #ffffff;
+  --brj-fake-white: #fef9f5;
+  --brj-cold-gray: #e6e6e6;
+  --brj-fog: #b3b3b3;
+  --brj-smoke: #666666;
+  --brj-fake-black: #414042;
+  --brj-black-piano: #000000;
+
+  /* Support */
+  --brj-error: #ff0000;
+
+  /* Gradients */
+  --brj-gradient-brasil: linear-gradient(to right, #ffdf00, #009c3b);
+  --brj-gradient-azul: radial-gradient(circle, #002776 0%, #040c2d 100%);
+
+  /* Shadows */
+  --brj-shadow-md: 0 2px 4px -2px rgba(16, 24, 40, 0.06), 0 4px 8px -2px rgba(16, 24, 40, 0.1);
+  --brj-shadow: 5px 5px 20px rgba(37, 37, 39, 0.25);
+
+  /* Corner radius */
+  --brj-radius-sm: 2px;
+  --brj-radius-md: 8px;
+  --brj-radius-lg: 12px;
+  --brj-radius-xl: 20px;
+  --brj-radius-2xl: 24px;
+  --brj-radius-pill: 36px;
+
+  /* Typography: Poppins only, Regular / Bold / Black (Hero) */
+  --brj-font: "Poppins", sans-serif;
+  --brj-line-height: 1.5;
+  --brj-weight-regular: 400;
+  --brj-weight-bold: 700;
+  --brj-weight-black: 900;
+
+  /* Type scale (desktop; mobile values below) */
+  --brj-text-hero: 46px;
+  --brj-text-h1: 30px;
+  --brj-text-h2: 23px;
+  --brj-text-subtitle: 20px;
+  --brj-text-button: 16px;
+  --brj-text-body: 17px;
+  /* Component sizes used inside the design's components */
+  --brj-text-small: 14px;   /* chip labels */
+  --brj-text-caption: 12px; /* live indicator label */
+  --brj-text-micro: 10px;   /* game card caption */
+
+  /* Icon sizes (Font Awesome in the design) */
+  --brj-icon-sm: 14px;
+  --brj-icon-md: 17px;
+  --brj-icon-lg: 24px;
+
+  /* Layout */
+  --brj-content-width: 1224px;
+  --brj-gutter: 24px;
+}
+
+@media (max-width: 960px) {
+  :root {
+    --brj-text-hero: 28px;
+    --brj-text-h1: 21px;
+    --brj-text-h2: 19px;
+    --brj-text-subtitle: 17px;
+    --brj-text-button: 14px;
+    --brj-text-body: 15px;
+    --brj-gutter: 16px;
+  }
+}

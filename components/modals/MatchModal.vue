@@ -818,7 +818,7 @@ onBeforeMount(async () => {
     top: 0;
     z-index: 1000;
     background: white;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--brj-cold-gray);
   }
 }
 
@@ -846,36 +846,36 @@ onBeforeMount(async () => {
 }
 
 .close-button {
-  color: #666;
+  color: var(--brj-smoke);
   cursor: pointer;
-  font-size: 24px;
+  font-size: var(--brj-icon-lg);
   
   &:hover {
-    color: #333;
+    color: var(--brj-fake-black);
   }
 }
 
 .tournament-header {
   text-align: center;
   padding: 20px 24px 16px;
-  background: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
+  background: var(--brj-fake-white);
+  border-bottom: 1px solid var(--brj-cold-gray);
   
   &.mobile {
     padding: 16px 20px 12px;
   }
 
   .tournament-title {
-    font-family: "Poppins";
-    font-weight: 600;
-    font-size: 20px;
-    color: #333;
+    font-family: var(--brj-font);
+    font-weight: var(--brj-weight-bold);
+    font-size: var(--brj-text-subtitle);
+    color: var(--brj-fake-black);
     margin: 0 0 8px 0;
     
 
     
     @media (max-width: 960px) {
-      font-size: 16px;
+      font-size: var(--brj-text-subtitle);
       margin: 0 0 6px 0;
     }
   }
@@ -898,13 +898,13 @@ onBeforeMount(async () => {
   }
 
   .tournament-date {
-    font-family: "Poppins";
-    font-size: 14px;
-    color: #666;
+    font-family: var(--brj-font);
+    font-size: var(--brj-text-small);
+    color: var(--brj-smoke);
     margin: 0;
     
     @media (max-width: 960px) {
-      font-size: 12px;
+      font-size: var(--brj-text-caption);
     }
   }
   
@@ -919,33 +919,33 @@ onBeforeMount(async () => {
   }
   
   .match-format {
-    font-family: "Poppins";
-    font-weight: 600;
-    font-size: 12px;
-    color: #fff;
-    background: #007bff;
+    font-family: var(--brj-font);
+    font-weight: var(--brj-weight-bold);
+    font-size: var(--brj-text-caption);
+    color: var(--brj-white);
+    background: var(--brj-flag-blue);
     padding: 4px 8px;
-    border-radius: 12px;
+    border-radius: var(--brj-radius-lg);
     text-transform: uppercase;
     
     @media (max-width: 960px) {
-      font-size: 11px;
+      font-size: var(--brj-text-caption);
       padding: 3px 6px;
     }
   }
   
   .current-score {
-    font-family: "Poppins";
-    font-weight: 700;
-    font-size: 14px;
-    color: #333;
-    background: #fff;
+    font-family: var(--brj-font);
+    font-weight: var(--brj-weight-bold);
+    font-size: var(--brj-text-small);
+    color: var(--brj-fake-black);
+    background: var(--brj-white);
     padding: 4px 12px;
-    border-radius: 6px;
-    border: 2px solid #e9ecef;
+    border-radius: var(--brj-radius-md);
+    border: 2px solid var(--brj-cold-gray);
     
     @media (max-width: 960px) {
-      font-size: 12px;
+      font-size: var(--brj-text-caption);
       padding: 3px 8px;
     }
   }
@@ -973,12 +973,12 @@ onBeforeMount(async () => {
 }
 
 .game-icon-inline {
-  font-size: 18px; /* Same height as text */
-  color: #007bff;
+  font-size: var(--brj-icon-md); /* Same height as text */
+  color: var(--brj-flag-blue);
   flex-shrink: 0;
   
   &.mobile {
-    font-size: 16px;
+    font-size: var(--brj-icon-md);
   }
 }
 
@@ -1003,7 +1003,7 @@ onBeforeMount(async () => {
 .teams-horizontal-section {
   padding: 10px 24px;
   background: white;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--brj-cold-gray);
   display: flex;
   justify-content: center;
   
@@ -1033,7 +1033,7 @@ onBeforeMount(async () => {
 .country-flag {
   width: 36px;
   height: 27px;
-  border-radius: 3px;
+  border-radius: var(--brj-radius-sm);
   flex-shrink: 0;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
   
@@ -1047,13 +1047,13 @@ onBeforeMount(async () => {
 .team-logo-medium {
   width: 36px;
   height: 36px;
-  border-radius: 6px;
+  border-radius: var(--brj-radius-md);
   flex-shrink: 0;
   
   @media (max-width: 960px) {
     width: 30px;
     height: 30px;
-    border-radius: 4px;
+    border-radius: var(--brj-radius-sm);
   }
 }
 
@@ -1070,22 +1070,22 @@ onBeforeMount(async () => {
 }
 
 .team-name-text {
-  font-family: "Poppins";
-  font-weight: 600;
-  font-size: 18px;
-  color: #333;
+  font-family: var(--brj-font);
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-body);
+  color: var(--brj-fake-black);
   white-space: nowrap;
   
 
   
   @media (max-width: 960px) {
-    font-size: 14px;
+    font-size: var(--brj-text-small);
   }
 }
 
 .vs-icon {
-  color: #666;
-  font-size: 16px;
+  color: var(--brj-smoke);
+  font-size: var(--brj-icon-md);
   transform: rotate(45deg);
 }
 
@@ -1098,14 +1098,14 @@ onBeforeMount(async () => {
 }
 
 .section-title {
-  font-family: "Poppins";
-  font-weight: 600;
-  font-size: 16px;
-  color: #333;
+  font-family: var(--brj-font);
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-body);
+  color: var(--brj-fake-black);
   margin-bottom: 16px;
   
   @media (max-width: 960px) {
-    font-size: 14px;
+    font-size: var(--brj-text-small);
     margin-bottom: 12px;
   }
 }
@@ -1177,27 +1177,27 @@ onBeforeMount(async () => {
   justify-content: space-between;
   padding: 12px 16px;
   background: white;
-  border: 1px solid #e9ecef;
-  border-radius: 6px;
+  border: 1px solid var(--brj-cold-gray);
+  border-radius: var(--brj-radius-md);
   text-decoration: none;
   transition: all 0.2s;
   
   &:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    border-color: #007bff;
+    box-shadow: var(--brj-shadow-md);
+    border-color: var(--brj-flag-blue);
   }
   
   &.official {
-    border-left: 4px solid #28a745;
+    border-left: 4px solid var(--brj-flag-green);
   }
   
   &.main {
-    border-left: 4px solid #dc3545;
+    border-left: 4px solid var(--brj-error);
   }
   
   &.official.main {
-    border-left: 4px solid #fd7e14;
+    border-left: 4px solid var(--brj-alt-yellow);
   }
 }
 
@@ -1210,15 +1210,15 @@ onBeforeMount(async () => {
 }
 
 .links-subtitle {
-  font-family: "Poppins";
-  font-size: 12px;
-  color: #6c757d;
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-caption);
+  color: var(--brj-smoke);
   font-style: italic;
   margin-bottom: 12px;
   margin-top: -8px;
   
   @media (max-width: 960px) {
-    font-size: 11px;
+    font-size: var(--brj-text-caption);
     margin-bottom: 10px;
   }
 }
@@ -1241,23 +1241,23 @@ onBeforeMount(async () => {
 }
 
 .link-number {
-  font-family: "Poppins";
-  font-weight: 600;
-  font-size: 14px;
-  color: #666;
+  font-family: var(--brj-font);
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-small);
+  color: var(--brj-smoke);
   min-width: 20px;
   
   @media (max-width: 960px) {
-    font-size: 12px;
+    font-size: var(--brj-text-caption);
     min-width: 18px;
   }
 }
 
 .link-text {
-  font-family: "Poppins";
-  font-weight: 500;
-  font-size: 14px;
-  color: #007bff;
+  font-family: var(--brj-font);
+  font-weight: var(--brj-weight-regular);
+  font-size: var(--brj-text-small);
+  color: var(--brj-flag-blue);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -1265,7 +1265,7 @@ onBeforeMount(async () => {
   transition: all 0.2s ease;
   
   &:hover {
-    color: #0056b3;
+    color: var(--brj-alt-blue);
     text-decoration: underline;
   }
   
@@ -1279,11 +1279,11 @@ onBeforeMount(async () => {
   }
   
   @media (max-width: 960px) {
-    font-size: 13px;
+    font-size: var(--brj-text-small);
   }
   
   &.loading {
-    color: #6c757d;
+    color: var(--brj-smoke);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1291,7 +1291,7 @@ onBeforeMount(async () => {
   }
   
   &.unavailable {
-    color: #6c757d;
+    color: var(--brj-smoke);
     font-style: italic;
     cursor: not-allowed;
   }
@@ -1304,8 +1304,8 @@ onBeforeMount(async () => {
 }
 
 .stream-icon {
-  font-size: 18px;
-  color: #6c757d;
+  font-size: var(--brj-icon-md);
+  color: var(--brj-smoke);
   min-width: 20px;
   
   &.fa-twitch {
@@ -1330,19 +1330,19 @@ onBeforeMount(async () => {
 }
 
 .stream-platform {
-  font-family: "Poppins";
-  font-weight: 600;
-  font-size: 14px;
-  color: #333;
+  font-family: var(--brj-font);
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-small);
+  color: var(--brj-fake-black);
 }
 
 .stream-language {
-  font-family: "Poppins";
-  font-size: 11px;
-  color: #6c757d;
-  background: #f8f9fa;
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-caption);
+  color: var(--brj-smoke);
+  background: var(--brj-fake-white);
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: var(--brj-radius-sm);
   text-transform: uppercase;
 }
 
@@ -1352,11 +1352,11 @@ onBeforeMount(async () => {
 }
 
 .badge {
-  font-family: "Poppins";
-  font-size: 10px;
-  font-weight: 600;
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-micro);
+  font-weight: var(--brj-weight-bold);
   padding: 3px 8px;
-  border-radius: 12px;
+  border-radius: var(--brj-radius-lg);
   text-transform: uppercase;
   
   &.official {
@@ -1394,7 +1394,7 @@ onBeforeMount(async () => {
   padding: 8px 0;
   
   &:not(:last-child) {
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--brj-cold-gray);
   }
 }
 
@@ -1406,10 +1406,10 @@ onBeforeMount(async () => {
   }
 
 .link-text {
-  font-family: "Poppins";
-  color: #007bff;
+  font-family: var(--brj-font);
+  color: var(--brj-flag-blue);
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--brj-text-small);
   
   &:hover {
     text-decoration: underline;
@@ -1426,16 +1426,16 @@ onBeforeMount(async () => {
   }
   
   &::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: var(--brj-cold-gray);
   }
   
   &::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
-    border-radius: 3px;
+    background: var(--brj-fog);
+    border-radius: var(--brj-radius-sm);
   }
   
   &::-webkit-scrollbar-thumb:hover {
-    background: #a8a8a8;
+    background: var(--brj-smoke);
   }
 }
 
@@ -1459,16 +1459,16 @@ onBeforeMount(async () => {
 }
 
 .modal-card::-webkit-scrollbar-track {
-  background: #f8f9fa;
+  background: var(--brj-fake-white);
 }
 
 .modal-card::-webkit-scrollbar-thumb {
-  background: #dee2e6;
-  border-radius: 4px;
+  background: var(--brj-cold-gray);
+  border-radius: var(--brj-radius-sm);
 }
 
 .modal-card::-webkit-scrollbar-thumb:hover {
-  background: #adb5bd;
+  background: var(--brj-smoke);
 }
 
 /* Match chat */
@@ -1479,8 +1479,8 @@ onBeforeMount(async () => {
 /* The chat grows with its messages up to this height, then scrolls. */
 .chat-box {
   --chat-fit-max: 420px;
-  border: 1px solid #dde1e8;
-  border-radius: 10px;
+  border: 1px solid var(--brj-cold-gray);
+  border-radius: var(--brj-radius-md);
 
   > .chat-room {
     border-radius: inherit;

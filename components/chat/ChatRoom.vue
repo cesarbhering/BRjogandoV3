@@ -503,19 +503,19 @@ function errorText(code) {
 <style lang="scss" scoped>
 .chat-room {
   container-type: inline-size;
-  --chat-border: #dde1e8;
-  --chat-muted: #6b7280;
-  --chat-surface: #ffffff;
-  --chat-soft: #f3f5f9;
-  --chat-accent: #002776;
+  --chat-border: var(--brj-cold-gray);
+  --chat-muted: var(--brj-smoke);
+  --chat-surface: var(--brj-white);
+  --chat-soft: var(--brj-fake-white);
+  --chat-accent: var(--brj-flag-blue);
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   background: var(--chat-surface);
-  font-family: "Poppins", sans-serif;
-  color: #1f2937;
+  font-family: var(--brj-font);
+  color: var(--brj-fake-black);
 }
 
 .chat-room.is-fit {
@@ -549,7 +549,7 @@ function errorText(code) {
   justify-content: center;
   padding: 24px 8px;
   color: var(--chat-muted);
-  font-size: 0.875rem;
+  font-size: var(--brj-text-small);
   text-align: center;
 }
 
@@ -559,8 +559,8 @@ function errorText(code) {
   border: 0;
   background: none;
   color: var(--chat-accent);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--brj-text-small);
+  font-weight: var(--brj-weight-bold);
   cursor: pointer;
 }
 
@@ -570,8 +570,8 @@ function errorText(code) {
   gap: 8px;
   margin: 12px 0 6px;
   color: var(--chat-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: var(--brj-text-caption);
+  font-weight: var(--brj-weight-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 
@@ -584,7 +584,7 @@ function errorText(code) {
   }
 
   &.phase-running {
-    color: #d32f2f;
+    color: var(--brj-error);
   }
 }
 
@@ -592,7 +592,7 @@ function errorText(code) {
   position: relative;
   padding: 4px 6px;
   margin: 0 -6px;
-  border-radius: 6px;
+  border-radius: var(--brj-radius-md);
   transition: background-color 0.3s;
 
   &.is-flashing {
@@ -622,7 +622,7 @@ function errorText(code) {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--chat-border);
-  border-radius: 6px;
+  border-radius: var(--brj-radius-md);
   background: var(--chat-surface);
   color: var(--chat-muted);
   cursor: pointer;
@@ -657,11 +657,11 @@ function errorText(code) {
   padding: 1px 8px;
   border: 0;
   border-left: 2px solid var(--chat-accent);
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--brj-radius-sm) var(--brj-radius-sm) 0;
   background: var(--chat-soft);
   color: var(--chat-muted);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--brj-text-caption);
   text-align: left;
   cursor: pointer;
 
@@ -688,10 +688,10 @@ function errorText(code) {
   margin-bottom: 6px;
   padding: 4px 4px 4px 8px;
   border-left: 2px solid var(--chat-accent);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--brj-radius-md) var(--brj-radius-md) 0;
   background: var(--chat-soft);
   color: var(--chat-muted);
-  font-size: 0.75rem;
+  font-size: var(--brj-text-caption);
 
   span {
     flex: 1;
@@ -723,15 +723,15 @@ function errorText(code) {
 
   time {
     color: var(--chat-muted);
-    font-size: 0.6875rem;
+    font-size: var(--brj-text-caption);
     font-variant-numeric: tabular-nums;
   }
 }
 
 .chat-nick {
   color: hsl(var(--hue) 60% 36%);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: var(--brj-text-small);
+  font-weight: var(--brj-weight-bold);
 }
 
 [data-theme="dark"] .chat-nick {
@@ -741,7 +741,7 @@ function errorText(code) {
 .chat-flag {
   align-self: center;
   margin-left: 2px;
-  border-radius: 2px;
+  border-radius: var(--brj-radius-sm);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   object-fit: cover;
   vertical-align: -1px;
@@ -749,7 +749,7 @@ function errorText(code) {
 
 .chat-body {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--brj-text-small);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -762,12 +762,12 @@ function errorText(code) {
   transform: translateX(-50%);
   padding: 4px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--brj-radius-pill);
   background: var(--chat-accent);
   color: var(--chat-surface);
-  font-size: 0.75rem;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  font-size: var(--brj-text-caption);
+  font-weight: var(--brj-weight-bold);
+  box-shadow: var(--brj-shadow-md);
   cursor: pointer;
 }
 
@@ -791,11 +791,11 @@ function errorText(code) {
   min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--chat-border);
-  border-radius: 18px;
+  border-radius: var(--brj-radius-pill);
   background: var(--chat-soft);
   color: inherit;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--brj-text-small);
   line-height: 1.4;
   resize: none;
   overflow-y: hidden;
@@ -820,12 +820,12 @@ function errorText(code) {
   height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 19px;
+  border-radius: var(--brj-radius-pill);
   background: var(--chat-accent);
   color: var(--chat-surface);
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--brj-text-button);
+  font-weight: var(--brj-weight-bold);
   cursor: pointer;
 
   &:disabled {
@@ -840,8 +840,8 @@ function errorText(code) {
   gap: 8px;
 
   label {
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: var(--brj-text-small);
+    font-weight: var(--brj-weight-bold);
   }
 }
 
@@ -851,7 +851,7 @@ function errorText(code) {
   gap: 4px;
   margin: 0;
   color: var(--chat-muted);
-  font-size: 0.6875rem;
+  font-size: var(--brj-text-caption);
 }
 
 .chat-nickname .chat-row {
@@ -866,12 +866,12 @@ function errorText(code) {
   gap: 8px;
   margin-top: 4px;
   color: var(--chat-muted);
-  font-size: 0.6875rem;
+  font-size: var(--brj-text-caption);
 }
 
 .chat-error {
-  color: #d32f2f;
-  font-size: 0.75rem;
+  color: var(--brj-error);
+  font-size: var(--brj-text-caption);
 }
 
 .chat-suggestions {
@@ -885,9 +885,9 @@ function errorText(code) {
   padding: 4px;
   list-style: none;
   border: 1px solid var(--chat-border);
-  border-radius: 10px;
+  border-radius: var(--brj-radius-md);
   background: var(--chat-surface);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--brj-shadow);
 
   ul {
     max-height: 232px;
@@ -902,7 +902,7 @@ function errorText(code) {
     align-items: center;
     gap: 8px;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: var(--brj-radius-md);
     cursor: pointer;
 
     &.active {
@@ -920,14 +920,14 @@ function errorText(code) {
   border-bottom: 1px solid var(--chat-border);
   margin-bottom: 4px;
   color: var(--chat-muted);
-  font-size: 0.6875rem;
+  font-size: var(--brj-text-caption);
 }
 
 .suggestions-empty {
   margin: 0;
   padding: 8px;
   color: var(--chat-muted);
-  font-size: 0.8125rem;
+  font-size: var(--brj-text-small);
 }
 
 .suggestion-game {
@@ -951,13 +951,13 @@ function errorText(code) {
 }
 
 .suggestion-teams {
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--brj-text-small);
+  font-weight: var(--brj-weight-bold);
 }
 
 .suggestion-meta {
   color: var(--chat-muted);
-  font-size: 0.6875rem;
+  font-size: var(--brj-text-caption);
 
   > * + *::before {
     content: "·";
@@ -966,14 +966,14 @@ function errorText(code) {
   }
 
   code {
-    font-size: 0.6875rem;
+    font-size: var(--brj-text-caption);
     color: var(--chat-accent);
   }
 }
 
 .suggestion-live {
-  color: #d32f2f;
-  font-weight: 700;
+  color: var(--brj-error);
+  font-weight: var(--brj-weight-bold);
   text-transform: uppercase;
 }
 </style>

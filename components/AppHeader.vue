@@ -113,7 +113,7 @@ const drawer = ref(false);
 .v-toolbar {
   height: 80px;
   width: 100vw;
-  background-color: #040c2d;
+  background-color: var(--brj-alt-blue);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -136,7 +136,7 @@ const drawer = ref(false);
 }
 
 .v-toolbar:nth-child(2){
-  font-weight: bold;
+  font-weight: var(--brj-weight-bold);
 }
 
 img {
@@ -145,16 +145,16 @@ img {
 
 .v-btn {
   text-transform: none;
-  background-color: #040c2d;
+  background-color: var(--brj-alt-blue);
   color: #ffff;
   padding: 0;
 }
 
 .v-btn span{
   margin-left: 8px;
-  font-weight: bold;
-  font-size: 10px;
-  font-family: 'Orbitron', sans-serif;
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-micro);
+  font-family: var(--brj-font);
   transition: transform 0.5s ease-in-out;
 }
 
@@ -180,24 +180,24 @@ a{
 }
 
 .v-list-item{
-  color: #000;
+  color: var(--brj-black-piano);
 }
 .v-list-item a{
   text-decoration: none;
-  color: #000;
+  color: var(--brj-black-piano);
 }
 
 .v-list-item a:hover {
-  background-color: #e6e6e6;
+  background-color: var(--brj-cold-gray);
 }
 
 /* Language Switch */
 .v-btn.lang-switch {
-  color: #fff;
+  color: var(--brj-white);
   border-color: rgba(255, 255, 255, 0.5);
   background-color: transparent;
   padding: 0 10px;
-  font-weight: bold;
+  font-weight: var(--brj-weight-bold);
   letter-spacing: 0.5px;
 
   &.mobile {
@@ -220,7 +220,7 @@ a{
 
 .theme-icon {
   color: rgba(255, 255, 255, 0.7);
-  font-size: 18px;
+  font-size: var(--brj-icon-md);
   
   @media (max-width: 960px) {
     display: none;

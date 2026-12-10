@@ -26,6 +26,11 @@
       <div class="footer-creators">
         <div>
           <p>{{ $t('footer.rights') }}</p>
+          <!-- Required by the GeoLite2 license (chat flags come from server/chat/geo.js). Keep the wording. -->
+          <p class="footer-attribution">
+            This product includes GeoLite2 data created by MaxMind, available from
+            <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a>.
+          </p>
         </div>        
       </div> 
     </v-footer>
@@ -39,10 +44,10 @@ const { mobile } = useDisplay();
 <style lang="scss" scoped>
 
 .v-footer {
-  font-family: "Poppins";
+  font-family: var(--brj-font);
   height: 388px;
   width: 100vw;
-  background-color: #040c2d;
+  background-color: var(--brj-alt-blue);
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -52,7 +57,7 @@ const { mobile } = useDisplay();
 .top-line {
   height: 2px !important;
   width: 100vw;
-  background-image: linear-gradient(to right, #ffdf00, #009c3b);
+  background-image: var(--brj-gradient-brasil);
   justify-self: flex-start;
 }
 
@@ -87,7 +92,7 @@ const { mobile } = useDisplay();
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 12px 120px;
-  font-weight: bold;
+  font-weight: var(--brj-weight-bold);
 
   @media (max-width:960px){
     gap: 1rem 1rem;
@@ -97,12 +102,12 @@ const { mobile } = useDisplay();
 .footer-infos-links a{
   color: white;
   text-decoration: none;
-  font-family: "Poppins"; 
+  font-family: var(--brj-font); 
 }
 
 .footer-infos-social-media{
  color: white;
- font-weight: bold;
+ font-weight: var(--brj-weight-bold);
  display: flex;
  flex-direction: column;
  justify-content: center;
@@ -138,11 +143,23 @@ const { mobile } = useDisplay();
   margin: 30px 5%;
   padding-top: 24px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
   
   @media (max-width:960px){
     margin: 0 5%;
     padding: 12px;
+  }
+}
+
+.footer-attribution {
+  font-size: var(--brj-text-caption);
+  opacity: 0.7;
+
+  a {
+    color: inherit;
   }
 }
 

@@ -91,9 +91,9 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: 8px;
-  background: #fff;
-  font-family: "Poppins", sans-serif;
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+  font-family: var(--brj-font);
 
   &.is-expanded {
     position: fixed;
@@ -103,7 +103,7 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
     width: min(760px, calc(100vw - 32px));
     height: min(800px, calc(100dvh - 64px));
     transform: translate(-50%, -50%);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--brj-shadow);
   }
 }
 
@@ -127,19 +127,19 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
   justify-content: space-between;
   gap: 4px;
   padding: 10px 6px 8px 12px;
-  background: #002776;
-  color: #fff;
+  background: var(--brj-flag-blue);
+  color: var(--brj-white);
 
   h2 {
     margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 700;
+    font-size: var(--brj-text-small);
+    font-weight: var(--brj-weight-bold);
     line-height: 1.3;
   }
 
   p {
     margin: 0;
-    font-size: 0.6875rem;
+    font-size: var(--brj-text-caption);
     opacity: 0.8;
   }
 }
@@ -156,7 +156,7 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
     display: inline-flex;
     padding: 4px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--brj-radius-md);
     background: none;
     color: inherit;
     cursor: pointer;
@@ -166,7 +166,7 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
     }
 
     &:focus-visible {
-      outline: 2px solid #ffdf00;
+      outline: 2px solid var(--brj-flag-yellow);
     }
   }
 }
@@ -184,8 +184,8 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
   justify-content: center;
   gap: 8px;
   padding: 16px;
-  color: #6b7280;
-  font-size: 0.8125rem;
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-small);
   text-align: center;
 
   p {
@@ -196,9 +196,9 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
 .chat-dock-bring-back {
   border: 0;
   background: none;
-  color: #002776;
+  color: var(--brj-flag-blue);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--brj-weight-bold);
   cursor: pointer;
 }
 

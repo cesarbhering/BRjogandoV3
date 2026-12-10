@@ -186,7 +186,7 @@ const width = computed(() => {
 
 <style lang="scss" scoped>
 .big-card {
-  border-radius: 8px;
+  border-radius: var(--brj-radius-md);
   height: 280px;
 
   @media (max-width: 960px) {
@@ -295,7 +295,7 @@ const width = computed(() => {
     width: 100%;
     position: absolute;
     top: 104px;
-    background: #ffdf00;
+    background: var(--brj-flag-yellow);
     display: flex;
     flex-direction: row;
     justify-content: space-evenly;
@@ -309,20 +309,20 @@ const width = computed(() => {
       margin: 0 auto;
       width: 144px;
       height: 30px;
-      font-family: "Poppins";
+      font-family: var(--brj-font);
       font-style: normal;
-      font-weight: 700;
-      font-size: 20px;
-      color: #ffffff;
+      font-weight: var(--brj-weight-bold);
+      font-size: var(--brj-text-subtitle);
+      color: var(--brj-white);
     }
 
     .special-match-countdown {
       width: 70px;
-      font-family: "Poppins";
+      font-family: var(--brj-font);
       font-style: bold;
-      font-weight: 900;
-      font-size: 17px;
-      color: #666666;
+      font-weight: var(--brj-weight-black);
+      font-size: var(--brj-text-body);
+      color: var(--brj-smoke);
     }
   }
 
@@ -343,15 +343,15 @@ const width = computed(() => {
   }
 
   /* Desktop/Body 1 */
-  font-family: "Poppins";
+  font-family: var(--brj-font);
   font-style: normal;
-  font-weight: 400;
-  font-size: 17px;
+  font-weight: var(--brj-weight-regular);
+  font-size: var(--brj-text-body);
   line-height: 26px;
   text-align: center;
 
   /* Neutral/Fog */
-  color: #b3b3b3;
+  color: var(--brj-fog);
 
   /* Inside auto layout */
   flex: none;
@@ -394,13 +394,13 @@ const width = computed(() => {
   height: 45px;
 
   /* Desktop/H1 */
-  font-family: "Poppins";
+  font-family: var(--brj-font);
   font-style: normal;
-  font-weight: 700;
-  font-size: 30px;
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-h1);
   line-height: 48px;
 
   /* Neutral/Fog */
-  color: #b3b3b3;
+  color: var(--brj-fog);
 }
 </style>

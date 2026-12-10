@@ -21,16 +21,24 @@ roboto;
   font-style: normal;
 }
 
+// Hero titles use Poppins Black (900) in the design system.
+@font-face {
+  font-family: Poppins;
+  src: url('./assets/fonts/Poppins-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+}
+
 
 .nation-colors-line {
   height: 2px;
   width: 100vw;
-  background-image: linear-gradient(to right, #ffdf00, #009c3b);
+  background-image: var(--brj-gradient-brasil);
   align-self: flex-end;
 }
 
 .special-match-countdown {
-  font-family: "Poppins", sans-serif;
+  font-family: var(--brj-font);
 }
 
 /* Dark Mode Styles */

@@ -37,23 +37,23 @@ onBeforeMount(() => {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--brj-font);
 }
 
 .chat-window-header {
   padding: 12px 16px 10px;
-  background: #002776;
-  color: #fff;
+  background: var(--brj-flag-blue);
+  color: var(--brj-white);
 
   h1 {
     margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: var(--brj-text-body);
+    font-weight: var(--brj-weight-bold);
   }
 
   p {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--brj-text-caption);
     opacity: 0.8;
   }
 }

@@ -53,13 +53,13 @@ const props = defineProps({
 
 <style lang="scss" scoped>
 .v-card {
-  font-family: "Poppins";
+  font-family: var(--brj-font);
   width: 250px;
   height: 145px;
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  border-bottom: 1px solid #b3b3b3;
+  border-bottom: 1px solid var(--brj-fog);
   border-radius: 0;
   padding: 10px;
 }
@@ -80,7 +80,7 @@ const props = defineProps({
 }
 
 .v-card-text {
-  color: #b3b3b3;
+  color: var(--brj-fog);
   width: 100%;
   padding: 0;
 }
@@ -90,19 +90,19 @@ img {
 }
 
 .acronym {
-  font-weight: bold;
-  font-size: 25px !important;
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-h2) !important;
   @media (max-width: 960px) {
-    font-size: 18px !important;
+    font-size: var(--brj-text-h2) !important;
   }
 }
 
 .score {
-  font-weight: bold;
-  font-size: 20px !important;
-  color: #002776;
+  font-weight: var(--brj-weight-bold);
+  font-size: var(--brj-text-subtitle) !important;
+  color: var(--brj-flag-blue);
   @media (max-width: 960px) {
-    font-size: 14px !important;
+    font-size: var(--brj-text-small) !important;
   }
 }
 

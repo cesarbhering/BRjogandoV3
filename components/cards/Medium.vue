@@ -124,7 +124,7 @@ const vVideoGameBasedBackground = {
 
 <style lang="scss" scoped>
 .medium-card {
-  border-radius: 8px;
+  border-radius: var(--brj-radius-md);
   width: 288px;
   height: 211px;
   @media (max-width: 960px) {
@@ -151,11 +151,11 @@ const vVideoGameBasedBackground = {
 }
 
 .match-infos {
-  color: #666666;
+  color: var(--brj-smoke);
   @media (max-width: 960px) {
     display: inline;
     padding: 0;
-    font-size: 10px;
+    font-size: var(--brj-text-micro);
   }
 }
 
@@ -182,21 +182,21 @@ const vVideoGameBasedBackground = {
   }
 
   .acronym {
-    font-family: "Poppins";
-    font-weight: bold;
-    font-size: 25px !important;
+    font-family: var(--brj-font);
+    font-weight: var(--brj-weight-bold);
+    font-size: var(--brj-text-h2) !important;
     @media (max-width: 960px) {
-      font-size: 18px !important;
+      font-size: var(--brj-text-h2) !important;
     }
   }
 
   .score {
-    font-family: "Poppins";
-    font-weight: bold;
-    font-size: 20px !important;
-    color: #002776;
+    font-family: var(--brj-font);
+    font-weight: var(--brj-weight-bold);
+    font-size: var(--brj-text-subtitle) !important;
+    color: var(--brj-flag-blue);
     @media (max-width: 960px) {
-      font-size: 14px !important;
+      font-size: var(--brj-text-small) !important;
     }
   }
 }
@@ -212,8 +212,8 @@ const vVideoGameBasedBackground = {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #ff0000;
-  font-size: 16px;
+  color: var(--brj-error);
+  font-size: var(--brj-text-body);
   line-height: 26px;
 }
 
