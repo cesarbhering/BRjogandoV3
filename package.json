@@ -18,6 +18,7 @@
     "sass": "^1.68.0"
   },
   "dependencies": {
+    "@fontsource/saira-condensed": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.0.0",
     "@iconify/vue": "^5.0.0",
     "@mdi/font": "^7.2.96",

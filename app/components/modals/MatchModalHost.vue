@@ -4,16 +4,11 @@
   <v-dialog
     :model-value="!!current"
     :fullscreen="mobile"
+    :max-width="mobile ? undefined : 1240"
     @update:model-value="(open) => !open && close()"
     @after-leave="shown = current"
   >
-    <ModalsMatchModal
-      v-if="shown"
-      :key="shown.match.id"
-      :match-info="shown.match"
-      :match-occurrence="shown.occurrence"
-      @close-modal="close"
-    />
+    <ModalsMatchModal v-if="shown" :key="shown.match.id" :match-info="shown.match" @close="close" />
   </v-dialog>
 </template>
 

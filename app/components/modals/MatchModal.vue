@@ -1,1084 +1,357 @@
 <template>
-  <!-- DESKTOP -->
-  <v-row class="d-flex align-center justify-center" v-if="!mobile">
-    <div class="modal-backdrop" @click="emit('closeModal')"></div>
-    <v-card height="90vh" width="800px" class="modal-card" @click.stop>
-      <!-- Non-scrollable close button area -->
-      <div class="modal-top-bar">
-        <div class="close-header">
-          <button type="button" class="share-button" :title="$t('match.share')" :aria-label="$t('match.share')" @click="copyMatchLink">
-            <v-icon size="20">mdi-share-variant</v-icon>
-          </button>
-          <button type="button" class="close-button" :aria-label="$t('match.close')" :title="$t('match.close')" @click="emit('closeModal')"><v-icon size="22">mdi-close</v-icon></button>
+  <!-- The match modal ("Arena"): a broadcast scoreboard over the game's artwork, the tournament as a
+       lower third, every detail in one scrolling column, and the live chat beside it. Light or dark,
+       following the site's theme switch. Opened by MatchModalHost.vue; logic in useMatchDetails. -->
+  <div class="arena" :class="{ mobile, 'is-live': d.isLive.value }">
+    <!-- Top bar -->
+    <div class="arena-bar" :class="{ solid: scrolled }">
+      <span class="arena-game">
+        <Icon v-if="d.game.value.icon" :icon="d.game.value.icon" class="arena-game-icon" />
+        <span class="arena-event">{{ d.eventTitle.value }}</span>
+      </span>
+      <span class="arena-actions">
+        <button type="button" class="arena-icon-btn" :title="$t('match.share')" :aria-label="$t('match.share')" @click="d.share">
+          <v-icon size="20">mdi-share-variant</v-icon>
+        </button>
+        <button type="button" class="arena-icon-btn" :title="$t('match.close')" :aria-label="$t('match.close')" @click="emit('close')">
+          <v-icon size="22">mdi-close</v-icon>
+        </button>
+      </span>
+    </div>
+
+    <div class="arena-scroll" @scroll.passive="onScroll">
+      <!-- Scoreboard -->
+      <section class="scoreboard" :style="d.game.value.art ? { '--art': `url(${d.game.value.art})` } : null">
+        <div
+          v-for="(team, index) in d.teams.value"
+          :key="index"
+          class="side"
+          :class="[`side-${index}`, { winner: d.winnerIndex.value === index, loser: d.isFinished.value && d.winnerIndex.value !== -1 && d.winnerIndex.value !== index }]"
+        >
+          <div class="crest">
+            <img v-if="team.imageUrl || team.location" :src="teamLogoThumb(team.imageUrl, team.location)" alt="" />
+            <span v-else class="crest-initials">{{ team.acronym.slice(0, 3) }}</span>
+          </div>
+          <div class="side-text">
+            <span class="side-acronym">{{ team.acronym }}</span>
+            <span class="side-name">{{ team.name }}</span>
+          </div>
         </div>
+
+        <div class="center">
+          <template v-if="d.isLive.value || d.isFinished.value">
+            <span v-if="d.isLive.value" class="live-chip"><span class="live-dot" />{{ $t("matchView.live") }}</span>
+            <span v-else class="state-chip">{{ $t("matchView.final") }}</span>
+            <div class="score" :aria-label="`${d.scores.value[0]} – ${d.scores.value[1]}`">
+              <span :class="{ lead: d.scores.value[0] > d.scores.value[1] }">{{ d.scores.value[0] }}</span>
+              <span class="score-sep" aria-hidden="true" />
+              <span :class="{ lead: d.scores.value[1] > d.scores.value[0] }">{{ d.scores.value[1] }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <span class="state-chip is-soft">{{ d.awaitingStart.value ? $t("matchView.startingSoon") : $t("matchView.startsIn") }}</span>
+            <div v-if="d.startsIn.value" class="countdown">
+              <span v-for="unit in countdownUnits" :key="unit.key" class="cd-cell">
+                <span class="cd-value">{{ unit.value }}</span>
+                <span class="cd-label">{{ unit.label }}</span>
+              </span>
+            </div>
+            <div v-else class="score is-pending">VS</div>
+          </template>
+          <span class="center-meta">
+            <span v-if="d.bestOf.value">{{ $t("matchView.bestOf", { n: d.bestOf.value }) }}</span>
+            <span>{{ formatDate(d.match.value.begin_at) }}</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Lower third: the tournament -->
+      <div class="lower-third">
+        <span v-if="d.tier.value" class="lt-tier" :class="`tier-${d.tier.value.toLowerCase()}`">{{ $t("match.tier", { tier: d.tier.value }) }}</span>
+        <ModalsTournamentInfo :match-info="{ tournament: { ...d.match.value.tournament, tier: null } }" class="lt-facts" />
       </div>
 
-      <!-- Scrollable content area -->
-      <div class="modal-content-scroll">
-        <!-- Fixed Header Container (Desktop) -->
-      <div class="fixed-header-container">
-        <!-- Tournament Header -->
-        <div class="tournament-header">
-          <!-- Game logo on the left, as tall as the title, date and badges; an empty column of the
-               same width on the right keeps the text centred. -->
-          <div class="header-with-icon">
-            <div class="game-icon-big" aria-hidden="true"><Icon v-if="getGameIcon(matchInfo.videogame?.name)" :icon="getGameIcon(matchInfo.videogame?.name)" /></div>
-            <div class="tournament-text">
-              <h2 class="tournament-title">{{ tournamentTitle }}</h2>
-              <div class="tournament-info">
-                <div class="date-with-icon">
-                  <p class="tournament-date">{{ formatDate(matchInfo.begin_at) }}</p>
-                </div>
-                <div class="match-format-info">
-                  <span v-if="matchFormat" class="match-format">{{ matchFormat }}</span>
-                  <span v-if="currentScore" class="current-score">{{ currentScore }}</span>
-                </div>
-              </div>
-              <ModalsTournamentInfo :match-info="matchInfo" />
-            </div>
-            <div class="game-icon-spacer" aria-hidden="true" />
-          </div>
-        </div>
-
-        <!-- Teams Horizontal Layout -->
-        <div class="teams-horizontal-section">
-        <div class="team-lineup">
-          <!-- Team 1 Flag -->
-          <v-img 
-            class="country-flag" 
-            :src="teamLogoThumb(false, props.matchInfo.opponents?.[0]?.opponent?.location)" 
-            v-if="props.matchInfo.opponents?.[0]"
-          />
-          
-          <!-- Team 1 Logo -->
-          <v-img 
-            class="team-logo-medium" 
-            :src="teamLogoThumb(props.matchInfo.opponents?.[0]?.opponent?.image_url, false)" 
-            v-if="props.matchInfo.opponents?.[0]"
-          />
-          
-          <!-- Team Names -->
-          <div class="team-names">
-            <span class="team-name-text">{{ props.matchInfo.opponents?.[0]?.opponent?.name || $t('match.team1') }}</span>
-            <v-icon class="vs-icon">mdi-close</v-icon>
-            <span class="team-name-text">{{ props.matchInfo.opponents?.[1]?.opponent?.name || $t('match.team2') }}</span>
-          </div>
-          
-          <!-- Team 2 Logo -->
-          <v-img 
-            class="team-logo-medium" 
-            :src="teamLogoThumb(props.matchInfo.opponents?.[1]?.opponent?.image_url, false)" 
-            v-if="props.matchInfo.opponents?.[1]"
-          />
-          
-          <!-- Team 2 Flag -->
-          <v-img 
-            class="country-flag" 
-            :src="teamLogoThumb(false, props.matchInfo.opponents?.[1]?.opponent?.location)" 
-            v-if="props.matchInfo.opponents?.[1]"
-          />
-        </div>
-      </div>
-      </div>
-
-      <!-- Main Content -->
-      <div class="modal-content">
-        <!-- Team Members Section -->
-        <div class="team-members-section">
-          <h3 class="section-title">{{ $t('match.teamMembers') }}</h3>
-          
-          <div v-if="!rosters" class="loading-container">
-            <v-progress-circular :size="40" color="primary" indeterminate></v-progress-circular>
-          </div>
-          
-          <div v-if="rosters" class="team-rosters">
-            <!-- Team 1 Roster (Left) -->
-            <div class="roster-column">
-              <ModalsRosters
-                :team-roster="rosters[0]?.players || []"
-                @select="openPlayer"
-              />
-            </div>
-            
-            <!-- Team 2 Roster (Right) -->
-            <div class="roster-column">
-              <ModalsRosters
-                :team-roster="rosters[1]?.players || []"
-                @select="openPlayer"
-              />
-            </div>
-          </div>
-        </div>
-
-        <ModalsHeadToHead :match-info="matchInfo" />
-
-        <!-- Streams Section -->
-        <div v-if="availableStreams.length > 0" class="streams-section">
-          <h3 class="section-title">{{ $t('match.liveStreams') }}</h3>
-          <div class="streams-container">
-            <a 
-              v-for="stream in [primaryStream]" 
-              :key="stream.raw_url"
-              :href="stream.raw_url" 
-              target="_blank" 
-              class="stream-item"
-              :class="{ 'official': stream.official, 'main': stream.main }"
-            >
-              <div class="stream-info">
-                <i :class="getStreamIcon(stream.raw_url)" class="stream-icon"></i>
-                <span class="stream-platform">{{ getStreamPlatform(stream.raw_url) }}</span>
-                <span v-if="stream.language" class="stream-language">{{ stream.language.toUpperCase() }}</span>
-              </div>
-              <div class="stream-badges">
-                <span v-if="stream.official" class="badge official">{{ $t('match.official') }}</span>
-                <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
-              </div>
-            </a>
-          </div>
-          <!-- The other streams stay folded so the main one stands out. -->
-          <details v-if="otherStreams.length" class="more-streams">
-            <summary>{{ $t('match.moreStreams', otherStreams.length) }}</summary>
-            <div class="streams-container">
-                <a 
-                  v-for="stream in otherStreams" 
-                  :key="stream.raw_url"
-                  :href="stream.raw_url" 
-                  target="_blank" 
-                  class="stream-item"
-                  :class="{ 'official': stream.official, 'main': stream.main }"
-                >
-                  <div class="stream-info">
-                    <i :class="getStreamIcon(stream.raw_url)" class="stream-icon"></i>
-                    <span class="stream-platform">{{ getStreamPlatform(stream.raw_url) }}</span>
-                    <span v-if="stream.language" class="stream-language">{{ stream.language.toUpperCase() }}</span>
-                  </div>
-                  <div class="stream-badges">
-                    <span v-if="stream.official" class="badge official">{{ $t('match.official') }}</span>
-                    <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
-                  </div>
+      <div class="arena-body">
+        <!-- Everything about the match, in one column -->
+        <div class="arena-main">
+          <!-- Watch: one quiet row per stream -->
+          <section class="block">
+            <h3 class="block-title">{{ d.isLive.value ? $t("matchView.liveOn") : $t("matchView.willStreamOn") }}</h3>
+            <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
+            <ul v-else class="streams">
+              <li v-for="stream in orderedStreams" :key="stream.url">
+                <a :href="stream.url" target="_blank" rel="noopener" class="stream" :class="{ primary: stream === d.primaryStream.value }">
+                  <i :class="stream.icon" class="stream-icon" aria-hidden="true" />
+                  <span class="stream-name">
+                    {{ stream.platform }}<span v-if="stream.channel" class="stream-channel">/{{ stream.channel }}</span>
+                  </span>
+                  <span v-if="stream.language" class="stream-tag">{{ stream.language.toUpperCase() }}</span>
+                  <span v-if="stream.official" class="stream-tag">{{ $t("match.official") }}</span>
+                  <span class="stream-go">
+                    {{ d.isLive.value ? $t("matchView.watch") : $t("matchView.open") }}
+                    <v-icon size="14" aria-hidden="true">mdi-arrow-top-right</v-icon>
+                  </span>
                 </a>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Lineups: an accordion, open at first, that can be folded away -->
+          <details class="block lineups-block" open>
+            <summary class="block-title is-toggle">
+              <span>{{ $t("matchView.tabLineups") }}</span>
+              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
+            </summary>
+            <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
+            <div v-else class="lineups">
+              <div v-for="index in [0, 1]" :key="index" class="lineup">
+                <h4 class="lineup-team">{{ d.teams.value[index].name }}</h4>
+                <p v-if="!d.activePlayers(index).length" class="muted">{{ $t("matchView.noLineup") }}</p>
+                <button
+                  v-for="(player, n) in d.activePlayers(index)"
+                  :key="player.id"
+                  type="button"
+                  class="player-tile"
+                  :style="{ '--i': n }"
+                  :aria-label="$t('match.openPlayer', { name: player.name })"
+                  @click="d.openPlayer(player)"
+                >
+                  <img v-if="player.image_url" :src="player.image_url" alt="" class="tile-photo" loading="lazy" />
+                  <span v-else class="tile-photo is-empty"><v-icon size="18">mdi-account</v-icon></span>
+                  <span class="tile-text">
+                    <span class="tile-nick">{{ player.name }}</span>
+                    <span class="tile-real">{{ [player.first_name, player.last_name].filter(Boolean).join(" ").trim() }}</span>
+                  </span>
+                  <img v-if="player.nationality" :src="teamLogoThumb(false, player.nationality)" :alt="player.nationality" class="tile-flag" />
+                </button>
+              </div>
             </div>
           </details>
+
+          <section class="block">
+            <h3 class="block-title">{{ $t("match.headToHead") }}</h3>
+            <ModalsHeadToHead :match-info="d.match.value" :mobile="mobile" />
+          </section>
+
+          <section class="block">
+            <h3 class="block-title">{{ $t("match.peopleSaying") }}</h3>
+            <ModalsMatchPosts :match-id="d.match.value.id" :mobile="mobile" />
+          </section>
+
+          <section class="block">
+            <h3 class="block-title">{{ $t("match.relevantLinks") }}</h3>
+            <ModalsMatchLinks :match-info="d.match.value" :mobile="mobile" />
+          </section>
         </div>
 
-        <!-- Chat Section -->
-        <div class="chat-section">
-          <div class="chat-section-header">
-            <h3 class="section-title">{{ $t('chat.matchTitle') }}</h3>
-            <!-- Opens this match's chat in its own window, like the global chat (useChatWindow). -->
-            <button
-              v-if="!chatDetached"
-              type="button"
-              class="chat-detach"
-              :title="$t('chat.detach')"
-              :aria-label="$t('chat.detach')"
-              @click="detach(chatRoom)"
-            >
-              <v-icon size="18">mdi-open-in-new</v-icon>
+        <!-- Live chat -->
+        <aside class="arena-chat" :aria-label="$t('chat.matchTitle')">
+          <header class="chat-head">
+            <span><span class="live-dot" :class="{ idle: !d.isLive.value }" />{{ $t("matchView.liveChat") }}</span>
+            <button v-if="!mobile && !d.chatDetached.value" type="button" class="arena-icon-btn small" :title="$t('chat.detach')" :aria-label="$t('chat.detach')" @click="d.detachChat">
+              <v-icon size="16">mdi-open-in-new</v-icon>
             </button>
-          </div>
-          <div v-if="chatDetached" class="chat-detached">
+          </header>
+          <div v-if="d.chatDetached.value" class="chat-away">
             <v-icon size="28">mdi-dock-window</v-icon>
-            <p>{{ $t('chat.detachedHere') }}</p>
-            <button type="button" class="chat-bring-back" @click="bringBack(chatRoom)">{{ $t('chat.bringBack') }}</button>
+            <p>{{ $t("chat.detachedHere") }}</p>
+            <button type="button" @click="d.bringChatBack">{{ $t("chat.bringBack") }}</button>
           </div>
-          <div v-else class="chat-box">
-            <ChatRoom :room="chatRoom" :match="matchInfo" fit />
-          </div>
-        </div>
-
-        <!-- X posts picked in /admin -->
-        <ModalsMatchPosts :match-id="matchInfo.id" />
-
-        <ModalsMatchLinks :match-info="matchInfo" />
-      </div>
-      </div> <!-- Close modal-content-scroll -->
-    </v-card>
-  </v-row>
-
-  <!-- MOBILE -->
-  <div v-if="mobile" class="mobile-backdrop" @click="emit('closeModal')">
-    <v-card class="mobile-modal" @click.stop>
-      <!-- Non-scrollable close button area -->
-      <div class="modal-top-bar mobile">
-        <div class="close-header mobile">
-          <button type="button" class="share-button" :title="$t('match.share')" :aria-label="$t('match.share')" @click="copyMatchLink">
-            <v-icon size="20">mdi-share-variant</v-icon>
-          </button>
-          <button type="button" class="close-button" :aria-label="$t('match.close')" :title="$t('match.close')" @click="emit('closeModal')"><v-icon size="22">mdi-close</v-icon></button>
-        </div>
-      </div>
-
-      <!-- Scrollable content area -->
-      <div class="modal-content-scroll mobile">
-    
-         <div class="tournament-header mobile">
-       <div class="header-with-icon mobile">
-         <div class="game-icon-big" aria-hidden="true"><Icon v-if="getGameIcon(matchInfo.videogame?.name)" :icon="getGameIcon(matchInfo.videogame?.name)" /></div>
-         <div class="tournament-text mobile">
-           <h3 class="tournament-title">{{ matchInfo.league.name }}</h3>
-           <div class="tournament-info mobile">
-             <div class="date-with-icon mobile">
-               <p class="tournament-date">{{ formatDate(matchInfo.begin_at) }}</p>
-             </div>
-             <div class="match-format-info mobile">
-               <span v-if="matchFormat" class="match-format">{{ matchFormat }}</span>
-               <span v-if="currentScore" class="current-score">{{ currentScore }}</span>
-             </div>
-           </div>
-           <ModalsTournamentInfo :match-info="matchInfo" mobile />
-         </div>
-         <div class="game-icon-spacer" aria-hidden="true" />
-       </div>
-     </div>
-
-    <div class="teams-horizontal-section mobile">
-      <div class="team-lineup mobile">
-        <v-img 
-          class="country-flag" 
-          :src="teamLogoThumb(false, props.matchInfo.opponents?.[0]?.opponent?.location)" 
-          v-if="props.matchInfo.opponents?.[0]"
-        />
-        <span class="team-name-text">{{ props.matchInfo.opponents?.[0]?.opponent?.name || $t('match.team1') }}</span>
-        <v-icon class="vs-icon">mdi-close</v-icon>
-        <span class="team-name-text">{{ props.matchInfo.opponents?.[1]?.opponent?.name || $t('match.team2') }}</span>
-        <v-img 
-          class="country-flag" 
-          :src="teamLogoThumb(false, props.matchInfo.opponents?.[1]?.opponent?.location)" 
-          v-if="props.matchInfo.opponents?.[1]"
-        />
+          <ChatRoom v-else :room="d.chatRoom.value" :match="d.match.value" :fit="mobile" class="arena-chat-room" />
+        </aside>
       </div>
     </div>
 
-    <div class="modal-content mobile">
-      <h3 class="section-title">{{ $t('match.teamMembers') }}</h3>
-      <div v-if="rosters" class="team-rosters mobile">
-        <!-- Team 1 Roster (Mobile) -->
-        <div class="roster-column mobile">
-          <ModalsRosters
-            :team-roster="rosters[0]?.players || []"
-            @select="openPlayer"
-          />
-        </div>
-        
-        <!-- Team 2 Roster (Mobile) -->
-        <div class="roster-column mobile">
-          <ModalsRosters
-            :team-roster="rosters[1]?.players || []"
-            @select="openPlayer"
-          />
-        </div>
-      </div>
-      
-      <ModalsHeadToHead :match-info="matchInfo" mobile />
+    <v-dialog
+      :model-value="d.selectedPlayer.value != null"
+      :max-width="mobile ? undefined : 640"
+      :fullscreen="mobile"
+      scrollable
+      @update:model-value="(open) => !open && (d.selectedPlayer.value = null)"
+    >
+      <ModalsPlayerCard
+        v-if="d.selectedPlayer.value"
+        :key="d.selectedPlayer.value.id"
+        :player-id="d.selectedPlayer.value.id"
+        :initial="d.selectedPlayer.value"
+        :mobile="mobile"
+        @close="d.selectedPlayer.value = null"
+      />
+    </v-dialog>
 
-      <!-- Mobile Streams Section -->
-      <div v-if="availableStreams.length > 0" class="streams-section mobile">
-        <h3 class="section-title">{{ $t('match.liveStreams') }}</h3>
-        <div class="streams-container">
-          <a 
-            v-for="stream in [primaryStream]" 
-            :key="stream.raw_url"
-            :href="stream.raw_url" 
-            target="_blank" 
-            class="stream-item"
-            :class="{ 'official': stream.official, 'main': stream.main }"
-          >
-            <div class="stream-info">
-              <i :class="getStreamIcon(stream.raw_url)" class="stream-icon"></i>
-              <span class="stream-platform">{{ getStreamPlatform(stream.raw_url) }}</span>
-              <span v-if="stream.language" class="stream-language">{{ stream.language.toUpperCase() }}</span>
-            </div>
-            <div class="stream-badges">
-              <span v-if="stream.official" class="badge official">{{ $t('match.official') }}</span>
-              <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
-            </div>
-          </a>
-        </div>
-        <!-- The other streams stay folded so the main one stands out. -->
-        <details v-if="otherStreams.length" class="more-streams">
-          <summary>{{ $t('match.moreStreams', otherStreams.length) }}</summary>
-          <div class="streams-container">
-              <a 
-                v-for="stream in otherStreams" 
-                :key="stream.raw_url"
-                :href="stream.raw_url" 
-                target="_blank" 
-                class="stream-item"
-                :class="{ 'official': stream.official, 'main': stream.main }"
-              >
-                <div class="stream-info">
-                  <i :class="getStreamIcon(stream.raw_url)" class="stream-icon"></i>
-                  <span class="stream-platform">{{ getStreamPlatform(stream.raw_url) }}</span>
-                  <span v-if="stream.language" class="stream-language">{{ stream.language.toUpperCase() }}</span>
-                </div>
-                <div class="stream-badges">
-                  <span v-if="stream.official" class="badge official">{{ $t('match.official') }}</span>
-                  <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
-                </div>
-              </a>
-          </div>
-        </details>
-      </div>
-      
-      <!-- Mobile Chat Section -->
-      <div class="chat-section mobile">
-        <h3 class="section-title">{{ $t('chat.matchTitle') }}</h3>
-        <div v-if="chatDetached" class="chat-detached">
-          <p>{{ $t('chat.detachedHere') }}</p>
-          <button type="button" class="chat-bring-back" @click="bringBack(chatRoom)">{{ $t('chat.bringBack') }}</button>
-        </div>
-        <div v-else class="chat-box">
-          <ChatRoom :room="chatRoom" :match="matchInfo" fit />
-        </div>
-      </div>
-
-      <ModalsMatchPosts :match-id="matchInfo.id" mobile />
-
-      <ModalsMatchLinks :match-info="matchInfo" mobile />
-    </div>
-      </div> <!-- Close modal-content-scroll mobile -->
-  </v-card>
+    <v-snackbar v-model="d.linkCopied.value" :timeout="2500" location="bottom" color="#040c2d">
+      <v-icon size="18" class="mr-2">mdi-check-circle</v-icon>{{ $t("match.linkCopiedToast") }}
+    </v-snackbar>
   </div>
-  <!-- A player clicked in the rosters, on top of this modal. -->
-  <v-dialog
-    :model-value="selectedPlayer != null"
-    :max-width="mobile ? undefined : 640"
-    :fullscreen="mobile"
-    scrollable
-    @update:model-value="(open) => !open && (selectedPlayer = null)"
-  >
-    <ModalsPlayerCard
-      v-if="selectedPlayer"
-      :key="selectedPlayer.id"
-      :player-id="selectedPlayer.id"
-      :initial="selectedPlayer"
-      :mobile="mobile"
-      @close="selectedPlayer = null"
-    />
-  </v-dialog>
-
-  <v-snackbar v-model="linkCopied" :timeout="2500" location="bottom" color="#040c2d" class="share-toast">
-    <v-icon size="18" class="mr-2">mdi-check-circle</v-icon>
-    {{ $t('match.linkCopiedToast') }}
-  </v-snackbar>
 </template>
 
-<script>
-export default {
-  name: "MatchModal",
-};
-</script>
 <script setup>
 import { useDisplay } from "vuetify";
-import { useGamesStore } from "~/stores/games";
 
 const props = defineProps({
   matchInfo: { type: Object, required: true },
-  matchOccurrence: { type: String, required: true },
 });
-
-const emit = defineEmits(['closeModal']);
-
-// "League - Serie", without the dash when the serie has no name.
-const tournamentTitle = computed(() =>
-  [props.matchInfo.league?.name, props.matchInfo.serie?.name].filter(Boolean).join(' - ')
-);
-
-// Use store-based caching instead of component-level cache
+const emit = defineEmits(["close"]);
 
 const { mobile } = useDisplay();
+const { t } = useI18n();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
-const { t } = useI18n();
-const gamesStore = useGamesStore();
+const d = useMatchDetails(() => props.matchInfo);
 
-// The roster player shown on top of this modal (ModalsPlayerCard), if any.
-const selectedPlayer = shallowRef(null);
-function openPlayer(player) {
-  if (player?.id) selectedPlayer.value = player;
-}
+// The top bar floats over the scoreboard, and turns solid once the content scrolls under it.
+const scrolled = ref(false);
+const onScroll = (event) => (scrolled.value = event.target.scrollTop > 24);
 
-// This match's chat room, and whether it is open in its own window.
-const chatRoom = computed(() => `match:${props.matchInfo.id}`);
-const { isDetached, detach, bringBack } = useChatWindow();
-const chatDetached = computed(() => isDetached(chatRoom.value));
+// The main stream first, then the others.
+const orderedStreams = computed(() => (d.primaryStream.value ? [d.primaryStream.value, ...d.otherStreams.value] : []));
 
-// Both teams' players, loaded by gamesStore.fetchGameRosters (undefined while loading).
-const rosters = computed(() => gamesStore.rosters[props.matchInfo.id]);
-
-const availableStreams = computed(() => {
-  if (!props.matchInfo?.streams_list || !Array.isArray(props.matchInfo.streams_list)) {
-    return [];
-  }
-  return props.matchInfo.streams_list.filter(stream => stream.raw_url);
+const pad = (n) => String(n).padStart(2, "0");
+const countdownUnits = computed(() => {
+  const s = d.startsIn.value;
+  if (!s) return [];
+  const units = [
+    { key: "h", value: pad(s.hours), label: t("matchView.hours") },
+    { key: "m", value: pad(s.minutes), label: t("matchView.minutes") },
+    { key: "s", value: pad(s.seconds), label: t("matchView.seconds") },
+  ];
+  return s.days ? [{ key: "d", value: s.days, label: t("matchView.days") }, ...units] : units;
 });
-
-// The main stream (PandaScore's "main" flag), else the official one, else the first.
-const primaryStream = computed(() =>
-  availableStreams.value.find((s) => s.main) ||
-  availableStreams.value.find((s) => s.official) ||
-  availableStreams.value[0]
-);
-const otherStreams = computed(() => availableStreams.value.filter((s) => s !== primaryStream.value));
-
-// Share: copies /partida/<id>, which opens the site with this modal (pages/partida/[id].vue),
-// and confirms with a toast.
-const linkCopied = ref(false);
-async function copyMatchLink() {
-  const url = `${window.location.origin}/partida/${props.matchInfo.id}`;
-  try {
-    await navigator.clipboard.writeText(url);
-  } catch {
-    window.prompt(t('match.share'), url); // clipboard blocked: let the user copy it by hand
-    return;
-  }
-  linkCopied.value = false;
-  nextTick(() => (linkCopied.value = true)); // restarts the toast when clicked again
-}
-
-
-
-const getGameIcon = gameIcon;
-
-
-
-function getStreamPlatform(url) {
-  if (!url) return 'Stream';
-  
-  if (url.includes('twitch.tv')) return 'Twitch';
-  if (url.includes('youtube.com') || url.includes('youtu.be')) return 'YouTube';
-  if (url.includes('kick.com')) return 'Kick';
-  if (url.includes('facebook.com')) return 'Facebook';
-  if (url.includes('instagram.com')) return 'Instagram';
-  if (url.includes('tiktok.com')) return 'TikTok';
-  
-  return 'Stream';
-}
-
-function getStreamIcon(url) {
-  if (!url) return 'fas fa-play';
-  
-  if (url.includes('twitch.tv')) return 'fab fa-twitch';
-  if (url.includes('youtube.com') || url.includes('youtu.be')) return 'fab fa-youtube';
-  if (url.includes('kick.com')) return 'fas fa-play'; // Kick doesn't have FA icon
-  if (url.includes('facebook.com')) return 'fab fa-facebook';
-  if (url.includes('instagram.com')) return 'fab fa-instagram';
-  if (url.includes('tiktok.com')) return 'fab fa-tiktok';
-  
-  return 'fas fa-play';
-}
-
-const matchFormat = computed(() => {
-  // Check for number_of_games field first
-  if (props.matchInfo?.number_of_games) {
-    return `BO${props.matchInfo.number_of_games}`;
-  }
-  
-  // Check for games array length as fallback
-  if (props.matchInfo?.games && Array.isArray(props.matchInfo.games)) {
-    const totalGames = props.matchInfo.games.length;
-    if (totalGames > 0) {
-      // Determine BO format based on games array
-      if (totalGames === 1) return 'BO1';
-      if (totalGames <= 3) return 'BO3';
-      if (totalGames <= 5) return 'BO5';
-      if (totalGames <= 7) return 'BO7';
-      return `BO${totalGames}`;
-    }
-  }
-  
-  // Check for match name patterns
-  if (props.matchInfo?.name) {
-    const name = props.matchInfo.name.toLowerCase();
-    if (name.includes('bo1') || name.includes('best of 1')) return 'BO1';
-    if (name.includes('bo3') || name.includes('best of 3')) return 'BO3';
-    if (name.includes('bo5') || name.includes('best of 5')) return 'BO5';
-    if (name.includes('bo7') || name.includes('best of 7')) return 'BO7';
-  }
-  
-  return null;
-});
-
-const currentScore = computed(() => {
-  // Only show score for ongoing or completed matches
-  if (!props.matchInfo?.games || !Array.isArray(props.matchInfo.games)) {
-    return null;
-  }
-  
-  const games = props.matchInfo.games;
-  if (games.length === 0) return null;
-  
-  let team1Wins = 0;
-  let team2Wins = 0;
-  
-  // Count wins for each team
-  games.forEach(game => {
-    if (game.finished && game.winner) {
-      if (game.winner.id === props.matchInfo.opponents?.[0]?.opponent?.id) {
-        team1Wins++;
-      } else if (game.winner.id === props.matchInfo.opponents?.[1]?.opponent?.id) {
-        team2Wins++;
-      }
-    }
-  });
-  
-  // Only show score if at least one game has been played
-  if (team1Wins === 0 && team2Wins === 0) {
-    // Check if match is live or has started
-    if (props.matchInfo.status === 'running' || props.matchInfo.status === 'not_started') {
-      return '0x0';
-    }
-    return null;
-  }
-  
-  return `${team1Wins}x${team2Wins}`;
-});
-
-
-
-
-
-onBeforeMount(async () => {
-  try {
-    if (props.matchInfo?.opponents && props.matchInfo.opponents.length >= 2) {
-      await gamesStore.fetchGameRosters(props.matchInfo);
-
-    }
-  } catch (error) {
-    console.warn('Error loading modal data:', error);
-  }
-});
-
-
-
-
-
 </script>
 
 <style lang="scss" scoped>
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 5;
-}
+/* ---- Palette. Light: daylight arena; dark: night stadium. Brand blue, Brazil yellow highlights. ---- */
+.arena {
+  --a-bg: #f3f5fa;
+  --a-panel: #ffffff;
+  --a-tile: rgb(11 21 48 / 4%);
+  --a-tile-hover: rgb(11 21 48 / 8%);
+  --a-line: rgb(11 21 48 / 10%);
+  --a-text: #0b1530;
+  --a-muted: #5b6582;
+  --a-lead: var(--brj-flag-green);
+  --a-art-opacity: 0.32;
+  --a-wash: rgb(243 245 250 / 25%);
+  --a-scan: rgb(11 21 48 / 3%);
+  --a-blue: var(--brj-flag-blue);
+  --a-live: #e5172f;
+  --a-display: "Saira Condensed", "Poppins", sans-serif;
 
-/* Dark mode modal styles */
-[data-theme="dark"] .modal-card {
-  background-color: var(--bg-secondary, #1a1a1a) !important;
-  color: var(--text-primary, #ffffff) !important;
-  border: 1px solid var(--border, #333) !important;
-}
-
-[data-theme="dark"] .mobile-modal {
-  background-color: var(--bg-secondary, #1a1a1a) !important;
-  color: var(--text-primary, #ffffff) !important;
-}
-
-[data-theme="dark"] .tournament-title {
-  color: var(--accent, #64b5f6) !important;
-}
-
-[data-theme="dark"] .section-title {
-  color: var(--text-primary, #ffffff) !important;
-}
-
-[data-theme="dark"] .team-name {
-  color: var(--text-primary, #ffffff) !important;
-}
-
-[data-theme="dark"] .tournament-header {
-  background-color: var(--bg-secondary, #1a1a1a) !important;
-  border-bottom: 1px solid var(--border, #333) !important;
-}
-
-[data-theme="dark"] .teams-horizontal-section {
-  background-color: var(--bg-secondary, #1a1a1a) !important;
-  border-bottom: 1px solid var(--border, #333) !important;
-}
-
-[data-theme="dark"] .fixed-header-container {
-  background-color: var(--bg-secondary, #1a1a1a) !important;
-  border-bottom: 1px solid var(--border, #333) !important;
-}
-
-[data-theme="dark"] .stream-item {
-  background-color: var(--bg-tertiary, #2a2a2a) !important;
-  color: var(--text-primary, #ffffff) !important;
-  border: 1px solid var(--border, #333) !important;
-  
-  &:hover {
-    background-color: #3a3a3a !important;
-  }
-}
-
-[data-theme="dark"] .close-button {
-  color: var(--text-primary, #ffffff) !important;
-
-  &:hover,
-  &:focus-visible {
-    background: #2a2a2a;
-    color: var(--accent, #64b5f6) !important;
-  }
-}
-
-.mobile-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-card {
-  background: white;
   position: relative;
-  z-index: 10;
   display: flex;
   flex-direction: column;
-}
+  height: min(92dvh, 900px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--a-bg);
+  color: var(--a-text);
+  font-family: var(--brj-font);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 35%), 0 0 0 1px var(--a-line);
 
-.modal-top-bar {
-  position: relative;
-  z-index: 1002;
-  height: 0;
-  flex-shrink: 0;
-  
   &.mobile {
-    height: 0;
+    height: 100dvh;
+    border-radius: 0;
   }
 }
 
-.modal-content-scroll {
+[data-theme="dark"] .arena {
+  --a-bg: #05070f;
+  --a-panel: #0b1022;
+  --a-tile: rgb(255 255 255 / 4%);
+  --a-tile-hover: rgb(255 255 255 / 9%);
+  --a-line: rgb(255 255 255 / 9%);
+  --a-text: #eef2ff;
+  --a-muted: #8e98b8;
+  --a-lead: var(--brj-flag-yellow);
+  --a-art-opacity: 0.55;
+  --a-wash: rgb(5 7 15 / 15%);
+  --a-scan: rgb(255 255 255 / 3%);
+  --a-blue: #3d7bff;
+  --a-live: #ff3b4f;
+}
+
+.muted {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: 13px;
+}
+
+.arena-scroll {
   flex: 1;
-  overflow-y: auto;
-  
-  /* Fixed header styles for desktop */
-  .fixed-header-container {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    background: white;
-    border-bottom: 1px solid var(--brj-cold-gray);
-  }
-}
-
-.mobile-modal {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  width: 100vw;
-}
-
-.close-header {
-  position: absolute;
-  top: 8px;
-  /* Clear of the content's vertical scrollbar. */
-  right: 24px;
-  z-index: 1003;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-
-  &.mobile {
-    top: 6px;
-    right: 8px;
-  }
-}
-
-.close-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--brj-smoke);
-  cursor: pointer;
-
-  .v-icon {
-    color: inherit;
-  }
-
-  &:hover,
-  &:focus-visible {
-    background: var(--brj-cold-gray);
-    color: var(--brj-fake-black);
-  }
-}
-
-.tournament-header {
-  text-align: center;
-  padding: 20px 24px 16px;
-  background: var(--brj-fake-white);
-  border-bottom: 1px solid var(--brj-cold-gray);
-  
-  &.mobile {
-    padding: 16px 20px 12px;
-  }
-
-  .tournament-title {
-    font-family: var(--brj-font);
-    font-weight: var(--brj-weight-bold);
-    font-size: var(--brj-text-subtitle);
-    color: var(--brj-fake-black);
-    margin: 0 0 8px 0;
-    
-
-    
-    @media (max-width: 960px) {
-      font-size: var(--brj-text-subtitle);
-      margin: 0 0 6px 0;
-    }
-  }
-  
-  .tournament-info {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    
-    &.mobile {
-      flex-direction: column;
-      gap: 6px;
-    }
-    
-    @media (max-width: 960px) {
-      flex-direction: column;
-      gap: 6px;
-    }
-  }
-
-  .tournament-date {
-    font-family: var(--brj-font);
-    font-size: var(--brj-text-small);
-    color: var(--brj-smoke);
-    margin: 0;
-    
-    @media (max-width: 960px) {
-      font-size: var(--brj-text-caption);
-    }
-  }
-  
-  .match-format-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    
-    &.mobile {
-      gap: 8px;
-    }
-  }
-  
-  .match-format {
-    font-family: var(--brj-font);
-    font-weight: var(--brj-weight-bold);
-    font-size: var(--brj-text-caption);
-    color: var(--brj-white);
-    background: var(--brj-flag-blue);
-    padding: 4px 8px;
-    border-radius: var(--brj-radius-lg);
-    text-transform: uppercase;
-    
-    @media (max-width: 960px) {
-      font-size: var(--brj-text-caption);
-      padding: 3px 6px;
-    }
-  }
-  
-  .current-score {
-    font-family: var(--brj-font);
-    font-weight: var(--brj-weight-bold);
-    font-size: var(--brj-text-small);
-    color: var(--brj-fake-black);
-    background: var(--brj-white);
-    padding: 4px 12px;
-    border-radius: var(--brj-radius-md);
-    border: 2px solid var(--brj-cold-gray);
-    
-    @media (max-width: 960px) {
-      font-size: var(--brj-text-caption);
-      padding: 3px 8px;
-    }
-  }
-}
-
-.header-with-icon {
-  --game-icon-size: 96px;
-  display: grid;
-  grid-template-columns: var(--game-icon-size) minmax(0, 1fr) var(--game-icon-size);
-  gap: 12px;
-  align-items: stretch;
-
-  &.mobile {
-    --game-icon-size: 56px;
-    gap: 8px;
-  }
-}
-
-/* Fills its grid cell: as tall as the title-to-badges block, at most as wide as the column. */
-.game-icon-big {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 0;
-  color: var(--brj-flag-blue);
-
-  svg {
-    width: 100%;
-    height: 100%;
-    max-height: var(--game-icon-size);
-  }
+  overflow-y: auto;
+  scrollbar-color: var(--a-line) transparent;
 }
 
-.date-with-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tournament-text {
-  flex: 1;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  
-  &.mobile {
-    flex: 1;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-}
-
-.teams-horizontal-section {
-  padding: 10px 24px;
-  background: white;
-  border-bottom: 1px solid var(--brj-cold-gray);
-  display: flex;
-  justify-content: center;
-  
-  &.mobile {
-    padding: 16px 20px;
-  }
-}
-
-.team-lineup {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  max-width: 50%;
-  width: fit-content;
-  
-  &.mobile {
-    gap: 16px;
-    max-width: 85%;
-  }
-  
-  @media (max-width: 960px) {
-    max-width: 90%;
-  }
-}
-
-.country-flag {
-  width: 36px;
-  height: 27px;
-  border-radius: var(--brj-radius-sm);
-  flex-shrink: 0;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-  
-  @media (max-width: 960px) {
-    width: 28px;
-    height: 21px;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
-  }
-}
-
-.team-logo-medium {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--brj-radius-md);
-  flex-shrink: 0;
-  
-  @media (max-width: 960px) {
-    width: 30px;
-    height: 30px;
-    border-radius: var(--brj-radius-sm);
-  }
-}
-
-.team-names {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0 12px;
-  
-  @media (max-width: 960px) {
-    gap: 12px;
-    margin: 0 8px;
-  }
-}
-
-.team-name-text {
-  font-family: var(--brj-font);
-  font-weight: var(--brj-weight-bold);
-  font-size: var(--brj-text-body);
-  color: var(--brj-fake-black);
-  white-space: nowrap;
-  
-
-  
-  @media (max-width: 960px) {
-    font-size: var(--brj-text-small);
-  }
-}
-
-.vs-icon {
-  color: var(--brj-smoke);
-  font-size: var(--brj-icon-md);
-  transform: rotate(45deg);
-}
-
-.modal-content {
-  padding: 20px 24px;
-  
-  &.mobile {
-    padding: 16px 20px;
-  }
-}
-
-.section-title {
-  font-family: var(--brj-font);
-  font-weight: var(--brj-weight-bold);
-  font-size: var(--brj-text-body);
-  color: var(--brj-fake-black);
-  margin-bottom: 16px;
-  
-  @media (max-width: 960px) {
-    font-size: var(--brj-text-small);
-    margin-bottom: 12px;
-  }
-}
-
-.team-members-section {
-  margin-bottom: 32px;
-  
-  @media (max-width: 960px) {
-    margin-bottom: 24px;
-  }
-}
-
-.loading-container {
-  display: flex;
-  justify-content: center;
-  padding: 40px 0;
-}
-
-.team-rosters {
-  display: flex;
-  gap: 16px;
-  
-  &.mobile {
-    flex-direction: column;
-    gap: 20px;
-  }
-  
-  @media (max-width: 960px) {
-    flex-direction: column;
-    gap: 20px;
-  }
-}
-
-.roster-column {
-  flex: 1;
-  padding: 0 12px;
-  
-  &.mobile {
-    padding: 0;
-    margin-bottom: 16px;
-    
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-  
-  @media (max-width: 960px) {
-    padding: 0;
-  }
-}
-
-.streams-section {
-  margin-bottom: 32px;
-  
-  @media (max-width: 960px) {
-    margin-bottom: 24px;
-  }
-}
-
-.streams-container {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.stream-item {
+/* ---- Top bar (floats over the scoreboard) ---- */
+.arena-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: white;
-  border: 1px solid var(--brj-cold-gray);
-  border-radius: var(--brj-radius-md);
-  text-decoration: none;
-  transition: all 0.2s;
-  
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--brj-shadow-md);
-    border-color: var(--brj-flag-blue);
+  gap: 12px;
+  height: 58px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid transparent;
+  pointer-events: none;
+  transition: background 0.2s, border-color 0.2s;
+
+  > * {
+    pointer-events: auto;
   }
-  
-  &.official {
-    border-left: 4px solid var(--brj-flag-green);
-  }
-  
-  &.main {
-    border-left: 4px solid var(--brj-error);
-  }
-  
-  &.official.main {
-    border-left: 4px solid var(--brj-alt-yellow);
+
+  &.solid {
+    border-bottom-color: var(--a-line);
+    background: color-mix(in srgb, var(--a-bg) 88%, transparent);
+    backdrop-filter: blur(12px);
+    pointer-events: auto;
   }
 }
 
-.share-button {
+.arena-game {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  color: var(--a-muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.arena-game-icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 22px;
+  color: var(--a-text);
+}
+
+.arena-event {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.arena-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: var(--brj-smoke);
+  background: var(--a-tile);
+  color: var(--a-text);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  backdrop-filter: blur(6px);
+  transition: background 0.15s;
 
   .v-icon {
     color: inherit;
@@ -1086,254 +359,755 @@ onBeforeMount(async () => {
 
   &:hover,
   &:focus-visible {
-    background: var(--brj-cold-gray);
-    color: var(--brj-flag-blue);
+    background: var(--a-tile-hover);
+  }
+
+  &.small {
+    width: 30px;
+    height: 30px;
   }
 }
 
-[data-theme="dark"] .share-button {
-  color: #e0e0e0;
-
-  &:hover,
-  &:focus-visible {
-    background: #2a2a2a;
-    color: #90caf9;
-  }
-}
-
-.more-streams {
-  margin-top: 12px;
-
-  summary {
-    padding: 8px 0;
-    color: var(--brj-flag-blue);
-    font-family: var(--brj-font);
-    font-size: var(--brj-text-small);
-    font-weight: var(--brj-weight-bold);
-    cursor: pointer;
-  }
-
-  .streams-container {
-    margin-top: 8px;
-  }
-}
-
-[data-theme="dark"] .more-streams summary {
-  color: var(--accent, #64b5f6);
-}
-
-.stream-info {
-  display: flex;
+/* ---- Scoreboard ---- */
+.scoreboard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 24px;
   align-items: center;
-  gap: 12px;
+  padding: 44px 40px 0;
+  isolation: isolate;
+  overflow: hidden;
+
+  /* The game's artwork, washed into the page colour. */
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--art, none) center 30% / cover no-repeat;
+    content: "";
+    filter: saturate(1.15);
+    opacity: var(--a-art-opacity);
+    transform: scale(1.06);
+    animation: arena-drift 18s ease-in-out infinite alternate;
+  }
+
+  /* Broadcast scanlines and a fade into the page. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      repeating-linear-gradient(0deg, var(--a-scan) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse 70% 90% at 50% 40%, var(--a-wash), var(--a-bg) 85%),
+      linear-gradient(180deg, rgb(0 39 118 / 22%), transparent 40%, var(--a-bg));
+    content: "";
+  }
+
+  .mobile & {
+    gap: 10px;
+    /* Clears the top bar, which spans the whole width on phones. */
+    padding: 58px 16px 0;
+  }
 }
 
-.stream-icon {
-  font-size: var(--brj-icon-md);
-  color: var(--brj-smoke);
-  min-width: 20px;
-  
-  &.fa-twitch {
-    color: #9146ff;
-  }
-  
-  &.fa-youtube {
-    color: #ff0000;
-  }
-  
-  &.fa-facebook {
-    color: #1877f2;
-  }
-  
-  &.fa-instagram {
-    color: #e4405f;
-  }
-  
-  &.fa-tiktok {
-    color: #000000;
+@keyframes arena-drift {
+  to {
+    transform: scale(1.12) translate(-1.5%, 1%);
   }
 }
 
-.stream-platform {
-  font-family: var(--brj-font);
-  font-weight: var(--brj-weight-bold);
-  font-size: var(--brj-text-small);
-  color: var(--brj-fake-black);
+@keyframes arena-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 
-.stream-language {
-  font-family: var(--brj-font);
-  font-size: var(--brj-text-caption);
-  color: var(--brj-smoke);
-  background: var(--brj-fake-white);
-  padding: 2px 6px;
-  border-radius: var(--brj-radius-sm);
+.side {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  min-width: 0;
+  animation: arena-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  /* Crests sit next to the score: after the name on the left team, before it on the right. */
+  &.side-0 {
+    grid-column: 1;
+    grid-row: 1;
+    justify-content: flex-end;
+    text-align: right;
+
+    .crest {
+      order: 2;
+    }
+  }
+
+  &.side-1 {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-start;
+    text-align: left;
+    animation-delay: 0.08s;
+  }
+
+  &.loser {
+    opacity: 0.45;
+  }
+
+  .mobile & {
+    flex-direction: column;
+    gap: 8px;
+
+    &.side-0,
+    &.side-1 {
+      justify-content: center;
+      text-align: center;
+    }
+
+    &.side-0 .crest {
+      order: 0;
+    }
+  }
+}
+
+.crest {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 108px;
+  height: 108px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--a-panel);
+  box-shadow: inset 0 0 0 1px var(--a-line), 0 18px 40px rgb(0 0 0 / 18%);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .winner & {
+    box-shadow: inset 0 0 0 2px var(--a-lead), 0 0 40px rgb(255 223 0 / 20%);
+  }
+
+  .mobile & {
+    width: 72px;
+    height: 72px;
+    padding: 10px;
+    border-radius: 18px;
+  }
+}
+
+[data-theme="dark"] .crest {
+  background: linear-gradient(145deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 3%));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%), 0 18px 40px rgb(0 0 0 / 45%);
+  backdrop-filter: blur(8px);
+}
+
+.crest-initials {
+  font-family: var(--a-display);
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.side-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-acronym {
+  font-family: var(--a-display);
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+
+  .mobile & {
+    font-size: 26px;
+  }
+}
+
+.side-name {
+  overflow: hidden;
+  color: var(--a-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.center {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  animation: arena-in 0.6s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.live-chip,
+.state-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 12px;
+  border-radius: 4px;
+  font-family: var(--a-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.stream-badges {
+.live-chip {
+  background: var(--a-live);
+  color: #fff;
+}
+
+.state-chip {
+  background: var(--a-tile-hover);
+
+  &.is-soft {
+    background: none;
+    color: var(--a-muted);
+  }
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--a-live);
+  animation: arena-pulse 1.4s ease-in-out infinite;
+
+  .live-chip & {
+    margin-right: 0;
+    background: #fff;
+  }
+
+  &.idle {
+    background: var(--a-muted);
+    animation: none;
+  }
+}
+
+@keyframes arena-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.score {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  font-family: var(--a-display);
+  font-size: clamp(64px, 9vw, 104px);
+  font-weight: 800;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+
+  .lead {
+    color: var(--a-lead);
+  }
+
+  &.is-pending {
+    color: var(--a-line);
+    font-size: 64px;
+  }
+
+  .mobile & {
+    gap: 10px;
+    font-size: 54px;
+  }
+}
+
+.score-sep {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--a-muted);
+  opacity: 0.5;
+}
+
+.countdown {
   display: flex;
   gap: 6px;
 }
 
-.badge {
-  font-family: var(--brj-font);
-  font-size: var(--brj-text-micro);
-  font-weight: var(--brj-weight-bold);
-  padding: 3px 8px;
-  border-radius: var(--brj-radius-lg);
+.cd-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 62px;
+  padding: 8px 6px 6px;
+  border-radius: 10px;
+  background: var(--a-panel);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+
+  .mobile & {
+    min-width: 48px;
+  }
+}
+
+[data-theme="dark"] .cd-cell {
+  background: rgb(255 255 255 / 6%);
+}
+
+.cd-value {
+  font-family: var(--a-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  .mobile & {
+    font-size: 28px;
+  }
+}
+
+.cd-label {
+  color: var(--a-muted);
+  font-size: 10px;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
-  
-  &.official {
-    background: #d1ecf1;
-    color: #0c5460;
-  }
-  
-  &.main {
-    background: #f8d7da;
-    color: #721c24;
-  }
 }
 
-.mobile-modal {
-  height: 100vh;
-  overflow-y: auto;
-  
-  /* Custom scrollbar for webkit browsers */
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-  
-  &::-webkit-scrollbar-track {
-    background: var(--brj-cold-gray);
-  }
-  
-  &::-webkit-scrollbar-thumb {
-    background: var(--brj-fog);
-    border-radius: var(--brj-radius-sm);
-  }
-  
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--brj-smoke);
-  }
-}
+.center-meta {
+  display: flex;
+  gap: 10px;
+  color: var(--a-muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
 
-@media (max-width: 960px) {
-  .modal-card {
-    height: 100vh !important;
-    width: 100% !important;
-    
-    /* Reset fixed header for mobile */
-    .fixed-header-container {
-      position: relative;
-      background: transparent;
-      border-bottom: none;
+  span + span::before {
+    margin-right: 10px;
+    content: "•";
+  }
+
+  .mobile & {
+    flex-direction: column;
+    gap: 0;
+    align-items: center;
+    font-size: 11px;
+
+    span + span::before {
+      display: none;
     }
   }
 }
 
-/* Custom scrollbar for the modal */
-.modal-card::-webkit-scrollbar {
-  width: 8px;
-}
-
-.modal-card::-webkit-scrollbar-track {
-  background: var(--brj-fake-white);
-}
-
-.modal-card::-webkit-scrollbar-thumb {
-  background: var(--brj-cold-gray);
-  border-radius: var(--brj-radius-sm);
-}
-
-.modal-card::-webkit-scrollbar-thumb:hover {
-  background: var(--brj-smoke);
-}
-
-/* Match chat */
-.chat-section {
-  margin-bottom: 24px;
-}
-
-.chat-section-header {
+/* ---- Lower third ---- */
+.lower-third {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
+  margin: 0 20px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--a-panel);
+  box-shadow: inset 0 0 0 1px var(--a-line);
 
-  .section-title {
-    margin-bottom: 16px;
+  .mobile & {
+    margin: 0 12px;
   }
 }
 
-.chat-detach {
-  display: inline-flex;
+[data-theme="dark"] .lower-third {
+  background: rgb(255 255 255 / 5%);
+}
+
+.lt-tier {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 16px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--brj-smoke);
+  padding: 0 18px 0 16px;
+  background: var(--a-blue);
+  color: #fff;
+  font-family: var(--a-display);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+
+  &.tier-s {
+    background: var(--brj-flag-yellow);
+    color: var(--brj-alt-blue);
+  }
+}
+
+.lt-facts {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  :deep(.badge) {
+    border: 0;
+    background: none;
+    color: var(--a-muted);
+  }
+
+  :deep(.badge + .badge) {
+    border-left: 1px solid var(--a-line);
+    border-radius: 0;
+  }
+}
+
+/* ---- Body ---- */
+.arena-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+  padding: 20px;
+
+  .mobile & {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+}
+
+.arena-main {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+.block {
+  min-width: 0;
+
+  /* The embedded components' own titles are replaced by this block's. */
+  :deep(.section-title) {
+    display: none;
+  }
+
+  :deep(.match-posts),
+  :deep(.h2h-section),
+  :deep(.links-section) {
+    margin-bottom: 0;
+  }
+}
+
+.block-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 12px;
+  font-family: var(--a-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  &::after {
+    flex: 1;
+    height: 1px;
+    background: var(--a-line);
+    content: "";
+  }
+}
+
+/* Accordion header: the block title with a chevron that turns when folded. */
+.block-title.is-toggle {
   cursor: pointer;
+  list-style: none;
+  user-select: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Rule between the label and the chevron. */
+  &::after {
+    order: 1;
+  }
+
+  .toggle-chevron {
+    order: 2;
+    color: var(--a-muted);
+    transition: transform 0.2s;
+  }
+
+  &:hover .toggle-chevron {
+    color: var(--a-text);
+  }
+}
+
+details:not([open]) > .block-title.is-toggle {
+  margin-bottom: 0;
+
+  .toggle-chevron {
+    transform: rotate(-90deg);
+  }
+}
+
+.block-loading {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+/* Streams: quiet rows */
+.streams {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stream {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--a-tile);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  color: var(--a-text);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background 0.15s, box-shadow 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--a-tile-hover);
+  }
+
+  &.primary {
+    box-shadow: inset 3px 0 0 var(--a-blue), inset 0 0 0 1px var(--a-line);
+
+    .is-live & {
+      box-shadow: inset 3px 0 0 var(--a-live), inset 0 0 0 1px var(--a-line);
+    }
+  }
+}
+
+.stream-icon {
+  width: 18px;
+  color: var(--a-muted);
+  text-align: center;
+}
+
+.stream-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-channel {
+  color: var(--a-muted);
+  font-weight: 400;
+}
+
+.stream-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--a-tile-hover);
+  color: var(--a-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.stream-go {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  margin-left: auto;
+  color: var(--a-muted);
+  font-size: 12px;
 
   .v-icon {
     color: inherit;
   }
 
-  &:hover,
-  &:focus-visible {
-    background: var(--brj-cold-gray);
-    color: var(--brj-flag-blue);
+  .stream:hover & {
+    color: var(--a-text);
+  }
+
+  .is-live .primary & {
+    color: var(--a-live);
+    font-weight: 700;
   }
 }
 
-.chat-detached {
+/* Lineups */
+.lineups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+
+  .mobile & {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lineup-team {
+  margin: 0 0 8px;
+  color: var(--a-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.player-tile {
   display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--a-tile);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: arena-in 0.45s calc(var(--i) * 0.05s) both;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--a-tile-hover);
+    box-shadow: inset 0 0 0 1px var(--a-lead);
+    transform: translateX(3px);
+  }
+}
+
+.tile-photo {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--a-tile-hover);
+  object-fit: cover;
+
+  &.is-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--a-muted);
+  }
+}
+
+.tile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tile-nick {
+  font-family: var(--a-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tile-real {
+  overflow: hidden;
+  color: var(--a-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-flag {
+  width: 22px;
+  border-radius: 2px;
+}
+
+/* ---- Chat column ---- */
+/* Sticks below the top bar (58px) while the details scroll. */
+.arena-chat {
+  position: sticky;
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  height: min(620px, calc(min(92dvh, 900px) - 92px));
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--a-panel);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+
+  .mobile & {
+    --chat-fit-max: 60dvh;
+    position: static;
+    height: auto;
+  }
+}
+
+.chat-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--a-line);
+  font-family: var(--a-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arena-chat-room {
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-away {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
   align-items: center;
-  padding: 24px 16px;
-  border: 1px dashed var(--brj-cold-gray);
-  border-radius: var(--brj-radius-md);
-  color: var(--brj-smoke);
-  font-family: var(--brj-font);
-  font-size: var(--brj-text-small);
+  justify-content: center;
+  padding: 16px;
+  color: var(--a-muted);
   text-align: center;
 
   p {
     margin: 0;
   }
-}
 
-.chat-bring-back {
-  border: 0;
-  background: none;
-  color: var(--brj-flag-blue);
-  font: inherit;
-  font-weight: var(--brj-weight-bold);
-  cursor: pointer;
-}
-
-/* The chat grows with its messages up to this height, then scrolls. */
-.chat-box {
-  --chat-fit-max: 420px;
-  border: 1px solid var(--brj-cold-gray);
-  border-radius: var(--brj-radius-md);
-
-  > .chat-room {
-    border-radius: inherit;
+  button {
+    border: 0;
+    background: none;
+    color: var(--a-blue);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
   }
 }
 
-.chat-section.mobile .chat-box {
-  --chat-fit-max: 60vh;
-}
-
-[data-theme="dark"] .chat-box {
-  border-color: #2f2f2f;
+@media (prefers-reduced-motion: reduce) {
+  .scoreboard::before,
+  .side,
+  .center,
+  .player-tile,
+  .live-dot {
+    animation: none;
+  }
 }
 </style>
-

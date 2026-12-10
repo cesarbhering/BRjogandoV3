@@ -40,6 +40,10 @@ export default defineNuxtConfig({
   css: [
     // Design tokens (docs/design-system.md). Loaded first so every stylesheet can use them.
     "@/assets/style/tokens.scss",
+    // Display font of the match modal, served from the site itself (no request to Google Fonts).
+    "@fontsource/saira-condensed/600.css",
+    "@fontsource/saira-condensed/700.css",
+    "@fontsource/saira-condensed/800.css",
     "vuetify/lib/styles/main.sass",
     "@mdi/font/css/materialdesignicons.min.css",
     "@fortawesome/fontawesome-free/css/all.css",

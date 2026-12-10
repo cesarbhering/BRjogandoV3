@@ -16,36 +16,6 @@ const props = defineProps({
 
 const { t, te, locale } = useI18n();
 
-// PandaScore writes the prize pool as "<amount> <currency name>", e.g. "300,000 United States Dollar".
-const CURRENCIES = {
-  "united states dollar": "USD",
-  euro: "EUR",
-  "brazilian real": "BRL",
-  "south korean won": "KRW",
-  "korean won": "KRW",
-  "chinese yuan": "CNY",
-  "japanese yen": "JPY",
-  "russian ruble": "RUB",
-  "british pound": "GBP",
-  "pound sterling": "GBP",
-  "australian dollar": "AUD",
-  "canadian dollar": "CAD",
-  "polish zloty": "PLN",
-  "swedish krona": "SEK",
-  "turkish lira": "TRY",
-  "indian rupee": "INR",
-};
-
-function formatPrize(value) {
-  const match = String(value || "").match(/^([\d.,\s]+)\s+(.+)$/);
-  if (!match) return value || null;
-  const amount = Number(match[1].replace(/[^\d]/g, ""));
-  const currency = CURRENCIES[match[2].trim().toLowerCase()];
-  if (!amount) return null;
-  if (!currency) return `${amount.toLocaleString(locale.value)} ${match[2]}`;
-  return new Intl.NumberFormat(locale.value, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
-}
-
 const badges = computed(() => {
   const tournament = props.matchInfo.tournament || {};
   const list = [];
@@ -57,7 +27,7 @@ const badges = computed(() => {
 
   if (tournament.name) list.push({ key: "stage", text: tournament.name, icon: "mdi-tournament" });
 
-  const prize = formatPrize(tournament.prizepool);
+  const prize = formatPrize(tournament.prizepool, locale.value);
   if (prize) list.push({ key: "prize", text: prize, icon: "mdi-trophy-outline", title: t("match.prizePool") });
 
   if (tournament.region) {
