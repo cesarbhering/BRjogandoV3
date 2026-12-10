@@ -1,257 +1,184 @@
 <template>
-  <v-card class="mx-auto medium-card" variant="flat" @click="dialog = true">
-    <v-card-title class="pb-0">
-      <div class="upper-line" v-video-game-based-background></div>
-    </v-card-title>
-    <v-card-subtitle class="d-flex flex-column text-center match-infos">
-      <p>{{ matchInfo.videogame.name }}</p>
-      <p :class="mobile ? 'mt-n2':''">
-        {{ matchInfo.league.name }}
-        -
-        {{ $t("cards.bestOf", { n: matchInfo.games.length }) }}
-      </p>
-      <p v-if="!mobile" class="d-inline-block text-truncate">{{ matchInfo.serie.name || matchInfo.serie.full_name }}</p>
-    </v-card-subtitle>
-    <v-card-text class="pt-0">
-      <!-- LOGO/ACRONYM/SCORE -->
-      <div
-        v-for="(opponent, index) in matchInfo.opponents"
-        class="opponent-line justify-space-between"
-        :key="index"
-        :class="{ 'mb-4': index !== matchInfo.opponents.length - 1 && !mobile }"
-      >
-        <div class="d-flex align-center ml-5">
-          <!-- LOGO -->
-          <div class="team-logo" v-if="opponent.opponent.image_url || opponent.opponent.location" >
-            <img
-            :class="opponent.opponent.image_url === null ? 'elevation-1' : ''"
-              :src="
-                teamLogoThumb(
-                  opponent.opponent.image_url,
-                  opponent.opponent.location
-                )
-              "
-            />
-          </div>
-          <!-- ACRONYM -->
-          <p class="text-h4 text--primary acronym" :class="mobile ? 'pl-0' : 'pl-4'">
-            {{
-              opponent.opponent.acronym ||
-              opponent.opponent.name.substring(0, 10)
-            }}
-          </p>
-        </div>
-        <div>
-          <!-- SCORE -->
-          <!-- TODO: the numbers are not aligned when the score is 1x0 -->
-          <p class="text-h4 text--primary mr-5 score text-center">
-            {{ matchInfo.results[index].score }}
-          </p>
-        </div>
-      </div>
-      <!-- LIVE SVG -->
-       <div v-if="!mobile" class="live text-center">
-        <span class="live-badge">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="7.5" fill="none" stroke="#FF0000" />
-            <circle cx="8" cy="8" r="4" fill="#FF0000" />
-          </svg>
-          {{ $t('cards.live') }}
-        </span>
-      </div>
-      <div v-else class="match-infos text-center">
-        <p>{{ matchInfo.serie.name || matchInfo.serie.full_name }}</p>
-      </div>
-    </v-card-text>
-  </v-card>
-  <v-dialog :fullscreen="mobile ? true: false" v-model="dialog">                                               
-    <ModalsMatchModal @closeModal="dialog = false" :match-info="matchInfo" :match-occurrence="'running'" />
-  </v-dialog>
-</template>
-<script>
-export default {
-  name: "CardMedium",
-  data() {
-    return {
-      dialog: false,
-    };
-  },
-};
-</script>
-<script setup>
-import { useDisplay } from "vuetify";
+  <!-- Compact match card ("Partidas em alta"): live matches. -->
+  <button type="button" class="medium-card" @click="open(matchInfo.id)">
+    <span class="game-bar" :style="{ background: gameColor(matchInfo.videogame) }" aria-hidden="true" />
 
-const props = defineProps({
+    <div class="match-infos">
+      <p>{{ matchInfo.videogame.name }}</p>
+      <p class="match-league">{{ matchInfo.league.name }} - {{ formatDate(matchInfo.begin_at) }}</p>
+    </div>
+
+    <div class="opponents">
+      <div v-for="(opponent, index) in matchInfo.opponents" :key="index" class="opponent-line">
+        <span class="team-logo">
+          <img
+            v-if="opponent.opponent.image_url || opponent.opponent.location"
+            :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+            alt=""
+          />
+        </span>
+        <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
+        <span class="score">{{ matchInfo.results[index]?.score ?? 0 }}</span>
+      </div>
+    </div>
+
+    <span v-if="matchInfo.status === 'running'" class="live-indicator">
+      <span class="live-dot" aria-hidden="true" />{{ $t("cards.live") }}
+    </span>
+  </button>
+</template>
+
+<script setup>
+import { gameColor } from "~/utils/games";
+
+defineProps({
   matchInfo: { type: Object, required: true },
 });
 
-const { mobile } = useDisplay();
 const { teamLogoThumb } = useLogos();
-
-const colors = {
-  greenFlag: "#009C3B",
-  yellowFlag: "#FFDF00",
-  blueFlag: "#002776",
-  greenAlt: "#04FF63",
-  yellowAlt: "#FFB800",
-  blueAlt: "#040C2D",
-};
-
-function videoGameColor(videogameName) {
-  switch (videogameName) {
-    case "League of Legends":
-      return colors.blueFlag;
-    case "Counter-Strike: Global Offensive":
-      return colors.yellowFlag;
-    case "Dota 2":
-      return colors.greenFlag;
-    case "Valorant":
-      return colors.greenAlt;
-    case "Free Fire":
-      return colors.yellowAlt;
-    case "Rainbow Six Siege":
-      return colors.blueAlt;
-    default:
-      return colors.blueFlag;
-  }
-}
-
-const vVideoGameBasedBackground = {
-  mounted: (el) =>
-    (el.style.background = videoGameColor(props.matchInfo.videogame.name)),
-};
+const { formatDate } = useFormatDate();
+const { open } = useMatchModal();
 </script>
 
 <style lang="scss" scoped>
 .medium-card {
-  border-radius: var(--brj-radius-md);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   width: 288px;
   height: 211px;
+  padding: 16px 24px 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+  font-family: var(--brj-font);
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: var(--brj-shadow-md);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: 2px;
+  }
+
   @media (max-width: 960px) {
-    width: 180px;
-    height: 120px;
-    .v-card-text {
-      padding: 0px 0px 0px 0px;
-      margin: 0px 0px 0px 0px;
-    }
+    width: 260px;
+    height: 190px;
+    padding: 14px 16px 10px;
+    gap: 8px;
   }
 }
 
-.v-card-title {
-  @media (max-width: 960px) {
-    padding: 1px;
-  }
-}
-.upper-line {
+.game-bar {
   position: absolute;
-  width: 288px;
+  inset: 0 0 auto;
   height: 4px;
-  left: 0px;
-  top: 0px;
 }
 
 .match-infos {
-  color: var(--brj-smoke);
-  @media (max-width: 960px) {
-    display: inline;
-    padding: 0;
-    font-size: var(--brj-text-micro);
+  width: 100%;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-body);
+  line-height: 1.5;
+  text-align: center;
+
+  p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-.team-logo {
-  width: 36px;
-
-  img {
-    max-height: 41px;
-    max-width: 36px;
-    @media (max-width: 960px) {
-      max-width: 25px;
-    }
-  }
+.opponents {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
 }
 
 .opponent-line {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: flex-start;
-  @media (max-width: 960px) {
-    margin: 0px 0px 0px 0px;
-    height: 30px;
-  }
+  gap: 12px;
+}
 
-  .acronym {
-    font-family: var(--brj-font);
-    font-weight: var(--brj-weight-bold);
-    font-size: var(--brj-text-h2) !important;
-    @media (max-width: 960px) {
-      font-size: var(--brj-text-h2) !important;
-    }
-  }
+.team-logo {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 37px;
 
-  .score {
-    font-family: var(--brj-font);
-    font-weight: var(--brj-weight-bold);
-    font-size: var(--brj-text-subtitle) !important;
-    color: var(--brj-flag-blue);
-    @media (max-width: 960px) {
-      font-size: var(--brj-text-small) !important;
-    }
+  img {
+    max-width: 37px;
+    max-height: 24px;
+    object-fit: contain;
   }
 }
 
-.live {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+.acronym {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brj-black-piano);
+  font-size: var(--brj-text-h1);
+  font-weight: var(--brj-weight-bold);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.live-badge {
+.score {
+  color: var(--brj-flag-blue);
+  font-size: var(--brj-text-subtitle);
+  font-weight: var(--brj-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  margin-top: auto;
   color: var(--brj-error);
   font-size: var(--brj-text-body);
-  line-height: 26px;
 }
 
-.custom-dialog .v-dialog__content {
-  padding-top: 40px; /* Adjust the value as needed */
+.live-dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: currentColor;
+  }
 }
 
-/* Dark mode improvements for Medium cards */
+/* Dark mode (not part of the design system yet) */
 [data-theme="dark"] .medium-card {
-  /* Score numbers - high contrast */
+  background: var(--bg-secondary, #1a1a1a);
+  border: 1px solid var(--border, #333333);
+
+  .acronym,
   .score {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+    color: #ffffff;
   }
-  
-  /* Team acronyms - better contrast */
-  .acronym {
-    color: #ffffff !important;
-    font-weight: 600 !important;
-  }
-  
-  /* Match info text */
+
   .match-infos {
-    color: #e0e0e0 !important;
-    
-    p {
-      color: #e0e0e0 !important;
-    }
-  }
-  
-  /* Card subtitle */
-  .v-card-subtitle {
-    color: #e0e0e0 !important;
-    
-    p {
-      color: #e0e0e0 !important;
-    }
+    color: #e0e0e0;
   }
 }
 </style>

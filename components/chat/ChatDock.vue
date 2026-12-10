@@ -75,14 +75,11 @@ onBeforeUnmount(() => clearInterval(popupWatcher));
 </script>
 
 <style lang="scss" scoped>
+/* Fills the space the page gives it (the home sidebar sets the size). */
 .chat-dock {
-  width: 250px;
-  height: 460px;
-
-  &.mobile {
-    width: 100%;
-    height: 70vh;
-  }
+  width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
 .chat-dock-panel {

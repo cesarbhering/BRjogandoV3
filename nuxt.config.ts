@@ -1,5 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  // Every route scroll (hash links, the game filter) animates.
+  router: { options: { scrollBehaviorType: "smooth" } },
+
   devtools: { enabled: true },
   ssr: false,
 

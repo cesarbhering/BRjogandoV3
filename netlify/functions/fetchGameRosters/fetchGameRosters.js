@@ -19,7 +19,12 @@ exports.handler = async (event, context) => {
       // NOT res.status >= 200 && res.status < 300
       return { statusCode: response.status, body: response.statusText };
     }
-    const data = await response.json();
+    const teams = await response.json();
+    // PandaScore returns the teams in its own order, not the order of the ids asked for.
+    // Callers read data[0] / data[1] as opponent one / two, so put them back in that order.
+    const data = [opponentOneId, opponentTwoId]
+      .map((id) => teams.find((team) => String(team.id) === String(id)))
+      .filter(Boolean);
 
     return {
       statusCode: 200,

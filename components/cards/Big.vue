@@ -1,90 +1,48 @@
 <template>
-  <v-card class="big-card ma-2" :width="width" variant="flat" @click="dialog = true">
-    <v-card-title class="title-big">
-      <img class="game-image-big" :src="videoGameImage(matchInfo.videogame.name)" :alt="matchInfo.videogame.name" />
-      <div class="final-alert-big" v-if="matchInfo.name.includes('final')">
-        <span class="ml-3 special-match-name">{{ specialMatchName }}</span>
-        <span class="special-match-countdown" :class="mobile ? 'mr-1' : 'mr-3'">{{
-          specialMatchCountdown
-        }}</span>
+  <!-- Upcoming match card ("Próximas partidas"). -->
+  <button type="button" class="big-card" @click="open(matchInfo.id)">
+    <div class="card-header">
+      <img class="game-image" :src="videoGameImage(matchInfo.videogame.name)" :alt="matchInfo.videogame.name" />
+      <img v-if="national" class="national-flag" src="~/assets/image/br-flag.svg" :alt="$t('cards.national')" :title="$t('cards.national')" />
+      <div v-if="specialMatchName" class="stage-band">
+        <span class="stage-name">{{ specialMatchName }}</span>
+        <span v-if="waiting" class="stage-countdown">{{ $t("cards.waitingToStart") }}</span>
+        <span v-else-if="countdown" class="stage-countdown" :aria-label="countdown">
+          <!-- Poppins has no tabular digits, so each digit gets a fixed-width slot and the clock stays still. -->
+          <span v-for="(char, i) in countdown" :key="i" :class="{ digit: char !== ':' }" aria-hidden="true">{{ char }}</span>
+        </span>
       </div>
-    </v-card-title>
-    <v-card-text>
-      <div class="match-info-big d-flex flex-column">
-        <!-- LEAGUE NAME -->
-        <span>{{ matchInfo.league.name }}</span>
-        <!-- START DATE AND TIME -->
-        <span>{{ formatDate(matchInfo.begin_at) }}</span>
-      </div>
-    </v-card-text>
-    <v-card-actions v-if="matchInfo.opponents.length">
-      <!-- LOGO/ACRONYM TEAM 0 -->
-      <div class="opponent-actions">
-        <div class="d-flex align-center">
-          <!-- LOGO -->
-          <div class="team-logo" v-if="matchInfo.opponents[0].opponent.image_url ||
-            matchInfo.opponents[0].opponent.location
-            ">
-            <v-img :class="matchInfo.opponents[0].opponent.image_url === null ? 'elevation-1' : ''" :src="teamLogoThumb(
-              matchInfo.opponents[0].opponent.image_url,
-              matchInfo.opponents[0].opponent.location
-            )
-              " />
-          </div>
-          <!-- ACRONYM -->
-          <div>
-            <p class="text-h4 pl-0 text--primary acronym">
-              {{
-                matchInfo.opponents[0].opponent.acronym ||
-                matchInfo.opponents[0].opponent.name.substring(0, 6)
-              }}
-            </p>
-          </div>
-        </div>
-      </div>
-      <!-- THE "X" -->
-      <div class="versusX">X</div>
-      <!-- LOGO/ACRONYM TEAM 1 -->
-      <div class="opponent-actions">
-        <div class="d-flex align-center">
-          <!-- LOGO -->
-          <div class="team-logo" v-if="matchInfo.opponents[1].opponent.image_url || matchInfo.opponents[1].opponent.location">
-            <v-img :class="matchInfo.opponents[1].opponent.image_url === null ? 'elevation-1' : ''" :src="teamLogoThumb(
-              matchInfo.opponents[1].opponent.image_url,
-              matchInfo.opponents[1].opponent.location
-            )
-              " />
-          </div>
-          <!-- ACRONYM -->
-          <div>
-            <p class="text-h4 pl-1 text--primary acronym">
-              {{
-                matchInfo.opponents[1].opponent.acronym ||
-                matchInfo.opponents[1].opponent.name.substring(0, 6)
-              }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </v-card-actions>
-  </v-card>
-  <v-dialog v-model="dialog">
-    <ModalsMatchModal @closeModal="dialog = false" :match-info="matchInfo" :match-occurrence="'upcoming'" />
-  </v-dialog>
-</template>
-<script>
-export default {
-  name: "CardBig",
-  data() {
-    return {
-      dialog: false,
-    }
-  }
-};
-</script>
-<script setup>
-import { useDisplay } from "vuetify";
+      <span v-if="matchInfo.status === 'running'" class="live-indicator">
+        <span class="live-dot" aria-hidden="true" />{{ $t("cards.live") }}
+      </span>
+    </div>
 
+    <div class="card-body">
+      <div class="match-info">
+        <p class="match-league">
+          {{ matchInfo.league.name }}
+        </p>
+        <p>{{ formatDate(matchInfo.begin_at) }}</p>
+      </div>
+
+      <div v-if="matchInfo.opponents.length === 2" class="opponents">
+        <span v-for="(opponent, index) in matchInfo.opponents" :key="index" class="team" :class="`team-${index}`">
+          <img
+            v-if="opponent.opponent.image_url || opponent.opponent.location"
+            class="team-logo"
+            :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+            alt=""
+          />
+          <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
+        </span>
+        <span class="versus" aria-hidden="true">x</span>
+      </div>
+    </div>
+  </button>
+</template>
+
+<script setup>
+import { hasBrazilianConnection } from "~/utils/brazil";
 
 const props = defineProps({
   matchInfo: { type: Object, required: true },
@@ -92,36 +50,42 @@ const props = defineProps({
 
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
+const { open } = useMatchModal();
 const { t } = useI18n();
 
-let now = ref(Date.now());
+const national = computed(() => hasBrazilianConnection(props.matchInfo));
 
-
-
-onMounted(() => {
-  // Keeps specialMatchCountdown ticking
-  setInterval(() => {
-    now.value = Date.now();
-  }, 1000);
-});
-/**
- * Returns the playoff stage of the match
- * @returns {String}
- */
+// Playoff stage, shown in the yellow band ("Grande final" in the design).
 const specialMatchName = computed(() => {
-  if (props.matchInfo.name.toLowerCase().includes("semifinal")) {
-    return t("cards.semifinal");
-  } else if (props.matchInfo.name.toLowerCase().includes("quarterfinal")) {
-    return t("cards.quarterfinal");
-  } else if (props.matchInfo.name.toLowerCase().includes("playoffs")) {
-    return t("cards.playoffs");
-  } else if (props.matchInfo.name.toLowerCase().includes("final")) {
-    return t("cards.final");
-  }
+  const name = props.matchInfo.name.toLowerCase();
+  if (name.includes("semifinal")) return t("cards.semifinal");
+  if (name.includes("quarterfinal")) return t("cards.quarterfinal");
+  if (name.includes("playoffs")) return t("cards.playoffs");
+  if (name.includes("final")) return t("cards.final");
+  return null;
+});
+
+// Countdown to the start (hh:mm:ss), only while the stage band is shown. Once the scheduled time has
+// passed and the match still has not started (delays are common), a short text replaces the clock.
+const now = ref(Date.now());
+let timer = null;
+onMounted(() => {
+  if (specialMatchName.value) timer = setInterval(() => (now.value = Date.now()), 1000);
+});
+onBeforeUnmount(() => clearInterval(timer));
+
+const diff = computed(() => new Date(props.matchInfo.begin_at) - now.value);
+const waiting = computed(() => props.matchInfo.status === "not_started" && !(diff.value > 0));
+
+const countdown = computed(() => {
+  if (props.matchInfo.status !== "not_started" || !(diff.value > 0)) return null;
+  const total = Math.floor(diff.value / 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
 });
 
 /**
- * Takes the video game name and returns the image shown at the top of the card.
+ * Image at the top of the card for each game.
  * @param {String} videogameName
  * @returns {URL} URL of the locally hosted image.
  */
@@ -139,268 +103,223 @@ function videoGameImage(videogameName) {
       return new URL("~/assets/image/dota2Bg.png", import.meta.url);
     case "Rainbow 6 Siege":
       return new URL("~/assets/image/rb6Bg.png", import.meta.url);
+    case "Rocket League":
+      return "/images/games/rl.webp";
+    case "StarCraft 2":
+      return "/images/games/starcraft-2.webp";
+    case "King of Glory":
+      return "/images/games/kog.webp";
     default:
       /* TODO: ask the designer for a default image */
       return new URL("../../assets/image/LoLBg.png", import.meta.url);
   }
 }
-
-
-/**
- * Countdown shown in the final-alert-big div
- * @returns {String}
- */
-const specialMatchCountdown = computed(() => {
-  const date = new Date(props.matchInfo.begin_at);
-  const diff = date - now.value;
-  const hours = Math.floor(diff / 1000 / 60 / 60)
-    .toString()
-    .padStart(2, "0");
-  const minutes = Math.floor((diff / 1000 / 60 / 60 - hours) * 60)
-    .toString()
-    .padStart(2, "0");
-  const seconds = Math.floor(
-    ((diff / 1000 / 60 / 60 - hours) * 60 - minutes) * 60
-  )
-    .toString()
-    .padStart(2, "0");
-  return `${hours}:${minutes}:${seconds}`;
-});
-
-
-const { mobile, name } = useDisplay();
-
-const width = computed(() => {
-  switch (name.value) {
-    case 'xs': return 333
-    case 'sm': return 333
-    case 'md': return 333
-    case 'lg': return 392
-    case 'xl': return 392
-    case 'xxl': return 392
-    default: return 392
-  }
-})
-
 </script>
 
 <style lang="scss" scoped>
 .big-card {
-  border-radius: var(--brj-radius-md);
-  height: 280px;
-
-  @media (max-width: 960px) {
-    max-width: 100%;
-    max-height: 215px;
-
-    .v-card-text {
-      padding: 0px 0px 0px 0px;
-      margin: 0px 0px 0px 0px;
-    }
-  }
-}
-
-/* Dark mode improvements for Big cards */
-[data-theme="dark"] .big-card {
-  /* Match countdown - maximum contrast */
-  .special-match-countdown {
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
-    font-size: 1.1em !important;
-    letter-spacing: 0.5px !important;
-  }
-  
-  /* Special match name */
-  .special-match-name {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8) !important;
-  }
-  
-  /* Team acronyms - enhanced contrast */
-  .acronym {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
-  }
-  
-  /* Versus X - maximum visibility */
-  .versusX {
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8) !important;
-    font-size: 1.2em !important;
-  }
-  
-  /* Match info text - better contrast */
-  .match-info-big {
-    span {
-      color: #ffffff !important;
-      font-weight: 600 !important;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
-    }
-  }
-  
-  /* Card text - enhanced readability */
-  .v-card-text {
-    color: #ffffff !important;
-    
-    span {
-      color: #ffffff !important;
-      font-weight: 500 !important;
-    }
-  }
-  
-  /* All heading elements */
-  .text-h1, .text-h2, .text-h3, .text-h4, .text-h5, .text-h6 {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
-  }
-  
-  /* Time and date elements */
-  .time, .date, .countdown {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8) !important;
-  }
-  
-  /* Final alert background for better number visibility */
-  .final-alert-big {
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.6) 100%) !important;
-    backdrop-filter: blur(2px) !important;
-  }
-}
-
-.v-card-title {
-  height: 136px;
-  padding: 0px;
-
-  @media (max-width: 960px) {
-    margin-bottom: -30px;
-  }
-
-  .game-image-big {
-    position: relative;
-
-    @media (max-width: 960px) {
-      width: 100%;
-      height: 80%;
-      object-fit: cover;
-    }
-  }
-
-  .final-alert-big {
-    width: 100%;
-    position: absolute;
-    top: 104px;
-    background: var(--brj-flag-yellow);
-    display: flex;
-    flex-direction: row;
-    justify-content: space-evenly;
-
-    @media (max-width: 960px) {
-      top: 78px;
-      width: 100%;
-    }
-
-    .special-match-name {
-      margin: 0 auto;
-      width: 144px;
-      height: 30px;
-      font-family: var(--brj-font);
-      font-style: normal;
-      font-weight: var(--brj-weight-bold);
-      font-size: var(--brj-text-subtitle);
-      color: var(--brj-white);
-    }
-
-    .special-match-countdown {
-      width: 70px;
-      font-family: var(--brj-font);
-      font-style: bold;
-      font-weight: var(--brj-weight-black);
-      font-size: var(--brj-text-body);
-      color: var(--brj-smoke);
-    }
-  }
-
-  @media (max-width: 960px) {
-    padding: 1px;
-  }
-}
-
-.match-info-big {
-  padding-top: 10px;
-  width: 360px;
-  height: 42px;
-
-  @media (max-width: 960px) {
-    width: 100%;
-    height: 100%;
-    padding-top: 4px;
-  }
-
-  /* Desktop/Body 1 */
-  font-family: var(--brj-font);
-  font-style: normal;
-  font-weight: var(--brj-weight-regular);
-  font-size: var(--brj-text-body);
-  line-height: 26px;
-  text-align: center;
-
-  /* Neutral/Fog */
-  color: var(--brj-fog);
-
-  /* Inside auto layout */
-  flex: none;
-  order: 0;
-  align-self: stretch;
-  flex-grow: 0;
-}
-
-.v-card-actions {
   display: flex;
-  flex-direction: row;
-  justify-content: space-evenly;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--brj-cold-gray);
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+  box-shadow: var(--brj-shadow-md);
+  font-family: var(--brj-font);
+  text-align: center;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: var(--brj-shadow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: 2px;
+  }
+}
+
+.card-header {
+  position: relative;
+  flex-shrink: 0;
+  height: 88px;
+  background: var(--brj-gradient-azul);
+}
+
+.game-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.national-flag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: auto;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.stage-band {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
   align-items: center;
-  padding: 0px;
+  justify-content: space-between;
+  gap: 16px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--brj-flag-yellow);
+}
+
+.stage-name {
+  color: var(--brj-white);
+  font-size: var(--brj-text-body);
+  font-weight: var(--brj-weight-bold);
+  text-transform: uppercase;
+}
+
+.stage-countdown {
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-body);
+  white-space: nowrap;
+
+  .digit {
+    display: inline-block;
+    width: 0.62em;
+    text-align: center;
+  }
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.match-info {
+  width: 100%;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-body);
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Team 0 · x · team 1, with the "x" centered whatever the name lengths. */
+.opponents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: auto 0;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  &.team-0 {
+    grid-column: 1;
+    justify-content: flex-end;
+  }
+
+  &.team-1 {
+    grid-column: 3;
+    justify-content: flex-start;
+  }
 }
 
 .team-logo {
-  width: 36px;
-  line-height: 0px;
+  flex-shrink: 0;
+  max-width: 28px;
+  max-height: 22px;
+  object-fit: contain;
+}
 
-  img {
-    max-height: 41px;
-    max-width: 36px;
+// Subtitle size: three cards per row leave about 80px per team name.
+.acronym {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brj-black-piano);
+  font-size: var(--brj-text-subtitle);
+  font-weight: var(--brj-weight-bold);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-    @media (max-width: 960px) {
-      max-width: 25px;
-    }
+.versus {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-subtitle);
+  font-weight: var(--brj-weight-bold);
+  line-height: 1;
+}
+
+// Badge on the header image, so the body stays the same height.
+.live-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-white);
+  color: var(--brj-error);
+  font-size: var(--brj-text-caption);
+}
+
+.live-dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: currentColor;
   }
 }
 
-.opponent-actions {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-evenly;
-}
+/* Dark mode (not part of the design system yet) */
+[data-theme="dark"] .big-card {
+  border-color: var(--border, #333333);
+  background: var(--bg-secondary, #1a1a1a);
 
-.versusX {
-  /* x */
-  width: 18px;
-  height: 45px;
+  .acronym {
+    color: #ffffff;
+  }
 
-  /* Desktop/H1 */
-  font-family: var(--brj-font);
-  font-style: normal;
-  font-weight: var(--brj-weight-bold);
-  font-size: var(--brj-text-h1);
-  line-height: 48px;
-
-  /* Neutral/Fog */
-  color: var(--brj-fog);
+  .match-info {
+    color: #e0e0e0;
+  }
 }
 </style>

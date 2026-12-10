@@ -12,7 +12,23 @@
 
 <script setup>
 import { useDisplay } from "vuetify";
+import { useGamesStore } from "~/store/games";
 
 const { mobile } = useDisplay();
-const { current, close } = useMatchModal();
+const { openMatchId, current, findMatch, close } = useMatchModal();
+const gamesStore = useGamesStore();
+
+// A link can point at a match none of the lists has (or before they load): fetch it by id.
+// An id PandaScore does not know just drops ?match from the URL.
+onMounted(() => {
+  watch(
+    openMatchId,
+    async (id) => {
+      if (id == null || findMatch(id)) return;
+      const match = await gamesStore.fetchMatch(id);
+      if (!match && openMatchId.value === id) close();
+    },
+    { immediate: true }
+  );
+});
 </script>

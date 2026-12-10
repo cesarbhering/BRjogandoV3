@@ -1,166 +1,163 @@
 <template>
-    <v-footer :app="mobile? false: true ">     
-      <div class="top-line"></div>
-      <div class="footer-logo">
-        <img src="../assets/image/Logo-Branca.png" alt="">
-      </div>
-      <div class="footer-infos">
-        <div class="footer-infos-links">
-          <NuxtLink :to="{ name: 'institutional-about' }"> {{ $t('footer.about') }} </NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-contact' }"> {{ $t('footer.contact') }} </NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-terms' }"> {{ $t('footer.terms') }} </NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-games' }"> {{ $t('footer.games') }} </NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-profile' }"> {{ $t('footer.profile') }} </NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-questions' }"> {{ $t('footer.faq') }} </NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-privacy' }"> {{ $t('footer.privacy') }} </NuxtLink>
-        </div>
-        <div class="footer-infos-social-media">
-          <div><p>{{ $t('footer.socialMedia') }}</p></div>
-          <div>
-            <NuxtLink :to="{ name: 'institutional-cronogram' }"> <img src="../assets/image/logo-twitter-branco.png" alt="logo-twitter"></NuxtLink>
-            <NuxtLink :to="{ name: 'institutional-about' }"> <img src="../assets/image/logo-instagram-branco.png" alt=""> </NuxtLink>
-            <NuxtLink :to="{ name: 'institutional-support' }"> <img src="../assets/image/logo-facebook-branco.png" alt="logo-facebook"> </NuxtLink>
+  <footer class="footer">
+    <div class="footer-line" aria-hidden="true" />
+    <div class="footer-content">
+      <img class="footer-logo" src="../assets/image/Logo-Branca.png" alt="BR Jogando" />
+
+      <div class="footer-main">
+        <nav class="footer-links" :aria-label="$t('footer.linksLabel')">
+          <NuxtLink :to="{ name: 'institutional-about' }">{{ $t("footer.about") }}</NuxtLink>
+          <NuxtLink :to="{ name: 'institutional-contact' }">{{ $t("footer.contact") }}</NuxtLink>
+          <NuxtLink :to="{ name: 'institutional-terms' }">{{ $t("footer.terms") }}</NuxtLink>
+          <NuxtLink :to="{ name: 'institutional-games' }">{{ $t("footer.games") }}</NuxtLink>
+          <NuxtLink :to="{ name: 'institutional-profile' }">{{ $t("footer.profile") }}</NuxtLink>
+          <NuxtLink :to="{ name: 'institutional-questions' }">{{ $t("footer.faq") }}</NuxtLink>
+          <NuxtLink :to="{ name: 'institutional-privacy' }">{{ $t("footer.privacy") }}</NuxtLink>
+        </nav>
+
+        <div class="footer-social">
+          <p>{{ $t("footer.socialMedia") }}</p>
+          <!-- TODO: point these at the real profiles. They keep the links the footer had before. -->
+          <div class="footer-social-icons">
+            <NuxtLink :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter" aria-hidden="true" /></NuxtLink>
+            <NuxtLink :to="{ name: 'institutional-about' }" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true" /></NuxtLink>
+            <NuxtLink :to="{ name: 'institutional-support' }" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true" /></NuxtLink>
           </div>
         </div>
       </div>
-      <div class="footer-creators">
-        <div>
-          <p>{{ $t('footer.rights') }}</p>
-          <!-- Required by the GeoLite2 license (chat flags come from server/chat/geo.js). Keep the wording. -->
-          <p class="footer-attribution">
-            This product includes GeoLite2 data created by MaxMind, available from
-            <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a>.
-          </p>
-        </div>        
-      </div> 
-    </v-footer>
+
+      <div class="footer-bottom">
+        <p>{{ $t("footer.rights", { year: new Date().getFullYear() }) }}</p>
+        <!-- Required by the GeoLite2 license (chat flags come from server/chat/geo.js). Keep the wording. -->
+        <p class="footer-attribution">
+          This product includes GeoLite2 data created by MaxMind, available from
+          <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a>.
+        </p>
+      </div>
+    </div>
+  </footer>
 </template>
 
-<script setup>
-import { useDisplay } from "vuetify";
-const { mobile } = useDisplay();
-</script>
-
 <style lang="scss" scoped>
-
-.v-footer {
-  font-family: var(--brj-font);
-  height: 388px;
-  width: 100vw;
+.footer {
+  width: 100%;
   background-color: var(--brj-alt-blue);
-  padding: 0;
+  color: var(--brj-white);
+  font-family: var(--brj-font);
+}
+
+.footer-line {
+  height: 2px;
+  background-image: var(--brj-gradient-brasil);
+}
+
+.footer-content {
   display: flex;
   flex-direction: column;
-
+  gap: 24px;
+  max-width: calc(var(--brj-content-width) + 2 * var(--brj-gutter));
+  margin: 0 auto;
+  padding: 48px var(--brj-gutter);
 }
 
-.top-line {
-  height: 2px !important;
-  width: 100vw;
-  background-image: var(--brj-gradient-brasil);
-  justify-self: flex-start;
+.footer-logo {
+  width: 154px;
+  height: auto;
 }
 
-.footer-logo{
-  align-self: flex-start;
-  margin: 48px 5% 24px 5%;
-
-  @media (max-width:960px){
-    display: none;
-  }
-
-}
-
-.footer-logo img{
-  width: 196px;
-  height: 64px;  
-}
-
-.footer-infos{
-  width: 100%;
-  align-self: flex-start;
+.footer-main {
   display: flex;
   justify-content: space-between;
-  padding: 0 5% 24px 5%;
+  gap: 48px;
 
-  @media (max-width:960px){
+  @media (max-width: 960px) {
     flex-direction: column;
-    padding-top: 48px;
+    gap: 32px;
   }
 }
-.footer-infos-links{
+
+/* Three columns, filled top to bottom like the design. */
+.footer-links {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 12px 120px;
-  font-weight: var(--brj-weight-bold);
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 12px 48px;
+  align-content: start;
 
-  @media (max-width:960px){
-    gap: 1rem 1rem;
+  a {
+    color: var(--brj-white);
+    font-size: var(--brj-text-body);
+    font-weight: var(--brj-weight-bold);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  @media (max-width: 960px) {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
   }
 }
 
-.footer-infos-links a{
-  color: white;
-  text-decoration: none;
-  font-family: var(--brj-font); 
-}
-
-.footer-infos-social-media{
- color: white;
- font-weight: var(--brj-weight-bold);
- display: flex;
- flex-direction: column;
- justify-content: center;
- align-items: center;
- gap: 20px;
- @media (max-width:960px){
-  gap: 0;
-  p{
-    display: none;    
-  }
- }
-
-}
-
-.footer-infos-social-media div{
+.footer-social {
   display: flex;
-  gap: 36px;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
 
-  @media (max-width:960px){
-    margin-top: 20px;
-    img{
-      width: 35px;
+  p {
+    margin: 0;
+    font-size: var(--brj-text-body);
+    font-weight: var(--brj-weight-bold);
+  }
+
+  @media (max-width: 960px) {
+    align-items: flex-start;
+  }
+}
+
+.footer-social-icons {
+  display: flex;
+  gap: 24px;
+
+  a {
+    color: var(--brj-white);
+    font-size: 28px;
+    line-height: 1;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--brj-flag-yellow);
     }
   }
 }
-.footer-creators{
-  width: 100%; 
-  color: white;
-}
 
-.footer-creators div{
-  border-top: 2px solid white;
-  margin: 30px 5%;
-  padding-top: 24px;
+.footer-bottom {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  padding-top: 24px;
+  border-top: 2px solid var(--brj-white);
   text-align: center;
-  
-  @media (max-width:960px){
-    margin: 0 5%;
-    padding: 12px;
+
+  p {
+    margin: 0;
+    font-size: var(--brj-text-body);
+  }
+
+  .footer-attribution {
+    font-size: var(--brj-text-caption);
+    opacity: 0.7;
+
+    a {
+      color: inherit;
+    }
   }
 }
-
-.footer-attribution {
-  font-size: var(--brj-text-caption);
-  opacity: 0.7;
-
-  a {
-    color: inherit;
-  }
-}
-
 </style>

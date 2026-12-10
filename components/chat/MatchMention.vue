@@ -4,8 +4,7 @@
     class="match-mention"
     :class="[`is-${state}`, { 'is-unlisted': !match }]"
     :title="title"
-    :disabled="!match"
-    @click="match && open(mention.matchId)"
+    @click="open(mention.matchId)"
   >
     <Icon :icon="gameIcon(mention.game)" class="mention-game" />
     <span class="mention-teams">{{ teams[0] }}<span class="mention-vs">×</span>{{ teams[1] }}</span>
@@ -31,7 +30,8 @@ const { open } = useMatchModal();
 const { formatDate } = useFormatDate();
 const { t } = useI18n();
 
-// The live match, when it is still in one of the lists. Otherwise the snapshot is shown as is.
+// The live match, when it is still in one of the lists. Otherwise the snapshot is shown as is;
+// clicking still opens the modal, which loads the match by id (see MatchModalHost).
 const match = computed(() =>
   [...gamesStore.runningMatches, ...gamesStore.upcomingMatches, ...gamesStore.pastMatches].find(
     (m) => m.id === props.mention.matchId
@@ -90,7 +90,6 @@ const title = computed(() => {
   }
 
   &.is-unlisted {
-    cursor: default;
     opacity: 0.75;
   }
 }

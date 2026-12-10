@@ -1,321 +1,606 @@
 <template>
   <div class="home">
-    <v-container class="px-1">
-      <!-- Filter Button -->
-      <div class="d-flex justify-center mb-4">
-        <v-btn 
-          @click="showOnlyBrazilian = !showOnlyBrazilian"
-          :color="showOnlyBrazilian ? 'green' : ''"
-          variant="flat"
-          size="small"
-          class="filter-button"
-        >
-          {{ showOnlyBrazilian ? $t('home.allMatches') : $t('home.onlyBrazilian') }}
-        </v-btn>
+    <!-- HERO + GAME CARDS -->
+    <HomeBanner
+      size="hero"
+      :heading-level="1"
+      :title="$t('home.heroTitle')"
+      :text="$t('home.heroText')"
+      image="/images/home/hero.webp"
+    />
+    <div class="home-container game-row-wrap">
+      <div class="game-row" role="group" :aria-label="$t('home.gamesLabel')">
+        <HomeGameCard
+          v-for="game in FEATURED_GAMES"
+          :key="game.slug"
+          :game="game"
+          :count="upcomingCountBySlug[game.slug] || 0"
+          :live-count="liveCountBySlug[game.slug] || 0"
+          :selected="selectedGame === game.slug"
+          @select="toggleGame"
+          @unavailable="showUnavailable"
+        />
       </div>
-      
-      <div class="container-title">{{ $t('home.liveMatches') }}</div>
-      <v-row v-if="!gamesStore.runningMatches.length">
-        <v-col v-for="index in new Array(2)">
-          <v-skeleton-loader :width="mobile ? '180' : '280'" type="image"></v-skeleton-loader>
-        </v-col>
-      </v-row>
-      <v-sheet color="var(--brj-cold-gray)">
-        <!-- Show centered cards when few matches -->
-        <div v-if="filteredRunningMatches.length <= 3" class="centered-matches">
-          <div v-for="(runningMatch, index) in filteredRunningMatches" :key="index" class="match-card-wrapper">
-            <CardsMedium :match-info="runningMatch" />
-          </div>
-        </div>
-        
-        <!-- Show carousel when many matches -->
-        <v-slide-group v-else v-model="model" :show-arrows="!mobile">
-          <v-slide-group-item v-for="(runningMatch, index) in filteredRunningMatches" :key="index"
-            v-slot="{ isSelected, toggle, selectedClass }">
-            <div class="mr-3">
-              <CardsMedium :match-info="runningMatch" />
+    </div>
+
+    <v-snackbar v-model="toast.open" :timeout="3500" location="bottom" color="#040c2d">
+      {{ toast.text }}
+    </v-snackbar>
+
+    <!-- PARTIDAS EM ALTA (live matches) -->
+    <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
+      <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
+      <div v-if="!gamesStore.loaded.running" class="home-container live-row">
+        <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
+      </div>
+      <p v-else-if="!liveMatches.length" class="home-container section-empty">{{ $t("home.noLiveMatches") }}</p>
+      <div v-else class="home-container">
+        <v-slide-group :show-arrows="liveMatches.length > 3" class="live-carousel">
+          <v-slide-group-item v-for="match in liveMatches" :key="match.id">
+            <div class="live-item">
+              <CardsMedium :match-info="match" />
             </div>
           </v-slide-group-item>
         </v-slide-group>
-      </v-sheet>
-    </v-container>
-    <v-container class="mb-3">
-      <v-row class="justify-center">
-        <v-col :cols="mobile ? 12 : 9">
-          <v-row class="justify-center">
-            <span class="container-title">{{ $t('home.upcomingMatches') }}</span>
-          </v-row>
-          <v-row v-if="!gamesStore.upcomingMatches.length">
-            <v-col v-for="index in new Array(14)">
-              <v-skeleton-loader width="380" type="image"></v-skeleton-loader>
-            </v-col>
-          </v-row>
-          <v-row v-else class="justify-center upcoming-matches-row">
-            <CardsBig v-for="(upcomingMatch, index) in filteredUpcomingMatches" :key="index" :match-info="upcomingMatch" />
-          </v-row>
-        </v-col>
-        <v-col v-if="!mobile">
-          <v-row class="mt-15">
+      </div>
+    </section>
+
+    <!-- PRÓXIMAS PARTIDAS -->
+    <section id="proximas-partidas" class="home-section home-container" aria-labelledby="upcoming-title">
+      <h2 id="upcoming-title" class="section-title">{{ $t("home.upcomingMatches") }}</h2>
+
+      <div class="filter-chips" role="group" :aria-label="$t('home.filtersLabel')">
+        <button
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': showOnlyBrazilian }"
+          :aria-pressed="showOnlyBrazilian"
+          @click="showOnlyBrazilian = !showOnlyBrazilian"
+        >
+          <img src="~/assets/image/br-flag.svg" alt="" class="chip-flag" />
+          {{ $t("home.onlyBrazilian") }}
+        </button>
+        <button v-if="selectedGameInfo" type="button" class="filter-chip" @click="toggleGame(selectedGame)">
+          <i class="fa-solid fa-gamepad" aria-hidden="true" />
+          {{ $t("home.clearGameFilter") }}
+        </button>
+      </div>
+
+      <!-- The sidebar (chat + recent matches) sits in the right column; match cards fill the rest. -->
+      <div ref="upcomingGrid" class="upcoming-grid">
+        <aside class="upcoming-sidebar" :aria-label="$t('home.sidebarLabel')">
+          <div class="sidebar-chat">
             <ChatDock />
-          </v-row>
-          <v-row class="mt-8 ml-6 last-matches">
-            <span>{{ $t('home.pastMatches') }}</span>
-          </v-row>
-          <v-row>
-            <CardsSmall v-for="(pastMatch, index) in gamesStore.pastMatches.slice(1)" :key="index" :match-info="pastMatch" />
-          </v-row>
-        </v-col>
-      </v-row>
-    </v-container>
-    <!-- CHAT (MOBILE) -->
-    <v-container v-if="mobile" class="pb-0">
-      <ChatDock />
-    </v-container>
-    <!-- RECENT MATCHES (MOBILE) -->
-    <v-container v-if="mobile">
-      <v-row class="mb-2">
-        <v-row class="justify-center">
-          <div class="last-matches">
-            <span>{{ $t('home.pastMatches') }}</span>
           </div>
-        </v-row>
-        <v-row>
-          <v-col class="d-flex flex-wrap justify-center pa-0" v-for="(pastMatch, index) in gamesStore.pastMatches" :key="index">
-            <CardsSmall :match-info="pastMatch" />
-          </v-col>
-        </v-row>
-      </v-row>
-    </v-container>
+          <div class="sidebar-recent">
+            <HomeRecentMatches :matches="gamesStore.pastMatches" :loading="!gamesStore.loaded.past" />
+          </div>
+        </aside>
+
+        <template v-if="!gamesStore.loaded.upcoming">
+          <v-skeleton-loader v-for="n in 6" :key="`s${n}`" class="upcoming-skeleton" type="image, article" />
+        </template>
+        <p v-else-if="!upcomingMatches.length" class="section-empty upcoming-empty">{{ $t("home.noUpcomingMatches") }}</p>
+        <CardsBig
+          v-for="(match, index) in visibleUpcoming"
+          v-else
+          :key="match.id"
+          :match-info="match"
+          :class="{ 'is-revealed': index >= revealedFrom }"
+        />
+      </div>
+
+      <div v-if="hiddenUpcomingCount > 0" class="load-more">
+        <button
+          type="button"
+          class="load-more-button"
+          :class="{ 'is-loading': loadingMore }"
+          :aria-busy="loadingMore"
+          :disabled="loadingMore"
+          @click="loadMoreUpcoming"
+        >
+          <template v-if="loadingMore">
+            <v-progress-circular size="18" width="2" indeterminate />
+            {{ $t("home.loadingMore") }}
+          </template>
+          <template v-else>
+            {{ $t("home.loadMore") }}
+            <i class="fa-solid fa-chevron-down" aria-hidden="true" />
+          </template>
+        </button>
+      </div>
+    </section>
+
+    <!-- ÚLTIMAS NOVIDADES -->
+    <section v-if="articles.length" class="home-section home-container" aria-labelledby="news-title">
+      <h2 id="news-title" class="section-title">{{ $t("home.news") }}</h2>
+      <div class="news-grid">
+        <HomeNewsCard v-for="article in articles" :key="article.id" :article="article" />
+      </div>
+    </section>
+
+    <HomeBanner
+      class="closing-banner"
+      :title="$t('home.bannerTitle')"
+      :text="$t('home.bannerText')"
+      image="/images/home/banner.webp"
+    />
   </div>
 </template>
-<script>
-export default {
-  name: "GamesHome",
-};
-</script>
+
 <script setup>
-import { ref, computed, onBeforeMount } from 'vue';
 import { useDisplay } from "vuetify";
 import { useGamesStore } from "~/store/games";
+import { FEATURED_GAMES, findGame, gameSectionHash } from "~/utils/games";
+import { hasBrazilianConnection } from "~/utils/brazil";
+import newsData from "~/data/news.json";
 
 const gamesStore = useGamesStore();
+const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
-const showOnlyBrazilian = ref(false);
 
 useSeoMeta({
-  title: 'BRjogando',
-  ogTitle: 'BRjogando',
-  description: () => t('seo.description'),
-  ogDescription: () => t('seo.description'),
-  ogImage: '/Logo-Default.png',
-  ogUrl: 'brjogando.com.br',
-  twitterCard: 'summary_large_image',
-  twitterTitle: 'BRjogando',
-  twitterDescription: () => t('seo.description'),
-  twitterImage: '/Logo-Default.png'
-})
-
-// Function to check if a match has Brazilian connection
-function hasBrazilianConnection(match) {
-  if (!match) return false;
-  
-  // Check team organizations for "BR" 
-  const teams = match.opponents || [];
-  for (const team of teams) {
-    const teamName = team.opponent?.name || '';
-    const location = team.opponent?.location || '';
-    
-    // Check if team name or location contains "BR"
-    if (teamName.toLowerCase().includes('br') || location.toLowerCase().includes('br')) {
-      return true;
-    }
-  }
-  
-  // Check players (if rosters are loaded)
-  if (match.rosters) {
-    for (const roster of match.rosters) {
-      if (roster.players) {
-        for (const player of roster.players) {
-          const nationality = player.nationality || '';
-          const playerName = player.name || '';
-          
-          // Check if player is Brazilian or has "BR" in name
-          if (nationality.toLowerCase().includes('br') || playerName.toLowerCase().includes('br')) {
-            return true;
-          }
-        }
-      }
-    }
-  }
-  
-  return false;
-}
-
-// Computed properties to filter matches
-const filteredUpcomingMatches = computed(() => {
-  if (!showOnlyBrazilian.value) {
-    return gamesStore.upcomingMatches;
-  }
-  
-  return gamesStore.upcomingMatches.filter(match => hasBrazilianConnection(match));
+  title: "BRjogando",
+  ogTitle: "BRjogando",
+  description: () => t("seo.description"),
+  ogDescription: () => t("seo.description"),
+  ogImage: "/Logo-Default.png",
+  ogUrl: "brjogando.com.br",
+  twitterCard: "summary_large_image",
+  twitterTitle: "BRjogando",
+  twitterDescription: () => t("seo.description"),
+  twitterImage: "/Logo-Default.png",
 });
 
-const filteredRunningMatches = computed(() => {
-  if (!showOnlyBrazilian.value) {
-    return gamesStore.runningMatches;
-  }
-  
-  return gamesStore.runningMatches.filter(match => hasBrazilianConnection(match));
-});
-
-onBeforeMount(async () => {
-  // Loads the match data into the store
+onBeforeMount(() => {
   gamesStore.fetchRunningMatches();
   gamesStore.fetchUpcomingMatches();
   gamesStore.fetchPastMatches();
 });
 
-// Used by the carousel
-let model = null;
+// ---- Filters ---------------------------------------------------------------
 
-const { mobile } = useDisplay();
+const showOnlyBrazilian = ref(false);
 
+// The game filter lives in the URL (?game=slug), so the header menu can link to it.
+const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
+const selectedGameInfo = computed(() => findGame(selectedGame.value));
+
+// Filtering scrolls to the game's live matches when it has some, to its upcoming matches otherwise.
+function toggleGame(slug) {
+  const query = { ...route.query };
+  if (selectedGame.value === slug) delete query.game;
+  else query.game = slug;
+  router.replace({ query, hash: query.game ? gameSectionHash(query.game, brazilFilter(gamesStore.runningMatches)) : "#proximas-partidas" });
+}
+
+// Arriving with ?game= from another page (the header menu there can't know what is live): once the
+// live list loads, retarget the scroll to the live matches if the game has some.
+onMounted(() => {
+  if (!selectedGame.value || !route.hash) return;
+  const stopWatching = watch(
+    () => gamesStore.loaded.running,
+    (loaded) => {
+      if (!loaded) return;
+      queueMicrotask(() => stopWatching());
+      const hash = gameSectionHash(selectedGame.value, brazilFilter(gamesStore.runningMatches));
+      if (hash !== route.hash) router.replace({ query: route.query, hash });
+    },
+    { immediate: true }
+  );
+});
+
+const brazilFilter =(matches) => (showOnlyBrazilian.value ? matches.filter(hasBrazilianConnection) : matches);
+
+const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videogame?.slug === selectedGame.value) : matches);
+
+const liveMatches = computed(() => byGame(brazilFilter(gamesStore.runningMatches)));
+
+const upcomingMatches = computed(() => {
+  return byGame(brazilFilter(gamesStore.upcomingMatches));
+});
+
+// ---- Upcoming: load more ----------------------------------------------------
+// The grid starts with the cards beside the sidebar plus one full row under it, so the news below
+// isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
+const { width } = useDisplay();
+const SIDEBAR_ROWS = 6;
+const gridColumns = computed(() => (width.value > 1279 ? 4 : width.value > 999 ? 3 : width.value > 700 ? 2 : 1));
+const initialUpcoming = computed(() => {
+  const cols = gridColumns.value;
+  // One column: two cards sit above the sidebar, then one below it.
+  return cols === 1 ? 3 : (cols - 1) * SIDEBAR_ROWS + cols;
+});
+const extraBatches = ref(0);
+const upcomingLimit = computed(() => initialUpcoming.value + extraBatches.value * gridColumns.value * 3);
+const visibleUpcoming = computed(() => upcomingMatches.value.slice(0, upcomingLimit.value));
+const hiddenUpcomingCount = computed(() => upcomingMatches.value.length - visibleUpcoming.value.length);
+// A new filter starts from the first batch again.
+watch([selectedGame, showOnlyBrazilian], () => {
+  extraBatches.value = 0;
+  revealedFrom.value = Infinity;
+});
+
+// Cards from this index on fade in (the ones the last "Load more" revealed).
+const revealedFrom = ref(Infinity);
+const loadingMore = ref(false);
+const upcomingGrid = ref(null);
+const EXPAND_MS = 600;
+
+// The matches are already loaded, so the short loading state is only feedback; then the grid
+// grows from its old height to the new one instead of jumping.
+async function loadMoreUpcoming() {
+  if (loadingMore.value) return;
+  loadingMore.value = true;
+  await new Promise((resolve) => setTimeout(resolve, 450));
+
+  const grid = upcomingGrid.value;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const from = grid.offsetHeight;
+  revealedFrom.value = visibleUpcoming.value.length;
+  if (!reducedMotion) {
+    grid.style.height = `${from}px`;
+    grid.style.overflow = "hidden";
+  }
+  extraBatches.value++;
+  await nextTick();
+  loadingMore.value = false;
+  if (reducedMotion) return;
+
+  // Natural height (scrollHeight would include the revealed cards' slide-up offset).
+  grid.style.height = "auto";
+  const to = grid.offsetHeight;
+  grid.style.height = `${from}px`;
+  grid.offsetHeight; // apply the start height before transitioning
+  grid.style.transition = `height ${EXPAND_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+  requestAnimationFrame(() => (grid.style.height = `${to}px`));
+  setTimeout(() => {
+    grid.style.removeProperty("height");
+    grid.style.removeProperty("overflow");
+    grid.style.removeProperty("transition");
+  }, EXPAND_MS + 50);
+}
+
+// Matches per game, for the game cards.
+function countBySlug(matches) {
+  const counts = {};
+  for (const match of matches) {
+    const slug = match.videogame?.slug;
+    counts[slug] = (counts[slug] || 0) + 1;
+  }
+  return counts;
+}
+const upcomingCountBySlug = computed(() => countBySlug(gamesStore.upcomingMatches));
+const liveCountBySlug = computed(() => countBySlug(gamesStore.runningMatches));
+
+// A game card without live or upcoming matches can't filter; it explains why instead.
+const toast = reactive({ open: false, text: "" });
+function showUnavailable(game) {
+  toast.text = t("home.noMatchesForGame", { game: game.name });
+  toast.open = true;
+}
+
+// ---- News ------------------------------------------------------------------
+
+// Newest three articles. Drafts only show while developing.
+const articles = computed(() =>
+  newsData.articles
+    .filter((article) => article.published || import.meta.dev)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3)
+);
 </script>
 
 <style lang="scss" scoped>
+// Three card rows match the chat height (702px).
+$card-height: 218px;
+$gap: 24px;
+
 .home {
   background-color: var(--brj-cold-gray);
-  @media (max-width: 960px) {
-    padding: 0px;
-      margin-top:78px;
-  }
-}
-
-.container-title {
-  /* Desktop/Hero */
   font-family: var(--brj-font);
-  font-style: normal;
-  font-weight: var(--brj-weight-black);
-  font-size: var(--brj-text-hero);
-  line-height: 69px;
-  text-align: center;
-  /* Flag/Blue */
+
+  @media (max-width: 1279px) {
+    padding-top: 64px; // the mobile header is fixed
+  }
+}
+
+.home-container {
+  width: 100%;
+  max-width: calc(var(--brj-content-width) + 2 * var(--brj-gutter));
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: var(--brj-gutter);
+  padding-left: var(--brj-gutter);
+}
+
+.home-section {
+  margin-top: 48px;
+  scroll-margin-top: 96px;
+}
+
+.section-title {
+  margin: 0 auto $gap;
   color: var(--brj-flag-blue);
-
-  @media (max-width: 960px) {
-    font-size: var(--brj-text-hero);
-  }
+  font-size: var(--brj-text-hero);
+  font-weight: var(--brj-weight-black);
+  line-height: 1.5;
+  text-align: center;
 }
 
-.filter-button {
-  border-radius: var(--brj-radius-pill) !important; /* Very rounded corners */
-  padding: 8px 24px !important;
-  font-weight: var(--brj-weight-bold);
-  text-transform: none;
-  box-shadow: var(--brj-shadow-md);
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 40px !important;
-  background-color: var(--brj-flag-blue) !important; /* Same blue as the "Live matches" title */
-  color: white !important;
-  
-  &:hover {
-    background-color: var(--brj-alt-blue) !important; /* Darker blue on hover */
-  }
-  
-  @media (max-width: 960px) {
-    padding: 6px 20px !important;
-    font-size: var(--brj-text-button);
-    min-height: 36px !important;
-  }
+.section-empty {
+  margin: 0;
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-body);
+  text-align: center;
 }
 
-/* Green state when filtering */
-.filter-button.v-btn--variant-flat.bg-green {
-  background-color: var(--brj-flag-green) !important;
-  color: white !important;
-  
-  &:hover {
-    background-color: var(--brj-alt-green) !important;
-  }
+/* ---- Game cards, overlapping the bottom of the hero ---- */
+.game-row-wrap {
+  position: relative;
+  margin-top: -149px;
 }
 
-/* Center live match cards when there are few of them */
-.centered-matches {
+.game-row {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  min-height: 200px; /* Ensure consistent height */
-  
-  @media (max-width: 960px) {
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-  }
-}
+  justify-content: space-between;
+  gap: $gap;
 
-.match-card-wrapper {
-  flex-shrink: 0;
-}
+  @media (max-width: 1279px) {
+    justify-content: flex-start;
+    margin: 0 calc(-1 * var(--brj-gutter));
+    padding: 8px var(--brj-gutter) 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
 
-/* Fix upcoming matches container height */
-.upcoming-matches-row {
-  min-height: auto !important;
-  align-content: flex-start !important;
-}
-
-/* Dark mode styles for main page */
-[data-theme="dark"] .home {
-  background-color: var(--bg-primary, #0a0a0a) !important;
-}
-
-[data-theme="dark"] .container-title {
-  color: var(--text-primary, #ffffff) !important;
-}
-
-[data-theme="dark"] .centered-matches {
-  background-color: var(--bg-primary, #0a0a0a) !important;
-}
-
-/* Carousel background - should be black like the rest of the site */
-[data-theme="dark"] .v-sheet {
-  background-color: var(--bg-primary, #0a0a0a) !important;
-}
-
-/* Slide group styling for dark mode */
-[data-theme="dark"] .v-slide-group {
-  background-color: var(--bg-primary, #0a0a0a) !important;
-  
-  .v-slide-group__content {
-    background-color: var(--bg-primary, #0a0a0a) !important;
-  }
-}
-
-[data-theme="dark"] .filter-button {
-  background-color: #1976d2 !important;
-  
-  &:hover {
-    background-color: #1565c0 !important;
-  }
-  
-  &.bg-green {
-    background-color: #388e3c !important;
-    
-    &:hover {
-      background-color: #2e7d32 !important;
+    > * {
+      scroll-snap-align: start;
     }
   }
 }
 
-.last-matches {
-  /* Desktop/H2 */
+/* ---- Partidas em alta ---- */
+.live-row {
+  display: flex;
+  gap: $gap;
+  overflow: hidden;
+}
+
+.live-skeleton {
+  flex-shrink: 0;
+  width: 288px;
+  height: 211px;
+  border-radius: var(--brj-radius-md);
+}
+
+.live-carousel {
+  :deep(.v-slide-group__content) {
+    gap: $gap;
+    padding: 4px 0 8px;
+  }
+}
+
+.live-carousel:not(:has(.v-slide-group__prev)) :deep(.v-slide-group__content) {
+  justify-content: center;
+}
+
+/* ---- Filter chips (design: chip, Component 156) ---- */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 13px;
+  margin-bottom: $gap;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--brj-alt-blue);
+  border-radius: var(--brj-radius-pill);
+  background: transparent;
+  color: var(--brj-alt-blue);
   font-family: var(--brj-font);
-  font-style: normal;
+  font-size: var(--brj-text-small);
+  cursor: pointer;
+
+  .fa-solid {
+    font-size: var(--brj-icon-sm);
+  }
+
+  &.is-active {
+    background: var(--brj-alt-blue);
+    color: var(--brj-white);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: 2px;
+  }
+}
+
+.chip-flag {
+  width: 18px;
+  height: auto;
+}
+
+/* ---- Próximas partidas: cards fill the space under the sidebar ---- */
+.upcoming-grid {
+  display: grid;
+  // Three cards per row beside the sidebar on desktop.
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: $card-height;
+  gap: $gap;
+
+  @media (max-width: 1279px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 999px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Right column, six card rows tall: chat (three rows) on top, recent matches (three rows) below.
+.upcoming-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+  grid-column: -2;
+  grid-row: 1 / span 6;
+  min-height: 0;
+
+  // One column: after the first two cards.
+  @media (max-width: 700px) {
+    grid-column: 1;
+    grid-row: 3 / span 6;
+  }
+}
+
+.sidebar-chat,
+.sidebar-recent {
+  flex-shrink: 0;
+  height: calc(3 * #{$card-height} + 2 * #{$gap});
+}
+
+.upcoming-skeleton {
+  border-radius: var(--brj-radius-md);
+}
+
+.upcoming-empty {
+  grid-column: 1 / -2;
+  align-self: center;
+
+  @media (max-width: 700px) {
+    grid-column: 1;
+  }
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+// Cards revealed by "Load more" fade up as the grid expands.
+.upcoming-grid > .is-revealed {
+  animation: reveal-card 0.5s ease both;
+}
+
+@keyframes reveal-card {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upcoming-grid > .is-revealed {
+    animation: none;
+  }
+}
+
+.load-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-flag-blue);
+  color: var(--brj-white);
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-body);
   font-weight: var(--brj-weight-bold);
-  font-size: var(--brj-text-subtitle);
-  color: var(--brj-black-piano);
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  .fa-solid {
+    font-size: var(--brj-icon-sm);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--brj-alt-blue);
+  }
+
+  &.is-loading {
+    cursor: progress;
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-yellow);
+    outline-offset: 2px;
+  }
+}
+
+[data-theme="dark"] .load-more-button {
+  background: #1976d2;
+
+  &:hover {
+    background: #1565c0;
+  }
+}
+
+/* ---- Últimas novidades ---- */
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $gap;
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.closing-banner {
+  margin-top: 64px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Dark mode (not part of the design system yet) ---- */
+[data-theme="dark"] .home {
+  background-color: var(--bg-primary, #0a0a0a) !important;
+}
+
+[data-theme="dark"] .section-title {
+  color: var(--text-primary, #ffffff) !important;
+}
+
+[data-theme="dark"] .section-empty {
+  color: #b0b0b0;
+}
+
+[data-theme="dark"] .filter-chip {
+  border-color: #90caf9;
+  color: #90caf9;
+
+  &.is-active {
+    background: #1976d2;
+    border-color: #1976d2;
+    color: #ffffff;
+  }
+}
+
+[data-theme="dark"] .v-sheet,
+[data-theme="dark"] .v-slide-group {
+  background-color: transparent !important;
 }
 </style>

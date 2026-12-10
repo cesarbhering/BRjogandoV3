@@ -1,0 +1,208 @@
+<template>
+  <!-- "Últimas partidas": finished matches, one panel with a game-color bar per match. -->
+  <section class="recent-matches" :aria-labelledby="`recent-title-${uid}`">
+    <h2 :id="`recent-title-${uid}`" class="recent-title">{{ $t("home.pastMatches") }}</h2>
+
+    <div v-if="!matches.length" class="recent-empty">
+      <v-progress-circular v-if="loading" size="24" width="2" indeterminate />
+      <p v-else>{{ $t("home.noPastMatches") }}</p>
+    </div>
+
+    <ul v-else class="recent-list">
+      <li v-for="match in matches" :key="match.id" class="recent-row">
+        <button type="button" class="recent-item" @click="open(match.id)">
+          <span class="game-bar" :style="{ background: gameColor(match.videogame) }" aria-hidden="true" />
+          <span class="recent-meta">
+            <span class="recent-league">{{ match.league.name }}</span>
+            <span class="recent-date">{{ formatDate(match.end_at || match.begin_at || match.scheduled_at) }}</span>
+          </span>
+          <span v-for="(opponent, index) in match.opponents" :key="index" class="recent-team">
+            <span class="team-logo">
+              <img
+                v-if="opponent.opponent.image_url || opponent.opponent.location"
+                :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+                alt=""
+              />
+            </span>
+            <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
+            <span class="score">{{ match.results[index]?.score ?? 0 }}</span>
+          </span>
+        </button>
+      </li>
+    </ul>
+  </section>
+</template>
+
+<script setup>
+import { gameColor } from "~/utils/games";
+
+defineProps({
+  matches: { type: Array, required: true },
+  loading: { type: Boolean, default: false },
+});
+
+const uid = useId();
+const { teamLogoThumb } = useLogos();
+const { formatDate } = useFormatDate();
+const { open } = useMatchModal();
+</script>
+
+<style lang="scss" scoped>
+.recent-matches {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 16px 12px 12px;
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+  font-family: var(--brj-font);
+}
+
+.recent-title {
+  margin: 0 0 12px;
+  color: var(--brj-black-piano);
+  font-size: var(--brj-text-h2);
+  font-weight: var(--brj-weight-bold);
+  text-align: center;
+}
+
+.recent-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-body);
+}
+
+/* The matches (5, see fetchPandaScoreMatches) share the panel height, so it never scrolls. */
+.recent-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+
+  li + li {
+    border-top: 2px solid var(--brj-cold-gray);
+  }
+}
+
+.recent-row {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.recent-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+  padding: 6px 12px 6px 24px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--brj-fake-white);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: -2px;
+  }
+}
+
+.game-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+}
+
+.recent-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--brj-fog);
+  font-size: var(--brj-text-body);
+}
+
+.recent-date {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.recent-league {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.team-logo {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 37px;
+
+  img {
+    max-width: 37px;
+    max-height: 24px;
+    object-fit: contain;
+  }
+}
+
+.acronym {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brj-black-piano);
+  font-size: calc(var(--brj-text-h1) * 0.85);
+  font-weight: var(--brj-weight-bold);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  color: var(--brj-flag-blue);
+  font-size: var(--brj-text-subtitle);
+  font-weight: var(--brj-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark mode (not part of the design system yet) */
+[data-theme="dark"] .recent-matches {
+  background: var(--bg-secondary, #1a1a1a);
+
+  .recent-title,
+  .acronym,
+  .score {
+    color: #ffffff;
+  }
+
+  .recent-list li + li {
+    border-color: var(--border, #333333);
+  }
+
+  .recent-item:hover {
+    background: var(--bg-tertiary, #2a2a2a);
+  }
+}
+</style>

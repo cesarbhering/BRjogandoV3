@@ -42,8 +42,29 @@ const playerProcessor = (game, arrayWithIds) => {
   }
 };
 
+/**
+ * One match by its PandaScore id, for links that open the match modal (?match=<id>).
+ * @param {String} matchId
+ */
+const fetchSingleMatch = async (matchId) => {
+  if (!/^\d{1,12}$/.test(matchId || "")) {
+    return { statusCode: 400, body: JSON.stringify({ msg: "Invalid match id" }) };
+  }
+  const response = await fetch(`https://api.pandascore.co/matches/${matchId}`, {
+    headers: {
+      accept: "application/json",
+      authorization: `Bearer ${process.env.API_PANDASCORE_TOKEN}`,
+    },
+  });
+  if (!response.ok) return { statusCode: response.status, body: response.statusText };
+  return { statusCode: 200, body: JSON.stringify({ data: await response.json() }) };
+};
+
 const handler = async function (event) {
   try {
+    if (event.queryStringParameters.matchId !== undefined) {
+      return await fetchSingleMatch(event.queryStringParameters.matchId);
+    }
     // Only matches with both opponents filled in
     const matchOccurrence = event.queryStringParameters.matchOccurrence;
     const response = await fetch(

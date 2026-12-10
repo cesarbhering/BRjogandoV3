@@ -1,12 +1,22 @@
-// Opens the match modal from anywhere (chat mentions, finished match cards).
-// Rendered once by components/modals/MatchModalHost.vue in the default layout.
+// Opens the match modal from anywhere (cards, chat mentions, links).
+// Rendered once by components/modals/MatchModalHost.vue (default layout and the chat window).
+//
+// The open match lives in the URL as ?match=<id>, so a link opens the page with the modal open
+// and the browser's back button closes it. /partida/<id> redirects there (pages/partida/[id].vue).
 import { useGamesStore } from "~/store/games";
 
-const OCCURRENCES = ["running", "upcoming", "past"];
+// "linked" holds matches loaded only because a link pointed at them; the lists win when they have it.
+const OCCURRENCES = ["running", "upcoming", "past", "linked"];
 
 export function useMatchModal() {
-  const openMatchId = useState("match-modal-id", () => null);
   const gamesStore = useGamesStore();
+  const route = useRoute();
+  const router = useRouter();
+
+  const openMatchId = computed(() => {
+    const id = Number(route.query.match);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  });
 
   // Looks the match up in the store, so the modal shows the latest data and the
   // rosters it loads are saved on the right list.
@@ -22,10 +32,25 @@ export function useMatchModal() {
   const findMatch = (matchId) =>
     OCCURRENCES.some((o) => gamesStore[`${o}Matches`].some((m) => m.id === matchId));
 
-  return {
-    current,
-    findMatch,
-    open: (matchId) => (openMatchId.value = matchId),
-    close: () => (openMatchId.value = null),
+  const withoutMatch = () => {
+    const query = { ...route.query };
+    delete query.match;
+    return { query, hash: route.hash };
   };
+
+  function open(matchId) {
+    router.push({ query: { ...route.query, match: String(matchId) }, hash: route.hash });
+  }
+
+  // Goes back when the previous history entry is this page without the modal (the usual case
+  // after open()), so back/forward keep working; otherwise just drops ?match from the URL.
+  function close() {
+    if (openMatchId.value == null) return;
+    const target = withoutMatch();
+    const back = import.meta.client ? window.history.state?.back : null;
+    if (back && back === router.resolve(target).fullPath) router.back();
+    else router.replace(target);
+  }
+
+  return { openMatchId, current, findMatch, open, close };
 }

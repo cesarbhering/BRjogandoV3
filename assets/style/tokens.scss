@@ -79,3 +79,12 @@
     --brj-gutter: 16px;
   }
 }
+
+/* Every scroll animates, except for people who ask for less motion. */
+html {
+  scroll-behavior: smooth;
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}

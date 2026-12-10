@@ -6,6 +6,10 @@
       <!-- Non-scrollable close button area -->
       <div class="modal-top-bar">
         <div class="close-header">
+          <button type="button" class="copy-link" :class="{ 'is-copied': linkCopied }" :title="$t('match.copyLink')" @click="copyMatchLink">
+            <v-icon size="20">{{ linkCopied ? 'mdi-check' : 'mdi-link-variant' }}</v-icon>
+            <span>{{ linkCopied ? $t('match.linkCopied') : $t('match.copyLink') }}</span>
+          </button>
           <v-icon @click="emit('closeModal')" class="close-button">mdi-close</v-icon>
         </div>
       </div>
@@ -18,7 +22,7 @@
         <div class="tournament-header">
           <div class="header-with-icon">
             <div class="tournament-text">
-              <h2 class="tournament-title">{{ matchInfo.league.name }} - {{ matchInfo.serie.name }}</h2>
+              <h2 class="tournament-title">{{ tournamentTitle }}</h2>
               <div class="tournament-info">
                 <div class="date-with-icon">
                   <Icon v-if="getGameIcon(matchInfo.videogame?.name)" :icon="getGameIcon(matchInfo.videogame?.name)" class="game-icon-inline" />
@@ -106,8 +110,8 @@
           <h3 class="section-title">{{ $t('match.liveStreams') }}</h3>
           <div class="streams-container">
             <a 
-              v-for="(stream, index) in availableStreams" 
-              :key="index"
+              v-for="stream in [primaryStream]" 
+              :key="stream.raw_url"
               :href="stream.raw_url" 
               target="_blank" 
               class="stream-item"
@@ -124,6 +128,30 @@
               </div>
             </a>
           </div>
+          <!-- The other streams stay folded so the main one stands out. -->
+          <details v-if="otherStreams.length" class="more-streams">
+            <summary>{{ $t('match.moreStreams', otherStreams.length) }}</summary>
+            <div class="streams-container">
+                <a 
+                  v-for="stream in otherStreams" 
+                  :key="stream.raw_url"
+                  :href="stream.raw_url" 
+                  target="_blank" 
+                  class="stream-item"
+                  :class="{ 'official': stream.official, 'main': stream.main }"
+                >
+                  <div class="stream-info">
+                    <i :class="getStreamIcon(stream.raw_url)" class="stream-icon"></i>
+                    <span class="stream-platform">{{ getStreamPlatform(stream.raw_url) }}</span>
+                    <span v-if="stream.language" class="stream-language">{{ stream.language.toUpperCase() }}</span>
+                  </div>
+                  <div class="stream-badges">
+                    <span v-if="stream.official" class="badge official">{{ $t('match.official') }}</span>
+                    <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
+                  </div>
+                </a>
+            </div>
+          </details>
         </div>
 
         <!-- Chat Section -->
@@ -212,6 +240,10 @@
       <!-- Non-scrollable close button area -->
       <div class="modal-top-bar mobile">
         <div class="close-header mobile">
+          <button type="button" class="copy-link" :class="{ 'is-copied': linkCopied }" :title="$t('match.copyLink')" @click="copyMatchLink">
+            <v-icon size="20">{{ linkCopied ? 'mdi-check' : 'mdi-link-variant' }}</v-icon>
+            <span>{{ linkCopied ? $t('match.linkCopied') : $t('match.copyLink') }}</span>
+          </button>
           <v-icon @click="emit('closeModal')" class="close-button">mdi-close</v-icon>
         </div>
       </div>
@@ -278,8 +310,8 @@
         <h3 class="section-title">{{ $t('match.liveStreams') }}</h3>
         <div class="streams-container">
           <a 
-            v-for="(stream, index) in availableStreams" 
-            :key="index"
+            v-for="stream in [primaryStream]" 
+            :key="stream.raw_url"
             :href="stream.raw_url" 
             target="_blank" 
             class="stream-item"
@@ -296,6 +328,30 @@
             </div>
           </a>
         </div>
+        <!-- The other streams stay folded so the main one stands out. -->
+        <details v-if="otherStreams.length" class="more-streams">
+          <summary>{{ $t('match.moreStreams', otherStreams.length) }}</summary>
+          <div class="streams-container">
+              <a 
+                v-for="stream in otherStreams" 
+                :key="stream.raw_url"
+                :href="stream.raw_url" 
+                target="_blank" 
+                class="stream-item"
+                :class="{ 'official': stream.official, 'main': stream.main }"
+              >
+                <div class="stream-info">
+                  <i :class="getStreamIcon(stream.raw_url)" class="stream-icon"></i>
+                  <span class="stream-platform">{{ getStreamPlatform(stream.raw_url) }}</span>
+                  <span v-if="stream.language" class="stream-language">{{ stream.language.toUpperCase() }}</span>
+                </div>
+                <div class="stream-badges">
+                  <span v-if="stream.official" class="badge official">{{ $t('match.official') }}</span>
+                  <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
+                </div>
+              </a>
+          </div>
+        </details>
       </div>
       
       <!-- Mobile Chat Section -->
@@ -394,6 +450,11 @@ const props = defineProps({
 
 const emit = defineEmits(['closeModal']);
 
+// "League - Serie", without the dash when the serie has no name.
+const tournamentTitle = computed(() =>
+  [props.matchInfo.league?.name, props.matchInfo.serie?.name].filter(Boolean).join(' - ')
+);
+
 // Use store-based caching instead of component-level cache
 
 const { mobile } = useDisplay();
@@ -429,6 +490,31 @@ const availableStreams = computed(() => {
   }
   return props.matchInfo.streams_list.filter(stream => stream.raw_url);
 });
+
+// The main stream (PandaScore's "main" flag), else the official one, else the first.
+const primaryStream = computed(() =>
+  availableStreams.value.find((s) => s.main) ||
+  availableStreams.value.find((s) => s.official) ||
+  availableStreams.value[0]
+);
+const otherStreams = computed(() => availableStreams.value.filter((s) => s !== primaryStream.value));
+
+// Copy link: /partida/<id> opens the site with this modal (pages/partida/[id].vue).
+const linkCopied = ref(false);
+let linkCopiedTimer = null;
+async function copyMatchLink() {
+  const url = `${window.location.origin}/partida/${props.matchInfo.id}`;
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    window.prompt(t('match.copyLink'), url); // clipboard blocked: let the user copy it by hand
+    return;
+  }
+  linkCopied.value = true;
+  clearTimeout(linkCopiedTimer);
+  linkCopiedTimer = setTimeout(() => (linkCopied.value = false), 2000);
+}
+onBeforeUnmount(() => clearTimeout(linkCopiedTimer));
 
 
 
@@ -836,6 +922,9 @@ onBeforeMount(async () => {
   top: 12px;
   right: 12px;
   z-index: 1003;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   
   &.mobile {
     position: absolute;
@@ -1295,6 +1384,62 @@ onBeforeMount(async () => {
     font-style: italic;
     cursor: not-allowed;
   }
+}
+
+.copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--brj-cold-gray);
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-white);
+  color: var(--brj-smoke);
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-caption);
+  cursor: pointer;
+
+  .v-icon {
+    color: inherit;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--brj-flag-blue);
+    color: var(--brj-flag-blue);
+  }
+
+  &.is-copied {
+    border-color: var(--brj-flag-green);
+    color: var(--brj-flag-green);
+  }
+}
+
+[data-theme="dark"] .copy-link {
+  border-color: var(--border, #333);
+  background: var(--bg-tertiary, #2a2a2a);
+  color: #e0e0e0;
+}
+
+.more-streams {
+  margin-top: 12px;
+
+  summary {
+    padding: 8px 0;
+    color: var(--brj-flag-blue);
+    font-family: var(--brj-font);
+    font-size: var(--brj-text-small);
+    font-weight: var(--brj-weight-bold);
+    cursor: pointer;
+  }
+
+  .streams-container {
+    margin-top: 8px;
+  }
+}
+
+[data-theme="dark"] .more-streams summary {
+  color: var(--accent, #64b5f6);
 }
 
 .stream-info {
