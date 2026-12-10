@@ -55,7 +55,10 @@
           </v-row>
         </v-col>
         <v-col v-if="!mobile">
-          <v-row class="mt-15 ml-6 last-matches">
+          <v-row class="mt-15">
+            <ChatDock />
+          </v-row>
+          <v-row class="mt-8 ml-6 last-matches">
             <span>{{ $t('home.pastMatches') }}</span>
           </v-row>
           <v-row>
@@ -63,6 +66,10 @@
           </v-row>
         </v-col>
       </v-row>
+    </v-container>
+    <!-- CHAT (MOBILE) -->
+    <v-container v-if="mobile" class="pb-0">
+      <ChatDock />
     </v-container>
     <!-- RECENT MATCHES (MOBILE) -->
     <v-container v-if="mobile">

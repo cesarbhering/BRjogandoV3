@@ -4,6 +4,11 @@ export default defineNuxtConfig({
   ssr: false,
 
   runtimeConfig: {
+    // SQLite file for the chat. Override with NUXT_CHAT_DB_PATH on the server.
+    chatDbPath: ".data/chat.sqlite",
+    // Header the reverse proxy puts the visitor's IP in (e.g. "x-real-ip"), used for chat flags.
+    // Empty means the socket's own address. Override with NUXT_CHAT_CLIENT_IP_HEADER.
+    chatClientIpHeader: "",
     public: {
       gtagId: 'G-54X94ZFNWQ',
     }
@@ -32,6 +37,11 @@ export default defineNuxtConfig({
 
   build: {
     transpile: ["vuetify"],
+  },
+
+  nitro: {
+    // Lets the Socket.IO server (server/plugins/socket.io.js) accept WebSocket connections.
+    experimental: { websocket: true },
   },
 
   compatibilityDate: "2026-12-10",

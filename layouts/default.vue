@@ -3,6 +3,7 @@
     <AppHeader /> 
     <slot />
      <AppFooter /> 
+    <ModalsMatchModalHost />
   </v-app>
 </template>
 

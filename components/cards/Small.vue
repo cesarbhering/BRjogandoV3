@@ -1,5 +1,5 @@
 <template>
-  <v-card variant="flat">
+  <v-card variant="flat" class="small-card" @click="open(matchInfo.id)">
     <div class="title-card">
       <v-card-text>{{ matchInfo.videogame.name }}</v-card-text>
       <v-card-text class="d-flex justify-end">{{
@@ -43,6 +43,7 @@ import { useDisplay } from "vuetify";
 const { mobile } = useDisplay();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
+const { open } = useMatchModal();
 
 const props = defineProps({
   matchInfo: { type: Object, required: true },

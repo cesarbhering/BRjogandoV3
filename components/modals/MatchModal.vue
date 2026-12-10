@@ -88,14 +88,14 @@
             <!-- Team 1 Roster (Left) -->
             <div class="roster-column">
               <ModalsRosters 
-                :team-roster="props.matchInfo.rosters[0].players" 
+                :team-roster="props.matchInfo.rosters[0]?.players || []" 
               />
             </div>
             
             <!-- Team 2 Roster (Right) -->
             <div class="roster-column">
               <ModalsRosters 
-                :team-roster="props.matchInfo.rosters[1].players"
+                :team-roster="props.matchInfo.rosters[1]?.players || []"
               />
             </div>
           </div>
@@ -123,6 +123,14 @@
                 <span v-if="stream.main" class="badge main">{{ $t('match.main') }}</span>
               </div>
             </a>
+          </div>
+        </div>
+
+        <!-- Chat Section -->
+        <div class="chat-section">
+          <h3 class="section-title">{{ $t('chat.matchTitle') }}</h3>
+          <div class="chat-box">
+            <ChatRoom :room="`match:${matchInfo.id}`" :match="matchInfo" fit />
           </div>
         </div>
 
@@ -253,14 +261,14 @@
         <!-- Team 1 Roster (Mobile) -->
         <div class="roster-column mobile">
           <ModalsRosters 
-            :team-roster="props.matchInfo.rosters[0].players"
+            :team-roster="props.matchInfo.rosters[0]?.players || []"
           />
         </div>
         
         <!-- Team 2 Roster (Mobile) -->
         <div class="roster-column mobile">
           <ModalsRosters 
-            :team-roster="props.matchInfo.rosters[1].players"
+            :team-roster="props.matchInfo.rosters[1]?.players || []"
           />
         </div>
       </div>
@@ -290,6 +298,14 @@
         </div>
       </div>
       
+      <!-- Mobile Chat Section -->
+      <div class="chat-section mobile">
+        <h3 class="section-title">{{ $t('chat.matchTitle') }}</h3>
+        <div class="chat-box">
+          <ChatRoom :room="`match:${matchInfo.id}`" :match="matchInfo" fit />
+        </div>
+      </div>
+
       <div class="links-section mobile">
         <h3 class="section-title">{{ $t('match.relevantLinks') }}</h3>
         <p v-if="isSearchingLinks" class="links-subtitle">{{ $t('match.searchingLiquipedia') }}</p>
@@ -416,47 +432,7 @@ const availableStreams = computed(() => {
 
 
 
-function getGameIcon(videogameName) {
-  if (!videogameName) {
-    return 'mdi:gamepad-variant';
-  }
-  
-  switch (videogameName.toLowerCase()) {
-    case 'lol':
-    case 'league of legends':
-      return 'simple-icons:leagueoflegends';
-    case 'counter-strike':
-    case 'cs:go':
-    case 'cs2':
-      return 'simple-icons:counterstrike';
-    case 'dota 2':
-    case 'dota2':
-      return 'simple-icons:dota2';
-    case 'valorant':
-      return 'simple-icons:valorant';
-    case 'rainbow 6 siege':
-    case 'r6':
-      return 'simple-icons:ubisoft'; // R6 Siege via Ubisoft
-    case 'free fire':
-      return 'mdi:fire';
-    case 'rocket league':
-      return 'simple-icons:rocketleague';
-    case 'overwatch':
-    case 'overwatch 2':
-      return 'simple-icons:overwatch';
-    case 'fortnite':
-      return 'simple-icons:epicgames';
-    case 'apex legends':
-      return 'simple-icons:apexlegends';
-    case 'call of duty':
-    case 'cod':
-      return 'simple-icons:activision';
-    case 'fifa':
-      return 'simple-icons:ea';
-    default:
-      return 'mdi:gamepad-variant'; // Generic gaming icon
-  }
-}
+const getGameIcon = gameIcon;
 
 
 
@@ -1493,6 +1469,30 @@ onBeforeMount(async () => {
 
 .modal-card::-webkit-scrollbar-thumb:hover {
   background: #adb5bd;
+}
+
+/* Match chat */
+.chat-section {
+  margin-bottom: 24px;
+}
+
+/* The chat grows with its messages up to this height, then scrolls. */
+.chat-box {
+  --chat-fit-max: 420px;
+  border: 1px solid #dde1e8;
+  border-radius: 10px;
+
+  > .chat-room {
+    border-radius: inherit;
+  }
+}
+
+.chat-section.mobile .chat-box {
+  --chat-fit-max: 60vh;
+}
+
+[data-theme="dark"] .chat-box {
+  border-color: #2f2f2f;
 }
 </style>
 
