@@ -1,0 +1,623 @@
+<template>
+  <div class="home">
+    <!-- HERO + GAME CARDS -->
+    <HomeBanner
+      size="hero"
+      :heading-level="1"
+      :title="$t('home.heroTitle')"
+      :text="$t('home.heroText')"
+      image="/images/home/hero.webp"
+    />
+    <div class="home-container game-row-wrap">
+      <div class="game-row" role="group" :aria-label="$t('home.gamesLabel')">
+        <HomeGameCard
+          v-for="game in FEATURED_GAMES"
+          :key="game.slug"
+          :game="game"
+          :count="upcomingCountBySlug[game.slug] || 0"
+          :live-count="liveCountBySlug[game.slug] || 0"
+          :selected="selectedGame === game.slug"
+          @select="toggleGame"
+          @unavailable="showUnavailable"
+        />
+      </div>
+    </div>
+
+    <v-snackbar v-model="toast.open" :timeout="3500" location="bottom" color="#040c2d">
+      {{ toast.text }}
+    </v-snackbar>
+
+    <!-- PARTIDAS EM ALTA (live matches) -->
+    <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
+      <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
+      <!-- The carousel spans the whole window (not the content width), so big screens show more cards. -->
+      <div v-if="!gamesStore.loaded.running" class="live-wide live-row">
+        <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
+      </div>
+      <p v-else-if="!liveMatches.length" class="home-container section-empty">{{ $t("home.noLiveMatches") }}</p>
+      <div v-else class="live-wide">
+        <v-slide-group show-arrows class="live-carousel">
+          <v-slide-group-item v-for="match in liveMatches" :key="match.id">
+            <div class="live-item">
+              <CardsMedium :match-info="match" />
+            </div>
+          </v-slide-group-item>
+        </v-slide-group>
+      </div>
+    </section>
+
+    <!-- PRÓXIMAS PARTIDAS -->
+    <section id="proximas-partidas" class="home-section home-container" aria-labelledby="upcoming-title">
+      <h2 id="upcoming-title" class="section-title">{{ $t("home.upcomingMatches") }}</h2>
+
+      <div class="filter-chips" role="group" :aria-label="$t('home.filtersLabel')">
+        <button
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': showOnlyBrazilian }"
+          :aria-pressed="showOnlyBrazilian"
+          @click="showOnlyBrazilian = !showOnlyBrazilian"
+        >
+          <img src="~/assets/image/br-flag.svg" alt="" class="chip-flag" />
+          {{ $t("home.onlyBrazilian") }}
+        </button>
+        <button v-if="selectedGameInfo" type="button" class="filter-chip" @click="toggleGame(selectedGame)">
+          <i class="fa-solid fa-gamepad" aria-hidden="true" />
+          {{ $t("home.clearGameFilter") }}
+        </button>
+      </div>
+
+      <!-- The sidebar (chat + recent matches) sits in the right column; match cards fill the rest. -->
+      <div ref="upcomingGrid" class="upcoming-grid">
+        <aside class="upcoming-sidebar" :aria-label="$t('home.sidebarLabel')">
+          <div class="sidebar-chat">
+            <ChatDock />
+          </div>
+          <div class="sidebar-recent">
+            <HomeRecentMatches :matches="gamesStore.pastMatches" :loading="!gamesStore.loaded.past" />
+          </div>
+        </aside>
+
+        <template v-if="!gamesStore.loaded.upcoming">
+          <v-skeleton-loader v-for="n in 6" :key="`s${n}`" class="upcoming-skeleton" type="image, article" />
+        </template>
+        <p v-else-if="!upcomingMatches.length" class="section-empty upcoming-empty">{{ $t("home.noUpcomingMatches") }}</p>
+        <CardsBig
+          v-for="(match, index) in visibleUpcoming"
+          v-else
+          :key="match.id"
+          :match-info="match"
+          :class="{ 'is-revealed': index >= revealedFrom }"
+        />
+      </div>
+
+      <div v-if="hiddenUpcomingCount > 0" class="load-more">
+        <button
+          type="button"
+          class="load-more-button"
+          :class="{ 'is-loading': loadingMore }"
+          :aria-busy="loadingMore"
+          :disabled="loadingMore"
+          @click="loadMoreUpcoming"
+        >
+          <template v-if="loadingMore">
+            <v-progress-circular size="18" width="2" indeterminate />
+            {{ $t("home.loadingMore") }}
+          </template>
+          <template v-else>
+            {{ $t("home.loadMore") }}
+            <i class="fa-solid fa-chevron-down" aria-hidden="true" />
+          </template>
+        </button>
+      </div>
+    </section>
+
+    <!-- ÚLTIMAS NOVIDADES -->
+    <section v-if="articles.length" class="home-section home-container" aria-labelledby="news-title">
+      <h2 id="news-title" class="section-title">{{ $t("home.news") }}</h2>
+      <div class="news-grid">
+        <HomeNewsCard v-for="article in articles" :key="article.id" :article="article" />
+      </div>
+    </section>
+
+    <HomeBanner
+      class="closing-banner"
+      :title="$t('home.bannerTitle')"
+      :text="$t('home.bannerText')"
+      image="/images/home/banner.webp"
+    />
+  </div>
+</template>
+
+<script setup>
+import { useDisplay } from "vuetify";
+import { useGamesStore } from "~/stores/games";
+import { FEATURED_GAMES, findGame, gameSectionHash } from "~/utils/games";
+import { hasBrazilianConnection } from "~/utils/brazil";
+import newsData from "~/data/news.json";
+
+const gamesStore = useGamesStore();
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
+
+// Title and share tags: the home page, or the match in ?match= (links shared as /partida/<id>).
+await usePageSeo();
+
+onBeforeMount(() => {
+  gamesStore.fetchRunningMatches();
+  gamesStore.fetchUpcomingMatches();
+  gamesStore.fetchPastMatches();
+});
+
+// Live scores, matches going live and new results arrive while the page is open.
+let stopLiveUpdates = null;
+onMounted(() => (stopLiveUpdates = gamesStore.startLiveUpdates()));
+onBeforeUnmount(() => stopLiveUpdates?.());
+
+// ---- Filters ---------------------------------------------------------------
+
+const showOnlyBrazilian = ref(false);
+
+// The game filter lives in the URL (?game=slug), so the header menu can link to it.
+const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
+const selectedGameInfo = computed(() => findGame(selectedGame.value));
+
+// Filtering scrolls to the game's live matches when it has some, to its upcoming matches otherwise.
+function toggleGame(slug) {
+  const query = { ...route.query };
+  if (selectedGame.value === slug) delete query.game;
+  else query.game = slug;
+  router.replace({ query, hash: query.game ? gameSectionHash(query.game, brazilFilter(gamesStore.runningMatches)) : "#proximas-partidas" });
+}
+
+// Arriving with ?game= from another page (the header menu there can't know what is live): once the
+// live list loads, retarget the scroll to the live matches if the game has some.
+onMounted(() => {
+  if (!selectedGame.value || !route.hash) return;
+  const stopWatching = watch(
+    () => gamesStore.loaded.running,
+    (loaded) => {
+      if (!loaded) return;
+      queueMicrotask(() => stopWatching());
+      const hash = gameSectionHash(selectedGame.value, brazilFilter(gamesStore.runningMatches));
+      if (hash !== route.hash) router.replace({ query: route.query, hash });
+    },
+    { immediate: true }
+  );
+});
+
+const brazilFilter =(matches) => (showOnlyBrazilian.value ? matches.filter(hasBrazilianConnection) : matches);
+
+const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videogame?.slug === selectedGame.value) : matches);
+
+const liveMatches = computed(() => byGame(brazilFilter(gamesStore.runningMatches)));
+
+const upcomingMatches = computed(() => {
+  return byGame(brazilFilter(gamesStore.upcomingMatches));
+});
+
+// ---- Upcoming: load more ----------------------------------------------------
+// The grid starts with the cards beside the sidebar plus one full row under it, so the news below
+// isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
+const { width } = useDisplay();
+const SIDEBAR_ROWS = 6;
+const gridColumns = computed(() => (width.value > 1279 ? 4 : width.value > 999 ? 3 : width.value > 700 ? 2 : 1));
+const initialUpcoming = computed(() => {
+  const cols = gridColumns.value;
+  // One column: two cards sit above the sidebar, then one below it.
+  return cols === 1 ? 3 : (cols - 1) * SIDEBAR_ROWS + cols;
+});
+const extraBatches = ref(0);
+const upcomingLimit = computed(() => initialUpcoming.value + extraBatches.value * gridColumns.value * 3);
+const visibleUpcoming = computed(() => upcomingMatches.value.slice(0, upcomingLimit.value));
+const hiddenUpcomingCount = computed(() => upcomingMatches.value.length - visibleUpcoming.value.length);
+// A new filter starts from the first batch again.
+watch([selectedGame, showOnlyBrazilian], () => {
+  extraBatches.value = 0;
+  revealedFrom.value = Infinity;
+});
+
+// Cards from this index on fade in (the ones the last "Load more" revealed).
+const revealedFrom = ref(Infinity);
+const loadingMore = ref(false);
+const upcomingGrid = ref(null);
+const EXPAND_MS = 600;
+
+// The matches are already loaded, so the short loading state is only feedback; then the grid
+// grows from its old height to the new one instead of jumping.
+async function loadMoreUpcoming() {
+  if (loadingMore.value) return;
+  loadingMore.value = true;
+  await new Promise((resolve) => setTimeout(resolve, 450));
+
+  const grid = upcomingGrid.value;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const from = grid.offsetHeight;
+  revealedFrom.value = visibleUpcoming.value.length;
+  if (!reducedMotion) {
+    grid.style.height = `${from}px`;
+    grid.style.overflow = "hidden";
+  }
+  extraBatches.value++;
+  await nextTick();
+  loadingMore.value = false;
+  if (reducedMotion) return;
+
+  // Natural height (scrollHeight would include the revealed cards' slide-up offset).
+  grid.style.height = "auto";
+  const to = grid.offsetHeight;
+  grid.style.height = `${from}px`;
+  grid.offsetHeight; // apply the start height before transitioning
+  grid.style.transition = `height ${EXPAND_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+  requestAnimationFrame(() => (grid.style.height = `${to}px`));
+  setTimeout(() => {
+    grid.style.removeProperty("height");
+    grid.style.removeProperty("overflow");
+    grid.style.removeProperty("transition");
+  }, EXPAND_MS + 50);
+}
+
+// Matches per game, for the game cards.
+function countBySlug(matches) {
+  const counts = {};
+  for (const match of matches) {
+    const slug = match.videogame?.slug;
+    counts[slug] = (counts[slug] || 0) + 1;
+  }
+  return counts;
+}
+const upcomingCountBySlug = computed(() => countBySlug(gamesStore.upcomingMatches));
+const liveCountBySlug = computed(() => countBySlug(gamesStore.runningMatches));
+
+// A game card without live or upcoming matches can't filter; it explains why instead.
+const toast = reactive({ open: false, text: "" });
+function showUnavailable(game) {
+  toast.text = t("home.noMatchesForGame", { game: game.name });
+  toast.open = true;
+}
+
+// ---- News ------------------------------------------------------------------
+
+// The newest articles from the external sites (server/news/sources.js), read on the server
+// because of CORS. The API answers from its cache, so this never holds up the page; when the
+// server rendered before the cache was filled, the browser asks again and waits for it.
+const { data: externalNews } = useFetch("/api/news", {
+  key: "external-news",
+  default: () => ({ articles: [] }),
+});
+onMounted(async () => {
+  if (externalNews.value.articles.length) return;
+  externalNews.value = await $fetch("/api/news", { query: { wait: 1 } }).catch(() => externalNews.value);
+});
+
+// External articles plus our own published ones from data/news.json, newest first.
+const articles = computed(() =>
+  [...externalNews.value.articles, ...newsData.articles.filter((article) => article.published)]
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+    .slice(0, 8)
+);
+</script>
+
+<style lang="scss" scoped>
+// Three card rows match the chat height (702px).
+$card-height: 218px;
+$gap: 24px;
+
+.home {
+  background-color: var(--brj-cold-gray);
+  font-family: var(--brj-font);
+
+  @media (max-width: 1279px) {
+    padding-top: 64px; // the mobile header is fixed
+  }
+}
+
+.home-container {
+  width: 100%;
+  max-width: calc(var(--brj-content-width) + 2 * var(--brj-gutter));
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: var(--brj-gutter);
+  padding-left: var(--brj-gutter);
+}
+
+.home-section {
+  margin-top: 48px;
+  scroll-margin-top: 96px;
+}
+
+.section-title {
+  margin: 0 auto $gap;
+  color: var(--brj-flag-blue);
+  font-size: var(--brj-text-hero);
+  font-weight: var(--brj-weight-black);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.section-empty {
+  margin: 0;
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-body);
+  text-align: center;
+}
+
+/* ---- Game cards, overlapping the bottom of the hero ---- */
+.game-row-wrap {
+  position: relative;
+  margin-top: -149px;
+}
+
+.game-row {
+  display: flex;
+  justify-content: space-between;
+  gap: $gap;
+
+  @media (max-width: 1279px) {
+    justify-content: flex-start;
+    margin: 0 calc(-1 * var(--brj-gutter));
+    padding: 8px var(--brj-gutter) 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+
+    > * {
+      scroll-snap-align: start;
+    }
+  }
+}
+
+/* ---- Partidas em alta ---- */
+.live-wide {
+  width: 100%;
+  padding-right: var(--brj-gutter);
+  padding-left: var(--brj-gutter);
+}
+
+.live-row {
+  display: flex;
+  gap: $gap;
+  overflow: hidden;
+}
+
+.live-skeleton {
+  flex-shrink: 0;
+  width: 288px;
+  height: 211px;
+  border-radius: var(--brj-radius-md);
+}
+
+.live-carousel {
+  :deep(.v-slide-group__content) {
+    gap: $gap;
+    padding: 4px 0 8px;
+  }
+}
+
+.live-carousel:not(:has(.v-slide-group__prev)) :deep(.v-slide-group__content) {
+  justify-content: center;
+}
+
+/* ---- Filter chips (design: chip, Component 156) ---- */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 13px;
+  margin-bottom: $gap;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--brj-alt-blue);
+  border-radius: var(--brj-radius-pill);
+  background: transparent;
+  color: var(--brj-alt-blue);
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-small);
+  cursor: pointer;
+
+  .fa-solid {
+    font-size: var(--brj-icon-sm);
+  }
+
+  &.is-active {
+    background: var(--brj-alt-blue);
+    color: var(--brj-white);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: 2px;
+  }
+}
+
+.chip-flag {
+  width: 18px;
+  height: auto;
+}
+
+/* ---- Próximas partidas: cards fill the space under the sidebar ---- */
+.upcoming-grid {
+  display: grid;
+  // Three cards per row beside the sidebar on desktop.
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: $card-height;
+  gap: $gap;
+
+  @media (max-width: 1279px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 999px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Right column, six card rows tall: chat (three rows) on top, recent matches (three rows) below.
+.upcoming-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+  grid-column: -2;
+  grid-row: 1 / span 6;
+  min-height: 0;
+
+  // One column: after the first two cards.
+  @media (max-width: 700px) {
+    grid-column: 1;
+    grid-row: 3 / span 6;
+  }
+}
+
+.sidebar-chat,
+.sidebar-recent {
+  flex-shrink: 0;
+  height: calc(3 * #{$card-height} + 2 * #{$gap});
+}
+
+.upcoming-skeleton {
+  border-radius: var(--brj-radius-md);
+}
+
+.upcoming-empty {
+  grid-column: 1 / -2;
+  align-self: center;
+
+  @media (max-width: 700px) {
+    grid-column: 1;
+  }
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+// Cards revealed by "Load more" fade up as the grid expands.
+.upcoming-grid > .is-revealed {
+  animation: reveal-card 0.5s ease both;
+}
+
+@keyframes reveal-card {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upcoming-grid > .is-revealed {
+    animation: none;
+  }
+}
+
+.load-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-flag-blue);
+  color: var(--brj-white);
+  font-family: var(--brj-font);
+  font-size: var(--brj-text-body);
+  font-weight: var(--brj-weight-bold);
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  .fa-solid {
+    font-size: var(--brj-icon-sm);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--brj-alt-blue);
+  }
+
+  &.is-loading {
+    cursor: progress;
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-yellow);
+    outline-offset: 2px;
+  }
+}
+
+[data-theme="dark"] .load-more-button {
+  background: #1976d2;
+
+  &:hover {
+    background: #1565c0;
+  }
+}
+
+/* ---- Últimas novidades ---- */
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $gap;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.closing-banner {
+  margin-top: 64px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Dark mode (not part of the design system yet) ---- */
+[data-theme="dark"] .home {
+  background-color: var(--bg-primary, #0a0a0a) !important;
+}
+
+[data-theme="dark"] .section-title {
+  color: var(--text-primary, #ffffff) !important;
+}
+
+[data-theme="dark"] .section-empty {
+  color: #b0b0b0;
+}
+
+[data-theme="dark"] .filter-chip {
+  border-color: #90caf9;
+  color: #90caf9;
+
+  &.is-active {
+    background: #1976d2;
+    border-color: #1976d2;
+    color: #ffffff;
+  }
+}
+
+[data-theme="dark"] .v-sheet,
+[data-theme="dark"] .v-slide-group {
+  background-color: transparent !important;
+}
+</style>

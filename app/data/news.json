@@ -1,0 +1,44 @@
+{
+  "_readme": "Articles for the home page section 'Últimas novidades'. Only entries with \"published\": true appear on the live site; drafts show in development with a Draft badge. The newest 3 by date are shown. image is a path under public/ or a full URL; link opens in a new tab.",
+  "articles": [
+    {
+      "id": "example-1",
+      "published": false,
+      "date": "2026-12-10",
+      "image": "/images/home/hero.webp",
+      "link": "",
+      "tags": ["e-Sports", "League of Legends"],
+      "title": { "en": "Example article: replace me", "pt-BR": "Artigo de exemplo: substitua" },
+      "summary": {
+        "en": "This is a draft. Edit app/data/news.json to add real articles and set published to true.",
+        "pt-BR": "Isto é um rascunho. Edite app/data/news.json para adicionar artigos reais e mude published para true."
+      }
+    },
+    {
+      "id": "example-2",
+      "published": false,
+      "date": "2026-12-09",
+      "image": "/images/home/banner.webp",
+      "link": "",
+      "tags": ["e-Sports", "Counter-Strike"],
+      "title": { "en": "Second example article", "pt-BR": "Segundo artigo de exemplo" },
+      "summary": {
+        "en": "Each article has a title and summary in English and Portuguese, tags, a date, an image and an optional link.",
+        "pt-BR": "Cada artigo tem título e resumo em inglês e português, tags, data, imagem e um link opcional."
+      }
+    },
+    {
+      "id": "example-3",
+      "published": false,
+      "date": "2026-12-08",
+      "image": "/images/home/games/r6-siege.webp",
+      "link": "",
+      "tags": ["e-Sports", "Rainbow Six"],
+      "title": { "en": "Third example article", "pt-BR": "Terceiro artigo de exemplo" },
+      "summary": {
+        "en": "The section is hidden on the live site until at least one article is published.",
+        "pt-BR": "A seção fica escondida no site até que pelo menos um artigo seja publicado."
+      }
+    }
+  ]
+}

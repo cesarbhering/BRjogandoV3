@@ -1,0 +1,314 @@
+<template>
+  <!-- Privacy policy (LGPD, Lei 13.709/2018). The text lives here, not in i18n, because vue-i18n
+       treats "@" and "{" as syntax and the policy has an email address in many places.
+       When what the site collects changes, update POLICY and UPDATED_AT together. -->
+  <v-container class="privacy py-10">
+    <h1>{{ $t("pages.privacy") }}</h1>
+    <p class="privacy-updated">{{ policy.updated }}</p>
+
+    <section v-for="section in policy.sections" :key="section.heading" class="privacy-section">
+      <h2>{{ section.heading }}</h2>
+      <p v-for="(paragraph, index) in section.paragraphs || []" :key="`p${index}`">{{ paragraph }}</p>
+      <ul v-if="section.items">
+        <li v-for="(item, index) in section.items" :key="`i${index}`">
+          <strong v-if="item.label">{{ item.label }}: </strong>{{ item.text }}
+        </li>
+      </ul>
+      <p v-for="(paragraph, index) in section.after || []" :key="`a${index}`">{{ paragraph }}</p>
+    </section>
+
+    <p class="privacy-contact">
+      {{ policy.contactLead }}
+      <a :href="`mailto:${CONTACT_EMAIL}`">{{ CONTACT_EMAIL }}</a>
+    </p>
+  </v-container>
+</template>
+
+<script setup>
+const CONTACT_EMAIL = "contato@brjogando.com.br";
+const UPDATED_AT = "2026-12-10";
+// Matches the cleanup in server/plugins/retention.js.
+const RETENTION_MONTHS = 12;
+
+const { locale, t } = useI18n();
+
+useSeoMeta({
+  title: () => `${t("pages.privacy")} · BRjogando`,
+  description: () =>
+    locale.value === "en"
+      ? "What BRjogando collects, why, how long it is kept and how to exercise your rights under the LGPD."
+      : "O que o BRjogando coleta, por quê, por quanto tempo guarda e como exercer seus direitos pela LGPD.",
+});
+
+const updatedLabel = computed(() =>
+  new Date(`${UPDATED_AT}T12:00:00`).toLocaleDateString(locale.value, { day: "numeric", month: "long", year: "numeric" })
+);
+
+const POLICY = {
+  en: () => ({
+    updated: `Last updated: ${updatedLabel.value}`,
+    contactLead: "Questions or requests about your data:",
+    sections: [
+      {
+        heading: "Who we are",
+        paragraphs: [
+          "BRjogando (brjogando.com.br) follows Brazilian teams and players in esports. BRjogando is the controller of the personal data described here, as defined by Brazil's General Data Protection Law (LGPD, Law 13,709/2018).",
+          `For anything about your data, write to ${CONTACT_EMAIL}.`,
+        ],
+      },
+      {
+        heading: "What we collect and why",
+        paragraphs: ["You can browse the site without an account. We only collect data in these cases:"],
+        items: [
+          {
+            label: "Chat",
+            text: "To chat you pick a nickname. We store the nickname, the messages you send and a random session key, which your browser keeps so you get the same nickname on your next visit. Nicknames and messages are public to everyone on the site.",
+          },
+          {
+            label: "Country flag",
+            text: "When you pick a nickname we look up your country from your IP address, using a database stored on our own server (GeoLite2, by MaxMind). Only the country is saved and shown next to your nickname; the IP address is not sent anywhere for this.",
+          },
+          {
+            label: "Posts from X you share",
+            text: "When you add a post from X (Twitter) to a match, we store its link and the public content X provides for it (author, text and date). If you have a chat nickname, it is linked to the post.",
+          },
+          {
+            label: "Security records",
+            text: "For every chat message and every post from X you add, we record your IP address, your browser's identification (User-Agent) and the browser, operating system and type of device it indicates. We use these records only to prevent spam and abuse, to identify people who break the rules, and to answer requests from the authorities.",
+          },
+          {
+            label: "Preferences",
+            text: "Your language choice is kept in a cookie (brjogando-locale) and your light/dark mode choice in your browser's storage. Both stay on your device and only serve to show the site the way you chose.",
+          },
+          {
+            label: "Analytics",
+            text: "We use Google Analytics to count visits and see which pages are used. Google places cookies on your browser and receives data such as the pages you visit, approximate location, device and browser. Google acts on our behalf, under its own privacy policy (policies.google.com/privacy).",
+          },
+        ],
+      },
+      {
+        heading: "Legal bases",
+        items: [
+          { label: "Chat, nickname, country flag and posts from X", text: "carrying out what you asked for by using these features, and our legitimate interest in running the site (LGPD, article 7, V and IX)." },
+          { label: "Security records", text: "our legitimate interest in keeping the site safe, and the legal duty to keep access records set by the Marco Civil da Internet (Law 12,965/2014, article 15) (LGPD, article 7, II and IX)." },
+          { label: "Analytics", text: "our legitimate interest in understanding how the site is used (LGPD, article 7, IX)." },
+        ],
+      },
+      {
+        heading: "How long we keep it",
+        items: [
+          { label: "Security records", text: `${RETENTION_MONTHS} months after the message or post, then deleted automatically. They may be kept longer only when an authority or a court orders it.` },
+          { label: "Nicknames, messages and posts from X", text: "while the site is running, or until you ask us to delete them." },
+          { label: "Preferences", text: "on your device, until you clear them; the language cookie expires after one year." },
+          { label: "Analytics", text: "according to the retention set in Google Analytics." },
+        ],
+      },
+      {
+        heading: "Who we share it with",
+        paragraphs: [
+          "We do not sell your data. Your nickname, messages and the posts you share are public on the site. Besides that, data reaches these parties only:",
+        ],
+        items: [
+          { label: "Google", text: "through Google Analytics, as described above. This may involve sending data to servers outside Brazil, under the safeguards in Google's terms." },
+          { label: "Sites whose content we show", text: "news images, team logos and similar content are loaded straight from the sites that publish them (for example news outlets, PandaScore and X). Your browser connects to those servers, which can see your IP address. Links to other sites (news, streams, Liquipedia, X) take you to pages with their own privacy policies." },
+          { label: "Authorities", text: "when the law or a court order requires it." },
+        ],
+      },
+      {
+        heading: "Your rights",
+        paragraphs: ["Under the LGPD (article 18) you can ask us to:"],
+        items: [
+          { text: "confirm whether we hold data about you, and give you access to it;" },
+          { text: "correct data that is incomplete, inaccurate or out of date;" },
+          { text: "anonymize, block or delete data that is unnecessary, excessive or handled against the law;" },
+          { text: "delete data, including your nickname and messages, unless the law requires us to keep it;" },
+          { text: "tell you who we share data with;" },
+          { text: "move your data to another service, where applicable;" },
+          { text: "review how your data is handled when you disagree with a decision based on it." },
+        ],
+        after: [
+          `Write to ${CONTACT_EMAIL} saying which nickname or posts the request is about. We may ask for information to confirm the request is yours, and we will answer within 15 days. You can also complain to the National Data Protection Authority (ANPD) at gov.br/anpd.`,
+        ],
+      },
+      {
+        heading: "Security",
+        paragraphs: [
+          "Connections to the site are encrypted, the chat session key is stored on our server only as a one-way hash, and security records are only visible to the site's administration.",
+        ],
+      },
+      {
+        heading: "Children",
+        paragraphs: [
+          "The site is not directed at children under 12. If you believe a child has shared personal data in the chat, write to us and we will remove it.",
+        ],
+      },
+      {
+        heading: "Changes to this policy",
+        paragraphs: [
+          "When we change what we collect or how we use it, we update this page and the date at the top.",
+        ],
+      },
+    ],
+  }),
+
+  "pt-BR": () => ({
+    updated: `Última atualização: ${updatedLabel.value}`,
+    contactLead: "Dúvidas ou pedidos sobre seus dados:",
+    sections: [
+      {
+        heading: "Quem somos",
+        paragraphs: [
+          "O BRjogando (brjogando.com.br) acompanha times e jogadores brasileiros nos esports. O BRjogando é o controlador dos dados pessoais descritos aqui, nos termos da Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).",
+          `Para qualquer assunto sobre seus dados, escreva para ${CONTACT_EMAIL}.`,
+        ],
+      },
+      {
+        heading: "O que coletamos e por quê",
+        paragraphs: ["Você pode navegar pelo site sem conta. Só coletamos dados nestes casos:"],
+        items: [
+          {
+            label: "Chat",
+            text: "Para conversar, você escolhe um apelido. Guardamos o apelido, as mensagens que você envia e uma chave de sessão aleatória, que fica no seu navegador para que você tenha o mesmo apelido na próxima visita. Apelidos e mensagens são públicos para todos no site.",
+          },
+          {
+            label: "Bandeira do país",
+            text: "Quando você escolhe um apelido, identificamos seu país pelo seu endereço IP, usando uma base de dados guardada no nosso próprio servidor (GeoLite2, da MaxMind). Só o país é salvo e mostrado ao lado do seu apelido; o IP não é enviado a ninguém para isso.",
+          },
+          {
+            label: "Posts do X que você compartilha",
+            text: "Quando você adiciona um post do X (Twitter) a uma partida, guardamos o link e o conteúdo público que o X fornece (autor, texto e data). Se você tiver um apelido no chat, ele fica ligado ao post.",
+          },
+          {
+            label: "Registros de segurança",
+            text: "Para cada mensagem no chat e cada post do X que você adiciona, registramos seu endereço IP, a identificação do seu navegador (User-Agent) e o navegador, o sistema operacional e o tipo de aparelho que ela indica. Usamos esses registros apenas para evitar spam e abusos, identificar quem desrespeita as regras e atender pedidos de autoridades.",
+          },
+          {
+            label: "Preferências",
+            text: "Sua escolha de idioma fica em um cookie (brjogando-locale) e a de modo claro/escuro no armazenamento do seu navegador. As duas ficam no seu aparelho e só servem para mostrar o site do jeito que você escolheu.",
+          },
+          {
+            label: "Estatísticas",
+            text: "Usamos o Google Analytics para contar visitas e ver quais páginas são usadas. O Google coloca cookies no seu navegador e recebe dados como as páginas visitadas, localização aproximada, aparelho e navegador. O Google atua em nosso nome, segundo a própria política de privacidade (policies.google.com/privacy).",
+          },
+        ],
+      },
+      {
+        heading: "Bases legais",
+        items: [
+          { label: "Chat, apelido, bandeira e posts do X", text: "execução do que você pediu ao usar esses recursos e nosso legítimo interesse em manter o site funcionando (LGPD, art. 7º, V e IX)." },
+          { label: "Registros de segurança", text: "nosso legítimo interesse em manter o site seguro e a obrigação legal de guardar registros de acesso prevista no Marco Civil da Internet (Lei 12.965/2014, art. 15) (LGPD, art. 7º, II e IX)." },
+          { label: "Estatísticas", text: "nosso legítimo interesse em entender como o site é usado (LGPD, art. 7º, IX)." },
+        ],
+      },
+      {
+        heading: "Por quanto tempo guardamos",
+        items: [
+          { label: "Registros de segurança", text: `${RETENTION_MONTHS} meses após a mensagem ou o post; depois são apagados automaticamente. Só podem ser guardados por mais tempo quando uma autoridade ou a Justiça determinar.` },
+          { label: "Apelidos, mensagens e posts do X", text: "enquanto o site estiver no ar, ou até você pedir a exclusão." },
+          { label: "Preferências", text: "no seu aparelho, até você apagá-las; o cookie de idioma expira em um ano." },
+          { label: "Estatísticas", text: "conforme o prazo de retenção configurado no Google Analytics." },
+        ],
+      },
+      {
+        heading: "Com quem compartilhamos",
+        paragraphs: [
+          "Não vendemos seus dados. Seu apelido, suas mensagens e os posts que você compartilha são públicos no site. Fora isso, os dados chegam apenas a:",
+        ],
+        items: [
+          { label: "Google", text: "pelo Google Analytics, como descrito acima. Isso pode envolver o envio de dados para servidores fora do Brasil, com as garantias previstas nos termos do Google." },
+          { label: "Sites cujo conteúdo mostramos", text: "imagens de notícias, logos de times e conteúdos parecidos são carregados direto dos sites que os publicam (por exemplo portais de notícias, PandaScore e X). Seu navegador se conecta a esses servidores, que podem ver seu endereço IP. Links para outros sites (notícias, transmissões, Liquipedia, X) levam a páginas com políticas de privacidade próprias." },
+          { label: "Autoridades", text: "quando a lei ou uma ordem judicial exigir." },
+        ],
+      },
+      {
+        heading: "Seus direitos",
+        paragraphs: ["Pela LGPD (art. 18), você pode nos pedir para:"],
+        items: [
+          { text: "confirmar se temos dados seus e dar acesso a eles;" },
+          { text: "corrigir dados incompletos, inexatos ou desatualizados;" },
+          { text: "anonimizar, bloquear ou apagar dados desnecessários, excessivos ou tratados em desacordo com a lei;" },
+          { text: "apagar dados, inclusive seu apelido e suas mensagens, salvo quando a lei exigir que sejam guardados;" },
+          { text: "informar com quem compartilhamos seus dados;" },
+          { text: "transferir seus dados para outro serviço, quando aplicável;" },
+          { text: "revisar o tratamento dos seus dados quando você discordar de uma decisão baseada neles." },
+        ],
+        after: [
+          `Escreva para ${CONTACT_EMAIL} dizendo a qual apelido ou a quais posts o pedido se refere. Podemos pedir informações para confirmar que o pedido é seu e responderemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD) em gov.br/anpd.`,
+        ],
+      },
+      {
+        heading: "Segurança",
+        paragraphs: [
+          "As conexões com o site são criptografadas, a chave de sessão do chat fica no nosso servidor apenas como hash irreversível e os registros de segurança só são visíveis para a administração do site.",
+        ],
+      },
+      {
+        heading: "Crianças",
+        paragraphs: [
+          "O site não é voltado a crianças menores de 12 anos. Se você acredita que uma criança compartilhou dados pessoais no chat, escreva para nós e vamos removê-los.",
+        ],
+      },
+      {
+        heading: "Mudanças nesta política",
+        paragraphs: [
+          "Quando mudarmos o que coletamos ou como usamos, atualizamos esta página e a data no topo.",
+        ],
+      },
+    ],
+  }),
+};
+
+const policy = computed(() => (POLICY[locale.value] || POLICY.en)());
+</script>
+
+<style lang="scss" scoped>
+.privacy {
+  max-width: 800px;
+  font-family: var(--brj-font);
+  line-height: 1.6;
+
+  h1 {
+    margin-bottom: 4px;
+    color: var(--brj-flag-blue);
+  }
+
+  h2 {
+    margin: 32px 0 8px;
+    color: var(--brj-alt-blue);
+    font-size: var(--brj-text-subtitle);
+  }
+
+  p,
+  li {
+    margin: 0 0 10px;
+  }
+
+  ul {
+    padding-left: 20px;
+  }
+
+  a {
+    color: var(--brj-flag-blue);
+  }
+}
+
+.privacy-updated {
+  color: var(--brj-fog);
+  font-size: var(--brj-text-caption);
+}
+
+.privacy-contact {
+  margin-top: 32px;
+  font-weight: var(--brj-weight-bold);
+}
+
+[data-theme="dark"] .privacy {
+  h2 {
+    color: #90caf9;
+  }
+
+  a {
+    color: #90caf9;
+  }
+}
+</style>

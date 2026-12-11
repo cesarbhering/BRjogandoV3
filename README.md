@@ -12,7 +12,7 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 
 - **Live, upcoming and past matches** pulled from the [PandaScore](https://pandascore.co) API.
 - **Match details modal** with the score, the date and time, team rosters and links to the live streams.
-- **Liquipedia links** for each team, found automatically by a serverless function.
+- **Liquipedia links** for the league and each team, which open the page directly when the name matches.
 - **Per-game icons and artwork** so you can tell at a glance which game a match belongs to.
 - **English and Portuguese**, with a language switch in the header. English is the default and the choice is remembered.
 - **Dark mode** and a responsive layout for phones and desktops.
@@ -21,51 +21,73 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 
 | Layer | Technology |
 |---|---|
-| Framework | [Nuxt 3](https://nuxt.com) as a single-page app, with Vue 3 |
+| Framework | [Nuxt 4](https://nuxt.com) with server-side rendering, Vue 3 |
 | UI | [Vuetify 3](https://vuetifyjs.com), Sass, Material Design Icons, Font Awesome |
 | State | [Pinia](https://pinia.vuejs.org) |
 | i18n | `@nuxtjs/i18n`, English by default with a Portuguese (pt-BR) switch in the header |
-| Backend | [Netlify Functions](https://docs.netlify.com/functions/overview/) on Node.js |
+| Backend | Nitro (Nuxt's server): APIs, Socket.IO chat, SQLite (`node:sqlite`), live match jobs |
 | Data | PandaScore REST API |
-| Scraping | `playwright-core` to search Liquipedia |
-| Hosting | Netlify |
+| Hosting | A VPS with [Coolify](https://coolify.io), one Docker container ([DEPLOY_GUIDE.md](DEPLOY_GUIDE.md)) |
 
 ## How it works
 
-The browser never talks to PandaScore directly. The Nuxt app calls the Netlify functions, which add the API token on the server and return only the data the page needs.
+The browser never talks to PandaScore directly. The Nitro server keeps the match lists in memory
+and refreshes them on its own: a full refresh every 10 minutes, plus a poll of PandaScore's most
+recently changed matches every 30 seconds while something is live. Visitors read those lists from
+`/api/matches`, which costs no PandaScore request. Every PandaScore call shares one rate limiter
+that keeps under the free plan's 60 requests per minute and 1,000 per hour.
 
 ```
-Browser (Nuxt SPA)
-   │
+Browser (Nuxt, server-rendered)
+   │  /api/matches (lists, versioned), /api/matches/<id>, /api/rosters,
+   │  /api/tournaments/<id>/road, /api/head-to-head, /api/players/<id>
    ▼
-/.netlify/functions/*
-   ├── fetchPandaScoreMatches   live, upcoming and past matches
-   ├── fetchGameRosters         players of both teams in a match
-   └── searchLiquipediaLinks    Liquipedia page for each team
-   │
+Nitro server ── server/live/ (lists + Brazilian teams, in memory, saved to .data/live/)
+   │  server/utils/pandascore.js (shared rate limiter, caches per route)
    ▼
-PandaScore API · Liquipedia
+PandaScore API
 ```
 
 ## Project structure
 
+The standard Nuxt 4 layout: the Vue app lives in `app/`, the Nitro server in `server/`, and code
+used by both in `shared/`.
+
 ```
-components/          Vue components: header, footer, match cards and modals
-composables/         Shared logic, such as dark mode and team logos
-pages/               Routes: home page, per-game page and info pages
-store/games.js       Pinia store that loads matches, rosters and links
-netlify/functions/   Serverless functions that call the external APIs
-helpers/             Lists of Brazilian team and player IDs used for filtering
-plugins/             Vuetify, Iconify and Google Analytics setup
+app/
+  app.vue            Root component
+  assets/            Styles (design tokens), images and icons bundled by Vite
+  components/        Header, footer, match cards, modals (match, player, past match) and chat
+  composables/       Shared logic: match modal, chat, chat windows, dark mode, language
+  data/news.json     Our own articles for the news section
+  layouts/           Default layout
+  pages/             Home, chat window, admin panel, match links and info pages
+  plugins/           Vuetify, Iconify (plus custom game logos), language, analytics
+  stores/games.js    Pinia store: matches and rosters
+  utils/             Game metadata and helpers used by the app
+server/
+  api/               News, head-to-head, players, match summaries, X posts, links, admin
+  chat/              Chat database (SQLite), validation, client info
+  news/              News sources and sitemap reader
+  live/              Match lists, Brazilian team discovery, polling (in memory, saved to .data/live/)
+  og/                Share images (Open Graph) for matches
+  plugins/           Socket.IO chat, news warm-up, data retention, live match jobs
+shared/utils/        Code used by both app and server (country codes, round names)
+deploy/backup.mjs    Database backup, run inside the container (Coolify Scheduled Task)
+Dockerfile           Production image
+i18n/                English and Portuguese messages
+public/              Files served as-is (favicons, game images, logos)
+docs/                Design system notes
+design/              Figma files and original artwork (not in git, not served)
 ```
 
 ## Getting started
 
 ### Requirements
 
-- Node.js 18 or newer
+- Node.js 22.22.3+ or 24.15+ (required by Nuxt 4.7)
 - A free [PandaScore](https://pandascore.co) API token
-- The [Netlify CLI](https://docs.netlify.com/cli/get-started/), to run the functions locally
+- Docker, only to try the production image
 
 ### Setup
 
@@ -73,42 +95,43 @@ plugins/             Vuetify, Iconify and Google Analytics setup
 git clone https://github.com/cesarbhering/BRjogandoV3.git
 cd BRjogandoV3
 npm install
-cp .env.example .env
 ```
 
-Then open `.env` and set `API_PANDASCORE_TOKEN` to your own token.
+Give the server your PandaScore token: export `API_PANDASCORE_TOKEN` in your shell, or put
+`API_PANDASCORE_TOKEN=…` in a local `.env` file (Nuxt reads it in development; it's git-ignored).
 
 ### Run locally
 
 ```bash
-# Full app, including the Netlify functions (http://localhost:8888)
-npm run dev:netlify
-
-# Front end only, without the functions (http://localhost:3000)
-npm run dev
+npm run dev          # http://localhost:3000
 ```
-
-The match data only loads through `dev:netlify`, because the front end depends on the functions.
 
 ### Build
 
 ```bash
 npm run build
-npm run preview
+npm start            # runs .output/server/index.mjs
 ```
+
+Or the production image: see "Running the image without Coolify" in [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md).
 
 ## Environment variables
 
 | Name | Required | Description |
 |---|---|---|
-| `API_PANDASCORE_TOKEN` | Yes | PandaScore API token used by the functions |
-| `DEV` | Local only | Set to `true` when running the functions with `netlify dev` |
+| `API_PANDASCORE_TOKEN` | Yes | PandaScore API token, read by the Nitro server |
+| `NUXT_ADMIN_TOKEN` | Production | Password for `/admin` (development accepts `admin`) |
+| `NUXT_PUBLIC_SITE_URL` | Production | Public address, for share links and preview images |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | Production | Header with the visitor's IP behind the proxy (`x-forwarded-for` on Coolify) |
+| `NUXT_CHAT_DB_PATH` | No | SQLite file (default `.data/chat.sqlite`; `/app/.data/chat.sqlite` in the image) |
 
-Never commit your `.env` file. It is already listed in `.gitignore`.
+Never commit a `.env` file. It is already listed in `.gitignore`.
 
 ## Deployment
 
-The site deploys to Netlify from the `master` branch. Netlify builds the Nuxt app and the functions in `netlify/functions`, as set in `netlify.toml`. Set `API_PANDASCORE_TOKEN` in the Netlify site settings, with the Functions scope enabled.
+One Docker container on a VPS, built and run by Coolify, with persistent storage on `/app/.data`.
+The site needs a persistent server: the chat (WebSockets, SQLite), the match lists and their polling
+job all live in the Nitro process. Step by step: [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md).
 
 ## Roadmap
 

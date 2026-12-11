@@ -1,9 +1,0 @@
-[build]
-  functions = "netlify/functions"
-
-[dev]
-  command = "npm run dev"
-  targetPort = 3000
-  port = 8888
-  functions = "netlify/functions"
-  functionsPort = 9999

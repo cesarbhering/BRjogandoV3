@@ -25,3 +25,7 @@ logs
 
 # Local Netlify folder
 .netlify
+
+# Design source files (Figma exports, original artwork). Keep them out of git: they are large and
+# the site uses the optimised copies in public/.
+/design/
