@@ -43,6 +43,34 @@ export const useGamesStore = defineStore("games-store", {
       }
     },
 
+    // The lists for the server's render of the home page, so its HTML has the matches (crawlers,
+    // AI agents and the first paint don't wait for JavaScript). Pinia hands this state to the browser.
+    //
+    // The upcoming list is about 3 KB per match and 200+ matches; only the first ones (those the page
+    // shows first, from pickUpcoming) go in the page. Its version stays 0, so the browser's first
+    // fetch (fetchAll) downloads the whole list.
+    async loadForServer(pickUpcoming) {
+      const get = (occurrence) => $fetch("/api/matches", { query: { occurrence } }).catch(() => null);
+      const [running, upcoming, past] = await Promise.all([get("running"), get("upcoming"), get("past")]);
+      if (running?.data) {
+        this.runningMatches = running.data;
+        this.versions.running = running.version;
+      }
+      if (past?.data) {
+        this.pastMatches = past.data;
+        this.versions.past = past.version;
+      }
+      if (upcoming?.data) this.upcomingMatches = pickUpcoming(upcoming.data);
+      // A list that failed stays "loading" on the server; the browser fetches it again.
+      this.loaded = { running: !!running?.data, upcoming: !!upcoming?.data, past: !!past?.data };
+    },
+
+    // The browser's first load (or a refresh after the server's partial lists): versioned, so lists
+    // the server already sent in full come back as { unchanged: true }.
+    fetchAll() {
+      return Promise.all([this.fetchList("running"), this.fetchList("upcoming"), this.fetchList("past")]);
+    },
+
     fetchRunningMatches() {
       return this.fetchList("running");
     },

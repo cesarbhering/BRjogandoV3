@@ -8,6 +8,7 @@ export function useHomeGames() {
   const gamesStore = useGamesStore();
   const route = useRoute();
   const router = useRouter();
+  const localePath = useLocalePath();
 
   const count = (matches, slug) => matches.filter((match) => match.videogame?.slug === slug).length;
   const games = computed(() =>
@@ -29,7 +30,7 @@ export function useHomeGames() {
     if (slug) query.game = slug;
     else delete query.game;
     const hash = slug ? gameSectionHash(slug, gamesStore.runningMatches) : "#proximas-partidas";
-    router.push({ path: "/", query, hash });
+    router.push(localePath({ path: "/", query, hash }));
   }
 
   return { games, liveTotal, selected, selectedGame, select };

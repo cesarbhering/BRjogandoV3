@@ -6,22 +6,22 @@
 
       <div class="footer-main">
         <nav class="footer-links" :aria-label="$t('footer.linksLabel')">
-          <NuxtLink :to="{ name: 'institutional-about' }">{{ $t("footer.about") }}</NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-contact' }">{{ $t("footer.contact") }}</NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-terms' }">{{ $t("footer.terms") }}</NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-games' }">{{ $t("footer.games") }}</NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-profile' }">{{ $t("footer.profile") }}</NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-questions' }">{{ $t("footer.faq") }}</NuxtLink>
-          <NuxtLink :to="{ name: 'institutional-privacy' }">{{ $t("footer.privacy") }}</NuxtLink>
+          <NuxtLinkLocale :to="{ name: 'institutional-about' }">{{ $t("footer.about") }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ name: 'institutional-contact' }">{{ $t("footer.contact") }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ name: 'institutional-terms' }">{{ $t("footer.terms") }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ name: 'institutional-games' }">{{ $t("footer.games") }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ name: 'institutional-profile' }">{{ $t("footer.profile") }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ name: 'institutional-questions' }">{{ $t("footer.faq") }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ name: 'institutional-privacy' }">{{ $t("footer.privacy") }}</NuxtLinkLocale>
         </nav>
 
         <div class="footer-social">
           <p>{{ $t("footer.socialMedia") }}</p>
           <!-- TODO: point these at the real profiles. They keep the links the footer had before. -->
           <div class="footer-social-icons">
-            <NuxtLink :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter" aria-hidden="true" /></NuxtLink>
-            <NuxtLink :to="{ name: 'institutional-about' }" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true" /></NuxtLink>
-            <NuxtLink :to="{ name: 'institutional-support' }" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true" /></NuxtLink>
+            <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter" aria-hidden="true" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-about' }" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-support' }" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true" /></NuxtLinkLocale>
           </div>
         </div>
       </div>

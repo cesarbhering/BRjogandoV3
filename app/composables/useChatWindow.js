@@ -4,7 +4,9 @@
 const detached = reactive(new Map()); // room -> Window
 let watcher = null;
 
-const windowUrl = (room) => (room === "global" ? "/chat" : `/chat?room=${encodeURIComponent(room)}`);
+// In the page's language: /chat in Portuguese, /en/chat in English.
+const windowUrl = (room, localePath) =>
+  localePath(room === "global" ? "/chat" : `/chat?room=${encodeURIComponent(room)}`);
 
 // Notices when the visitor closes a chat window, so the chat comes back to the page.
 function watchWindows() {
@@ -19,11 +21,12 @@ function watchWindows() {
 }
 
 export function useChatWindow() {
+  const localePath = useLocalePath();
   const isDetached = (room) => detached.has(room);
 
   // Returns false when the browser blocked the pop-up.
   function detach(room) {
-    const win = window.open(windowUrl(room), `brjogando-chat-${room.replace(/\W/g, "-")}`, "popup,width=440,height=720");
+    const win = window.open(windowUrl(room, localePath), `brjogando-chat-${room.replace(/\W/g, "-")}`, "popup,width=440,height=720");
     if (!win) return false;
     detached.set(room, markRaw(win));
     watchWindows();

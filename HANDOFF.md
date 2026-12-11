@@ -54,7 +54,7 @@ Engineering:
 
 ## SEO and AI visibility (audit and plan, end of 2026-12-11)
 
-Nothing below is built yet. It's the audit of the live site (as Googlebot sees it), the owner's
+Step 1 (quick wins) is built; the rest isn't yet. It's the audit of the live site (as Googlebot sees it), the owner's
 decisions, and the plan, in the order to do it.
 
 ### Audit findings (live site, `00ef025` code)
@@ -239,15 +239,40 @@ Accessibility and agentic findings (both reports):
 
    Estimate (not measured): the hero and fonts alone should bring LCP from 9.8 s to about 3 s, and
    with the images, under 2.5 s. Re-measure after each step.
-1. Quick wins:
-   - titles and descriptions on every page (both languages) and a title template
-   - delete `/esports`
-   - `noindex` `/chat`
-   - sitemap and robots.txt
-   - home JSON-LD
-   - HSTS (owner)
-2. Portuguese-default i18n with hreflang.
-3. Lists rendered on the server; cards as real links; `/partida/<id>` as a real page.
+1. Quick wins: **done (2026-12-11), not yet deployed**, except HSTS (owner):
+   - title template in `app.vue` (pages give their own name; "· BRjogando" is appended); home title
+     and description rewritten with keywords (`seo.homeTitle`, `seo.description`, both languages)
+   - institutional pages get a title through `useSimplePageSeo`; the "Coming soon" placeholders are
+     `noindex` until they have content (drop the flag and add them to the sitemap then)
+   - `/esports` deleted (404 now); `/chat` is `noindex, nofollow`
+   - `server/routes/robots.txt.js` (allows everything on purpose; see its comment) and
+     `server/routes/sitemap.xml.js` (home and privacy only, for now)
+   - home JSON-LD (`Organization` + `WebSite`) in `usePageSeo`; no `sameAs` yet (no social profiles)
+   - `app/error.vue`: our own 404/error page (`noindex`), replacing Nuxt's default
+   - still open: `/partida/<id>` canonical vs redirect (step 3)
+2. Portuguese-default i18n with hreflang: **done (2026-12-11), not yet deployed.** `/` is Portuguese,
+   `/en/…` English; canonical + hreflang on every page (`useAlternateLinks`); sitemap lists both with
+   alternates; the header switch is a link (plus the cookie); the cookie redirects only on the first
+   server render; share links are `/partida/<id>` or `/en/partida/<id>`; `plugins/locale.js` removed
+   (it also migrated a pre-SSR localStorage choice, no longer worth keeping). Visitors without the
+   cookie who used to get English now get Portuguese. Also: square logo `public/logo.svg` and
+   `logo-512.png` (in the home JSON-LD). Not done: Cloudflare page caching (Lighthouse item 8),
+   now possible since the HTML depends on the address, not a cookie; the cache rule must bypass
+   requests carrying `brjogando-locale`, or the cookie redirect stops working.
+   Owner: HSTS enabled; registering Search Console and Bing Webmaster Tools.
+3. Lists rendered on the server; cards as real links; `/partida/<id>` as a real page: **done
+   (2026-12-11), not yet deployed.** See "Server rendering and match pages" in `CLAUDE.md`. Checked
+   with headless Chrome on desktop, phone and a non-Brazilian time zone: no hydration warnings, cards
+   open the modal, the match page opens it and closing goes home. Notes:
+   - home HTML went from ~240 words to the real lists (live, 24 upcoming, recent); the server
+     guesses phone or laptop from the User-Agent, so the first paint usually has the right layout
+   - match pages: 200 for any id PandaScore knows (unknown ids 404, remembered 10 min); a page for a
+     match outside the lists costs one PandaScore call (cached 1 min). Crawlers only find current
+     matches through links and the sitemap, so the cost is bounded; watch it after deploying
+   - round names are only partly translated in places ("Lower bracket quartas de final 1"): that's
+     `shared/utils/rounds.js`, unchanged
+   - the old `/partida/<id>` → `/?match=<id>` redirect is gone; `/?match=<id>` still works and is
+     canonical to `/partida/<id>`
 4. Snapshot archive and indexing rule, after checking PandaScore's terms.
 5. Game hub pages, then team pages.
 6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then

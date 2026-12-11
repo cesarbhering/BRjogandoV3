@@ -1,8 +1,8 @@
 # BRjogando: notes for agents
 
 BRjogando (brjogando.com.br) follows Brazilian teams and players in esports: live, upcoming and
-past matches, a match modal with everything about a match, live chat, and news. English by default,
-Portuguese (pt-BR) by switch. Read this before changing anything; `HANDOFF.md` has the state of the
+past matches, a match modal with everything about a match, live chat, and news. Portuguese (pt-BR) at
+`/`, English at `/en/…`. Read this before changing anything; `HANDOFF.md` has the state of the
 latest working session and the open items.
 
 ## Stack and layout
@@ -146,18 +146,17 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 
 ### Share tags (Open Graph)
 
-- `usePageSeo` (called by `pages/index.vue`) renders the title, description, `og:*`, `twitter:*` and
-  canonical tags on the server: the home page's, or a match's when the URL has `?match=<id>`. Shared
-  links are `/partida/<id>`, which 301-redirects there; crawlers follow it and don't run JavaScript.
+- `usePageSeo` renders the title, description, `og:*`, `twitter:*`, canonical/hreflang and JSON-LD
+  on the server: the home page's (`pages/index.vue`), or a match's on its own page
+  (`pages/partida/[id].vue`) or on the home page with `?match=<id>` (canonical to the match's page).
 - A match's image is drawn on demand at `/og/match/<id>.png` (`server/og/render.js`: satori → SVG,
   resvg → PNG). Fonts and the logo live in `server/assets/`; team logos and flags are fetched and
   embedded by the server. resvg can't read WebP, so a WebP logo falls back to initials. The home
   page (and the image route's fallback) uses `public/og-home.png`: the logo on `--brj-black-piano`,
   lettering `--brj-white`, arrow `--brj-flag-yellow`, generated once from `Logo-Default.png`.
-- Language of the tags: previews are fetched by the apps' servers (no cookie; a data centre's IP),
-  so neither the reader's system language nor GeoLite2 can tell. The share button puts the sharer's
-  language in the link (`/partida/<id>?lang=pt-BR`); `usePageSeo` uses `?lang`, then the saved choice,
-  then the request's Accept-Language, then English. Round names are translated with
+- Language of the tags: the address's. Previews are fetched by the apps' servers (no cookie, a data
+  centre's IP), so the share button copies the link in the sharer's language (`/partida/<id>` or
+  `/en/partida/<id>`). Old links with `?lang=en` still go to English. Round names are translated with
   `shared/utils/rounds.js`, shared with the road to the title.
 - Drawing takes about 0.25 s of CPU, during which the server does nothing else (chat included). The
   public route defends itself; keep these when changing it:
@@ -167,6 +166,34 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   - images kept a minute while live, ten minutes otherwise, 100 at most, newest version per match
 - `findMatch` (`server/live/lookup.js`) remembers unknown ids (404) for ten minutes.
 - Tags need absolute URLs: set `NUXT_PUBLIC_SITE_URL` in production.
+
+### Languages and addresses (decided 2026-12-11)
+
+- `@nuxtjs/i18n` strategy `prefix_except_default`: Portuguese at `/…`, English at `/en/…`. Every page
+  renders its canonical and hreflang links (`useAlternateLinks`, called by `app.vue`; a match
+  overrides them with its `/partida/<id>` addresses). `sitemap.xml` lists both languages.
+- Internal links use `<NuxtLinkLocale>` or `useLocalePath()`, never a bare `"/"` or a route name
+  (route names carry the locale now). The header switch is a real link to the other language.
+- Never redirect by Accept-Language: crawlers would lose a language. Only the visitor's explicit
+  choice (the switch's `brjogando-locale` cookie) redirects, on the first server render
+  (`middleware/locale-preference.global.js`).
+
+### Server rendering and match pages (2026-12-11)
+
+- The home page's lists are rendered on the server (`gamesStore.loadForServer`): crawlers and AI
+  agents read only the HTML. Only the first 24 upcoming matches go in the page (the list is ~700 KB);
+  the browser loads the rest (`fetchAll`, versioned).
+- Anything the server can't know must render the same in both passes and change after hydration:
+  times use `useClientTime` (Brasília time and the server's clock until hydrated, then the
+  visitor's), and `useHydrated` covers the rest (the header renders before the home page loads its
+  lists). Vuetify gets a screen size guessed from the User-Agent (`plugins/vuetify.js`). Check new
+  components for hydration warnings on desktop and phone.
+- Match cards, rows and agenda entries are links to `/partida/<id>` (`matchPath`); a plain click
+  opens the modal in place (`openFromLink`), ctrl/cmd-click opens the page.
+- `/partida/<id>` is a real page: a server-rendered summary (score or start time in Brasília time,
+  event, streams, one answer sentence) with SportsEvent and BreadcrumbList JSON-LD, and the modal
+  opens over it in the browser; closing goes home. Indexed only when the match is Brazilian
+  (otherwise `noindex, follow`); the sitemap lists the Brazilian matches in the live lists.
 
 ### Code style
 

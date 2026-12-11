@@ -3,9 +3,9 @@
        match like a sports ticker, the first LIMIT shown and the rest behind "Show all". Chosen on
        2026-12-11 over swipe cards and a featured card. -->
   <div class="live-list">
-    <!-- Each row: the button that opens the match (one spoken label) and the bookmark beside it. -->
+    <!-- Each row: the link that opens the match (one spoken label) and the bookmark beside it. -->
     <div v-for="match in shown" :key="match.id" class="row-wrap">
-    <button type="button" class="row" :style="{ '--game': view(match).color }" :aria-label="rowLabel(match)" @click="open(match.id)">
+    <a class="row" :href="matchPath(match.id)" :style="{ '--game': view(match).color }" :aria-label="rowLabel(match)" @click="openFromLink($event, match.id)">
       <span class="row-teams">
         <span class="row-side" :class="{ lead: view(match).lead === 0 }">
           <span class="row-logo"><img v-if="view(match).sides[0].image" :src="view(match).sides[0].image" alt="" /></span>
@@ -29,7 +29,7 @@
         <span class="row-dot" aria-hidden="true" />
         <span class="row-league">{{ view(match).game }} · {{ view(match).league }}</span>
       </span>
-    </button>
+    </a>
     <BookmarkButton :match="match" class="row-bookmark" />
     </div>
     <button v-if="matches.length > LIMIT" type="button" class="row-more" @click="expanded = !expanded">
@@ -47,7 +47,7 @@ const LIMIT = 4;
 const expanded = ref(false);
 const shown = computed(() => (expanded.value ? props.matches : props.matches.slice(0, LIMIT)));
 const { opponentImage } = useLogos();
-const { open } = useMatchModal();
+const { matchPath, openFromLink } = useMatchModal();
 const view = (match) => liveView(match, opponentImage);
 
 // "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major, S-Tier. Open match"
@@ -101,6 +101,7 @@ function rowLabel(match) {
   color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
 .row-teams {

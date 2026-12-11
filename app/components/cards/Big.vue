@@ -3,7 +3,7 @@
        box with two: one covering it that opens the match (with a single spoken label for the whole
        card) and the bookmark toggle on top. What the card shows is hidden from screen readers. -->
   <div class="big-card">
-    <button type="button" class="card-hit" :aria-label="cardLabel" @click="open(matchInfo.id)" />
+    <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel" @click="openFromLink($event, matchInfo.id)" />
     <BookmarkButton :match="matchInfo" variant="card" class="card-bookmark" />
     <div class="card-header" aria-hidden="true">
       <img class="game-image" :src="videoGameImage(matchInfo.videogame.name)" :alt="matchInfo.videogame.name" />
@@ -63,7 +63,7 @@ const props = defineProps({
 
 const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
-const { open } = useMatchModal();
+const { matchPath, openFromLink } = useMatchModal();
 const { t } = useI18n();
 
 const national = computed(() => hasBrazilianConnection(props.matchInfo));
@@ -84,10 +84,14 @@ const specialMatchName = computed(() => {
 
 // Countdown to the start (hh:mm:ss), only while the stage band is shown. Once the scheduled time has
 // passed and the match still has not started (delays are common), a short text replaces the clock.
-const now = ref(Date.now());
+// Starts from the server's render time, so the first render matches the server's HTML (useClientTime).
+const { initialNow } = useClientTime();
+const now = ref(initialNow());
 let timer = null;
 onMounted(() => {
-  if (specialMatchName.value) timer = setInterval(() => (now.value = Date.now()), 1000);
+  if (!specialMatchName.value) return;
+  now.value = Date.now();
+  timer = setInterval(() => (now.value = Date.now()), 1000);
 });
 onBeforeUnmount(() => clearInterval(timer));
 

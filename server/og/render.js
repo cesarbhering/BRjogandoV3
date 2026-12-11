@@ -15,7 +15,7 @@ const FOOTER_CHARS = 62; // what fits beside the logo at 26 px
 const RED = "#e5172f";
 
 // The image is the same for every viewer, so its words exist in both languages and the page asks
-// for the visitor's (?lang=pt-BR); crawlers have no cookie and get English.
+// for its own (?lang=pt-BR from a Portuguese page, see usePageSeo); without it, English.
 const WORDS = {
   en: { live: "LIVE", final: "FINAL", vs: "VS", bestOf: (n) => `Best of ${n}`, bo: (n) => `Bo${n}`, tbd: "TBD", brt: "BRT", forfeit: "FORFEIT" },
   pt: { live: "AO VIVO", final: "FIM", vs: "VS", bestOf: (n) => `Melhor de ${n}`, bo: (n) => `Md${n}`, tbd: "A definir", brt: "Brasília", forfeit: "W.O." },

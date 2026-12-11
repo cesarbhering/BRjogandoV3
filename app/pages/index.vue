@@ -176,14 +176,21 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
-// Title and share tags: the home page, or the match in ?match= (links shared as /partida/<id>).
-await usePageSeo();
+// The server renders the lists into the HTML (search engines and AI agents read only that; people
+// see matches before JavaScript runs). Only the first upcoming matches go in the page, enough for the
+// first screen of cards (of the ?game= filter when there is one); the browser then loads the rest.
+const UPCOMING_IN_PAGE = 24;
+const serverLists = import.meta.server
+  ? gamesStore.loadForServer((list) => {
+      const game = findGame(route.query.game) ? route.query.game : null;
+      return (game ? list.filter((m) => m.videogame?.slug === game) : list).slice(0, UPCOMING_IN_PAGE);
+    })
+  : null;
 
-onBeforeMount(() => {
-  gamesStore.fetchRunningMatches();
-  gamesStore.fetchUpcomingMatches();
-  gamesStore.fetchPastMatches();
-});
+// Title and share tags: the home page, or the match in ?match= (links shared as /partida/<id>).
+await Promise.all([usePageSeo(), serverLists]);
+
+onMounted(() => gamesStore.fetchAll());
 
 // Live scores, matches going live and new results arrive while the page is open.
 let stopLiveUpdates = null;

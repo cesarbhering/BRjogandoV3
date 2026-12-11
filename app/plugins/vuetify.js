@@ -4,6 +4,14 @@
 import { createVuetify } from "vuetify";
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const vuetify = createVuetify({ ssr: true });
+  // The server can't measure the screen, so it guesses from the User-Agent: a phone, or a laptop-sized
+  // window. Layouts that depend on width (header, phone agenda vs cards) then render the right way
+  // for most visitors on the server, and the browser hydrates with the same guess before switching to
+  // its real width. Googlebot's smartphone crawler gets the phone layout, like phones.
+  const userAgent = import.meta.server ? useRequestHeaders(["user-agent"])["user-agent"] || "" : "";
+  const size = useState("vuetify-ssr-size", () =>
+    /Mobi|Android|iPhone|iPod/i.test(userAgent) ? { clientWidth: 390, clientHeight: 844 } : { clientWidth: 1366, clientHeight: 768 }
+  );
+  const vuetify = createVuetify({ ssr: { ...size.value } });
   nuxtApp.vueApp.use(vuetify);
 });

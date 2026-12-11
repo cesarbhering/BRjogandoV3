@@ -37,7 +37,7 @@
                 {{ match.videogame?.name }} · {{ [match.league?.name, match.serie?.name].filter(Boolean).join(" ") }}
                 · {{ formatDate(match.begin_at || match.scheduled_at) }}
               </span>
-              <NuxtLink :to="{ path: '/', query: { match: match.id } }" target="_blank" class="match-open">{{ $t("admin.openMatch") }}</NuxtLink>
+              <NuxtLinkLocale :to="{ path: '/', query: { match: match.id } }" target="_blank" class="match-open">{{ $t("admin.openMatch") }}</NuxtLinkLocale>
               <span class="post-count">{{ $t("admin.posts", (posts[match.id] || []).length) }}</span>
             </div>
 

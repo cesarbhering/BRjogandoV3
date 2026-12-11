@@ -1,11 +1,420 @@
-<!-- Short link to a match: /partida/<id> opens the home page with that match's modal. A ?lang= the
-     sharer's link carries (useMatchDetails.share) is kept: it sets the language of the share tags. -->
+<!-- A match's own page: /partida/<id> (Portuguese) or /en/partida/<id> (English). The address shared
+     links and match cards point at.
+
+     The server renders a summary for crawlers, AI agents and the first paint: teams, score or start
+     time, the event, where to watch, and one sentence that answers "when and where" on its own. In the
+     browser the full match modal opens over it at once (useMatchModal treats this page's id as the open
+     match), as shared links always did; closing it goes to the home page.
+
+     Indexing: only matches with a Brazilian side are indexed; the rest are noindex (thin, near-identical
+     pages by the hundred would weigh on the whole site). HANDOFF.md, "Match archive", has the plan for
+     matches that leave the live lists. -->
+<template>
+  <v-container class="match-page py-8">
+    <nav class="crumbs" :aria-label="$t('matchPage.breadcrumb')">
+      <NuxtLinkLocale to="/">{{ $t("nav.home") }}</NuxtLinkLocale>
+      <span aria-hidden="true">›</span>
+      <NuxtLinkLocale v-if="featured" :to="{ path: '/', query: { game: d.game.value.slug } }">{{ d.game.value.name }}</NuxtLinkLocale>
+      <span v-else>{{ d.game.value.name }}</span>
+    </nav>
+
+    <p v-if="d.eventTitle.value" class="eyebrow">{{ d.eventTitle.value }}</p>
+    <h1>{{ d.teams.value[0].name }} <span class="vs">vs</span> {{ d.teams.value[1].name }}</h1>
+
+    <section class="board" :aria-label="$t('matchPage.scoreboard')">
+      <div v-for="(team, index) in d.teams.value" :key="index" class="side" :class="[`side-${index}`, { winner: d.winnerIndex.value === index }]">
+        <span class="crest">
+          <img v-if="logos[index]" :src="logos[index]" alt="" width="56" height="56" />
+          <span v-else class="initials">{{ team.acronym.slice(0, 3) }}</span>
+        </span>
+        <span class="side-name">{{ team.acronym }}</span>
+      </div>
+      <div class="center">
+        <span class="state" :class="`is-${state}`">{{ $t(`matchPage.state.${state}`) }}</span>
+        <span v-if="d.isLive.value || d.isFinished.value" class="score">{{ d.scores.value[0] }} – {{ d.scores.value[1] }}</span>
+        <span v-else class="score is-pending">VS</span>
+        <span v-if="d.bestOf.value" class="best-of">{{ $t("matchView.bestOf", { n: d.bestOf.value }) }}</span>
+      </div>
+    </section>
+
+    <p class="summary">{{ summary }}</p>
+
+    <NuxtLinkLocale :to="{ path: '/', query: { match: d.match.value.id } }" class="open-full">
+      {{ $t("matchPage.openFull") }}
+    </NuxtLinkLocale>
+
+    <section class="block" aria-labelledby="watch-title">
+      <h2 id="watch-title">{{ $t("matchPage.whereToWatch") }}</h2>
+      <ul v-if="d.streams.value.length" class="streams">
+        <li v-for="stream in d.streams.value" :key="stream.url">
+          <a :href="stream.url" target="_blank" rel="noopener">
+            <strong>{{ stream.platform }}</strong>
+            <span v-if="stream.channel">{{ stream.channel }}</span>
+            <span v-if="stream.language" class="tag">{{ stream.language.toUpperCase() }}</span>
+            <span v-if="stream.official" class="tag">{{ $t("matchPage.official") }}</span>
+          </a>
+        </li>
+      </ul>
+      <p v-else class="muted">{{ $t("matchPage.noStreams") }}</p>
+    </section>
+
+    <section class="block" aria-labelledby="details-title">
+      <h2 id="details-title">{{ $t("matchPage.details") }}</h2>
+      <dl class="details">
+        <template v-for="row in details" :key="row.label">
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </template>
+      </dl>
+    </section>
+
+    <NuxtLinkLocale to="/" class="back">← {{ $t("matchPage.allMatches") }}</NuxtLinkLocale>
+  </v-container>
+</template>
+
 <script setup>
+import { translateRound } from "#shared/utils/rounds";
+import { BRT } from "~/composables/useClientTime";
+import { findGame } from "~/utils/games";
+import { hasBrazilianConnection } from "~/utils/brazil";
+
 const route = useRoute();
-const lang = ["en", "pt-BR"].includes(route.query.lang) ? route.query.lang : undefined;
-await navigateTo({ path: "/", query: { match: route.params.id, lang } }, { redirectCode: 301, replace: true });
+const { t, locale } = useI18n();
+const localePath = useLocalePath();
+const id = Number(route.params.id);
+if (!Number.isSafeInteger(id) || id <= 0) throw createError({ statusCode: 404, statusMessage: "Match not found" });
+
+// Links shared before each language had its own address carry ?lang=; an English one goes to /en.
+if (route.query.lang === "en" && locale.value !== "en") {
+  await navigateTo(localePath(`/partida/${id}`, "en"), { redirectCode: 301, replace: true });
+}
+
+// Title, share tags, canonical/hreflang and SportsEvent data; also loads the match (from the live
+// lists, or PandaScore cached for a minute).
+const { match } = await usePageSeo({ matchId: () => id });
+if (!match.value) throw createError({ statusCode: 404, statusMessage: "Match not found" });
+
+const d = useMatchDetails(match);
+const { opponentImage } = useLogos();
+
+useSeoMeta({ robots: () => (hasBrazilianConnection(match.value) ? undefined : "noindex, follow") });
+
+const featured = computed(() => !!findGame(d.game.value.slug));
+const logos = computed(() => [0, 1].map((index) => opponentImage(match.value.opponents?.[index])));
+const state = computed(() => {
+  const status = match.value.status;
+  if (status === "running") return "live";
+  if (status === "finished") return "finished";
+  if (status === "canceled" || status === "postponed") return status;
+  return "upcoming";
+});
+
+// Always Brasília time, and said so: the same text on the server and in the browser, and the time
+// most readers (and searches like "que horas joga a FURIA") mean.
+const when = computed(() => {
+  const date = match.value.begin_at || match.value.scheduled_at;
+  if (!date) return null;
+  const at = new Date(date);
+  return {
+    date: at.toLocaleDateString(locale.value, { timeZone: BRT, weekday: "long", day: "numeric", month: "long" }),
+    time: at.toLocaleTimeString(locale.value, { timeZone: BRT, hour: "2-digit", minute: "2-digit", hour12: false }),
+  };
+});
+const stage = computed(() => (match.value.name?.includes(":") ? translateRound(match.value.name.split(":")[0].trim(), locale.value) : null));
+const event = computed(() => [d.eventTitle.value, stage.value || d.stage.value].filter(Boolean).join(" · "));
+
+// One sentence that answers the question on its own (search snippets, AI answers).
+const summary = computed(() => {
+  const [a, b] = d.teams.value.map((team) => team.name);
+  const score = `${d.scores.value[0]}–${d.scores.value[1]}`;
+  const stream = d.primaryStream.value;
+  const watch = stream ? " " + t("matchPage.sentence.watch", { channel: stream.channel || stream.platform, platform: stream.platform }) : "";
+  switch (state.value) {
+    case "live":
+      return t("matchPage.sentence.live", { a, b, score, event: event.value }) + watch;
+    case "finished": {
+      const winner = d.winnerIndex.value;
+      if (winner === -1) return t("matchPage.sentence.draw", { a, b, score, event: event.value });
+      const scores = d.scores.value;
+      return t("matchPage.sentence.won", {
+        winner: d.teams.value[winner].name,
+        loser: d.teams.value[1 - winner].name,
+        score: `${scores[winner]}–${scores[1 - winner]}`,
+        event: event.value,
+      });
+    }
+    case "canceled":
+    case "postponed":
+      return t(`matchPage.sentence.${state.value}`, { a, b, event: event.value });
+    default:
+      return when.value
+        ? t("matchPage.sentence.upcoming", { a, b, date: when.value.date, time: when.value.time, event: event.value }) + watch
+        : t("matchPage.sentence.upcomingNoDate", { a, b, event: event.value });
+  }
+});
+
+const details = computed(() =>
+  [
+    { label: t("matchPage.game"), value: d.game.value.name },
+    { label: t("matchPage.league"), value: match.value.league?.name },
+    { label: t("matchPage.event"), value: match.value.serie?.full_name || match.value.serie?.name },
+    { label: t("matchPage.stage"), value: [match.value.tournament?.name, stage.value].filter(Boolean).join(" · ") },
+    { label: t("matchPage.format"), value: d.bestOf.value ? t("matchView.bestOf", { n: d.bestOf.value }) : null },
+    { label: t("matchPage.start"), value: when.value ? `${when.value.date}, ${when.value.time}` : null },
+  ].filter((row) => row.value)
+);
 </script>
 
-<template>
-  <div />
-</template>
+<style lang="scss" scoped>
+.match-page {
+  max-width: 820px;
+  font-family: var(--brj-font);
+  color: var(--brj-black-piano);
+}
+
+.crumbs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-small);
+
+  a {
+    color: inherit;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--brj-smoke);
+  font-size: var(--brj-text-small);
+  font-weight: var(--brj-weight-bold);
+}
+
+h1 {
+  margin: 0 0 20px;
+  font-size: var(--brj-text-h1);
+  line-height: 1.15;
+
+  .vs {
+    color: var(--brj-smoke);
+    font-weight: var(--brj-weight-regular);
+  }
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--brj-radius-lg);
+  background: var(--brj-black-piano);
+  color: var(--brj-white);
+}
+
+// Template order is team, team, centre (one v-for); the grid shows team, centre, team.
+.side-0 {
+  order: 1;
+}
+
+.center {
+  order: 2;
+}
+
+.side-1 {
+  order: 3;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-weight: var(--brj-weight-bold);
+
+  &.winner .side-name {
+    color: var(--brj-flag-yellow);
+  }
+}
+
+.crest {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--brj-radius-md);
+  background: var(--brj-white);
+
+  img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+}
+
+.initials {
+  color: var(--brj-black-piano);
+  font-weight: var(--brj-weight-black);
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.state {
+  padding: 2px 10px;
+  border-radius: var(--brj-radius-pill);
+  background: rgb(255 255 255 / 12%);
+  font-size: var(--brj-text-caption);
+  font-weight: var(--brj-weight-bold);
+  text-transform: uppercase;
+
+  &.is-live {
+    background: var(--brj-error);
+  }
+}
+
+.score {
+  font-size: 2.25rem;
+  font-weight: var(--brj-weight-black);
+  line-height: 1.1;
+
+  &.is-pending {
+    color: var(--brj-fog);
+  }
+}
+
+.best-of {
+  color: var(--brj-fog);
+  font-size: var(--brj-text-small);
+}
+
+.summary {
+  margin: 20px 0;
+  font-size: var(--brj-text-subtitle);
+  line-height: 1.5;
+}
+
+.open-full {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-flag-yellow);
+  color: var(--brj-black-piano);
+  font-weight: var(--brj-weight-bold);
+  text-decoration: none;
+}
+
+.block {
+  margin-top: 32px;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: var(--brj-text-h2);
+  }
+}
+
+.streams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--brj-cold-gray);
+    border-radius: var(--brj-radius-md);
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--brj-flag-blue);
+    }
+  }
+}
+
+.tag {
+  padding: 0 6px;
+  border-radius: var(--brj-radius-sm);
+  background: var(--brj-fake-white);
+  font-size: var(--brj-text-caption);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+
+  dt {
+    color: var(--brj-smoke);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.muted {
+  color: var(--brj-smoke);
+}
+
+.back {
+  display: inline-block;
+  margin-top: 32px;
+  color: inherit;
+  font-weight: var(--brj-weight-bold);
+}
+
+[data-theme="dark"] .match-page {
+  color: var(--brj-white);
+
+  .crumbs,
+  .eyebrow,
+  dt,
+  .muted,
+  h1 .vs {
+    color: var(--brj-fog);
+  }
+
+  .board {
+    background: #0b1022;
+  }
+
+  .streams a {
+    border-color: rgb(255 255 255 / 20%);
+  }
+
+  .tag {
+    background: rgb(255 255 255 / 10%);
+  }
+}
+
+@media (max-width: 600px) {
+  .board {
+    padding: 16px 12px;
+  }
+
+  .crest {
+    width: 52px;
+    height: 52px;
+
+    img {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  .score {
+    font-size: 1.75rem;
+  }
+}
+</style>

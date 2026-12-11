@@ -3,7 +3,7 @@
        the card opens the match (one spoken label with the score), the bookmark sits on top, and the
        visible content is hidden from screen readers. -->
   <div class="medium-card">
-    <button type="button" class="card-hit" :aria-label="cardLabel" @click="open(matchInfo.id)" />
+    <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel" @click="openFromLink($event, matchInfo.id)" />
     <BookmarkButton :match="matchInfo" class="card-bookmark" />
     <span class="game-bar" :style="{ background: gameColor(matchInfo.videogame) }" aria-hidden="true" />
     <CardsTierTag :match-info="matchInfo" class="medium-tier" aria-hidden="true" />
@@ -43,7 +43,7 @@ const props = defineProps({
 
 const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
-const { open } = useMatchModal();
+const { matchPath, openFromLink } = useMatchModal();
 
 // "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major. Open match"
 const { t } = useI18n();

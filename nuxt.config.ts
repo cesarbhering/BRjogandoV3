@@ -50,13 +50,18 @@ export default defineNuxtConfig({
 
   i18n: {
     vueI18n: "./i18n.config.js", // resolved from the i18n/ folder
-    strategy: "no_prefix",
-    defaultLocale: "en",
+    // Portuguese at "/", English at "/en/…": each language has its own address, so search engines
+    // and AI crawlers (no cookies, no JavaScript) can index both, linked by hreflang
+    // (composables/useAlternateLinks.js).
+    strategy: "prefix_except_default",
+    defaultLocale: "pt-BR",
     locales: [
-      { code: "en", language: "en-US", name: "English" },
       { code: "pt-BR", language: "pt-BR", name: "Português" },
+      { code: "en", language: "en-US", name: "English" },
     ],
-    // English is always the default; the visitor's choice is saved in a cookie by app/plugins/locale.js
+    // The language comes from the address only. Never redirect by Accept-Language: a crawler that
+    // sends "en" would never see the Portuguese pages. A visitor's explicit choice (the header switch's
+    // cookie) is honoured by middleware/locale-preference.global.js instead.
     detectBrowserLanguage: false,
   },
 

@@ -1,22 +1,28 @@
+// The visitor's explicit language choice, read by middleware/locale-preference.global.js.
 export const LOCALE_COOKIE = "brjogando-locale";
-// Where the choice was kept before server rendering; plugins/locale.js moves it to the cookie.
-export const LOCALE_STORAGE_KEY = "brjogando-locale";
+const COOKIE_OPTIONS = { maxAge: 60 * 60 * 24 * 365, sameSite: "lax" };
 
 /**
- * Toggles between English (default) and Brazilian Portuguese and remembers the choice.
+ * The header's language switch: a real link to the same page in the other language (Portuguese at
+ * "/", English at "/en/…"), so crawlers find both versions. Clicking it also remembers the choice.
  */
 export const useLocaleSwitch = () => {
-  const { locale, setLocale } = useI18n();
-  const cookie = useCookie(LOCALE_COOKIE, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  const { locale } = useI18n();
+  const switchLocalePath = useSwitchLocalePath();
+  const route = useRoute();
+  const cookie = useCookie(LOCALE_COOKIE, COOKIE_OPTIONS);
 
   const nextLocale = computed(() => (locale.value === "en" ? "pt-BR" : "en"));
   const nextLocaleLabel = computed(() => (nextLocale.value === "en" ? "EN" : "PT"));
+  // Keeps the query (an open match, the game filter) and the hash.
+  const nextLocalePath = computed(() => {
+    const path = switchLocalePath(nextLocale.value) || "/";
+    return path.includes("#") || !route.hash ? path : `${path}${route.hash}`;
+  });
 
-  const toggleLocale = async () => {
-    const code = nextLocale.value;
-    await setLocale(code);
-    cookie.value = code;
+  const rememberLocale = () => {
+    cookie.value = nextLocale.value;
   };
 
-  return { locale, nextLocaleLabel, toggleLocale };
+  return { locale, nextLocaleLabel, nextLocalePath, rememberLocale };
 };

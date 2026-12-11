@@ -32,8 +32,8 @@ const RETENTION_MONTHS = 12;
 
 const { locale, t } = useI18n();
 
-useSeoMeta({
-  title: () => `${t("pages.privacy")} · BRjogando`,
+useSimplePageSeo({
+  title: () => t("pages.privacy"),
   description: () =>
     locale.value === "en"
       ? "What BRjogando collects, why, how long it is kept and how to exercise your rights under the LGPD."

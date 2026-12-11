@@ -12,13 +12,17 @@ const EXTRA_ART = {
   "starcraft-2": "/images/games/starcraft-2.webp",
 };
 
-const dayKey = (date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+import { dayKeyIn } from "~/composables/useClientTime";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * @param match PandaScore match
- * @param ctx { t, locale, opponentImage, formatDate }
+ * @param ctx { t, locale, opponentImage, formatDate, timeZone, now }: timeZone and now come from
+ *   useClientTime, so the server and the browser's first render agree (Brasília time until hydrated).
  */
-export function upcomingView(match, { t, locale, opponentImage, formatDate }) {
+export function upcomingView(match, { t, locale, opponentImage, formatDate, timeZone, now }) {
+  const dayKey = (date) => dayKeyIn(date, timeZone);
   const when = new Date(match.begin_at || match.scheduled_at);
   const teams = [0, 1].map((index) => {
     const entry = match.opponents?.[index];
@@ -29,14 +33,15 @@ export function upcomingView(match, { t, locale, opponentImage, formatDate }) {
     };
   });
 
-  const today = new Date();
-  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const today = new Date(now);
+  // A day later is tomorrow in any zone (time-zone shifts are an hour, not a day).
+  const tomorrow = new Date(now + DAY_MS);
   const day =
     dayKey(when) === dayKey(today)
       ? t("road.today")
       : dayKey(when) === dayKey(tomorrow)
         ? t("home.tomorrow")
-        : when.toLocaleDateString(locale, { weekday: "short", day: "2-digit", month: "2-digit" });
+        : when.toLocaleDateString(locale, { weekday: "short", day: "2-digit", month: "2-digit", timeZone });
 
   // The round when the name has one, without "match N" ("Lower Bracket Round 1 Match 2: …" -> "Lower
   // Bracket Round 1"): the number adds length, not meaning.
@@ -63,7 +68,7 @@ export function upcomingView(match, { t, locale, opponentImage, formatDate }) {
     when,
     dayKey: dayKey(when),
     day,
-    time: when.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false }),
+    time: when.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }),
     league: match.league?.name || "",
     serie: match.serie?.full_name || match.serie?.name || "",
     game,
@@ -83,5 +88,7 @@ export function useUpcomingView() {
   const { t, locale } = useI18n();
   const { opponentImage } = useLogos();
   const { formatDate } = useFormatDate();
-  return (match) => upcomingView(match, { t, locale: locale.value, opponentImage, formatDate });
+  const { timeZone, initialNow } = useClientTime();
+  return (match) =>
+    upcomingView(match, { t, locale: locale.value, opponentImage, formatDate, timeZone: timeZone.value, now: initialNow() });
 }

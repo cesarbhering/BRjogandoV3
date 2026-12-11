@@ -2,12 +2,12 @@
   <!-- HEADER DESKTOP -->
   <header v-if="!mobile" class="header">
     <div class="header-inner">
-      <NuxtLink to="/" class="header-logo" :aria-label="$t('nav.home')">
+      <NuxtLinkLocale to="/" class="header-logo" :aria-label="$t('nav.home')">
         <img src="../assets/image/Logo-Branca.png" alt="BR Jogando" />
-      </NuxtLink>
+      </NuxtLinkLocale>
 
       <nav class="header-nav" :aria-label="$t('nav.label')">
-        <NuxtLink to="/" class="nav-item" exact-active-class="is-active">{{ $t("nav.home") }}</NuxtLink>
+        <NuxtLinkLocale to="/" class="nav-item" exact-active-class="is-active">{{ $t("nav.home") }}</NuxtLinkLocale>
 
         <v-menu v-model="gamesOpen" location="bottom start" offset="16">
           <template #activator="{ props }">
@@ -18,7 +18,7 @@
           </template>
           <div class="games-menu">
             <span class="games-menu-arrow" aria-hidden="true" />
-            <NuxtLink
+            <NuxtLinkLocale
               v-for="game in FEATURED_GAMES"
               :key="game.slug"
               :to="gameLink(game.slug)"
@@ -26,18 +26,18 @@
               @click="gamesOpen = false"
             >
               {{ game.name }}
-            </NuxtLink>
+            </NuxtLinkLocale>
           </div>
         </v-menu>
 
-        <NuxtLink :to="{ name: 'institutional-cronogram' }" class="nav-item" active-class="is-active">{{ $t("nav.schedule") }}</NuxtLink>
-        <NuxtLink :to="{ name: 'institutional-about' }" class="nav-item" active-class="is-active">{{ $t("nav.about") }}</NuxtLink>
-        <NuxtLink :to="{ name: 'institutional-support' }" class="nav-item" active-class="is-active">{{ $t("nav.support") }}</NuxtLink>
+        <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" class="nav-item" active-class="is-active">{{ $t("nav.schedule") }}</NuxtLinkLocale>
+        <NuxtLinkLocale :to="{ name: 'institutional-about' }" class="nav-item" active-class="is-active">{{ $t("nav.about") }}</NuxtLinkLocale>
+        <NuxtLinkLocale :to="{ name: 'institutional-support' }" class="nav-item" active-class="is-active">{{ $t("nav.support") }}</NuxtLinkLocale>
       </nav>
 
       <div class="header-tools">
         <!-- Language Switch -->
-        <v-btn class="lang-switch" variant="outlined" size="small" :title="$t('header.switchLanguage')" :aria-label="$t('header.switchLanguage')" @click="toggleLocale">
+        <v-btn class="lang-switch" variant="outlined" size="small" :title="$t('header.switchLanguage')" :aria-label="$t('header.switchLanguage')" :to="nextLocalePath" @click="rememberLocale">
           <v-icon start>mdi-translate</v-icon>{{ nextLocaleLabel }}
         </v-btn>
 
@@ -60,13 +60,13 @@
 
   <!-- HEADER MOBILE -->
   <v-app-bar v-else class="header mobile-header pl-0">
-    <NuxtLink to="/" class="header-logo" :aria-label="$t('nav.home')">
+    <NuxtLinkLocale to="/" class="header-logo" :aria-label="$t('nav.home')">
       <img src="../assets/image/Logo-Branca.png" alt="BR Jogando" />
-    </NuxtLink>
+    </NuxtLinkLocale>
 
     <template v-slot:append>
       <!-- Mobile Language Switch -->
-      <v-btn class="lang-switch mobile" variant="text" size="small" :title="$t('header.switchLanguage')" :aria-label="$t('header.switchLanguage')" @click="toggleLocale">
+      <v-btn class="lang-switch mobile" variant="text" size="small" :title="$t('header.switchLanguage')" :aria-label="$t('header.switchLanguage')" :to="nextLocalePath" @click="rememberLocale">
         {{ nextLocaleLabel }}
       </v-btn>
 
@@ -86,9 +86,9 @@
 
   <v-navigation-drawer v-if="mobile" v-model="drawer" temporary location="right" class="mobile-nav">
     <nav class="mobile-nav-list" :aria-label="$t('nav.label')">
-      <NuxtLink to="/" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.home") }}</NuxtLink>
+      <NuxtLinkLocale to="/" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.home") }}</NuxtLinkLocale>
       <p class="mobile-nav-heading">{{ $t("nav.games") }}</p>
-      <NuxtLink
+      <NuxtLinkLocale
         v-for="game in FEATURED_GAMES"
         :key="game.slug"
         :to="gameLink(game.slug)"
@@ -96,10 +96,10 @@
         @click="drawer = false"
       >
         {{ game.name }}
-      </NuxtLink>
-      <NuxtLink :to="{ name: 'institutional-cronogram' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.schedule") }}</NuxtLink>
-      <NuxtLink :to="{ name: 'institutional-about' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.about") }}</NuxtLink>
-      <NuxtLink :to="{ name: 'institutional-support' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.support") }}</NuxtLink>
+      </NuxtLinkLocale>
+      <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.schedule") }}</NuxtLinkLocale>
+      <NuxtLinkLocale :to="{ name: 'institutional-about' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.about") }}</NuxtLinkLocale>
+      <NuxtLinkLocale :to="{ name: 'institutional-support' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.support") }}</NuxtLinkLocale>
     </nav>
   </v-navigation-drawer>
 
@@ -114,14 +114,22 @@ import { useGamesStore } from "~/stores/games";
 
 const { mobile } = useDisplay();
 const { isDarkMode, toggleDarkMode } = useDarkMode();
-const { nextLocaleLabel, toggleLocale } = useLocaleSwitch();
+const { nextLocaleLabel, nextLocalePath, rememberLocale } = useLocaleSwitch();
 
 const gamesOpen = ref(false);
 const drawer = ref(false);
 
 // The home page filters its match lists by ?game= and scrolls to the game's live or upcoming matches.
+// The header renders before the home page has loaded its lists on the server, so until hydration the
+// links point at the upcoming matches (as the server rendered them); the home page retargets the
+// scroll to the live ones once it knows (pages/index.vue).
 const gamesStore = useGamesStore();
-const gameLink = (slug) => ({ path: "/", query: { game: slug }, hash: gameSectionHash(slug, gamesStore.runningMatches) });
+const hydrated = useHydrated();
+const gameLink = (slug) => ({
+  path: "/",
+  query: { game: slug },
+  hash: hydrated.value ? gameSectionHash(slug, gamesStore.runningMatches) : "#proximas-partidas",
+});
 
 </script>
 

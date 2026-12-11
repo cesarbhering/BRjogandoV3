@@ -10,7 +10,7 @@
 
     <ul v-else class="recent-list">
       <li v-for="match in shown" :key="match.id" class="recent-row">
-        <button type="button" class="recent-item" @click="open(match.id)">
+        <a class="recent-item" :href="matchPath(match.id)" @click="openFromLink($event, match.id)">
           <span class="game-bar" :style="{ background: gameColor(match.videogame) }" aria-hidden="true" />
           <span class="recent-meta">
             <span class="recent-league">{{ match.league.name }}</span>
@@ -27,7 +27,7 @@
             <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
             <span class="score">{{ match.forfeit && match.winner_id === opponent.opponent.id ? $t("cards.forfeit") : scoreOf(match, index) }}</span>
           </span>
-        </button>
+        </a>
       </li>
     </ul>
   </section>
@@ -55,7 +55,7 @@ const shown = computed(() => {
 const uid = useId();
 const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
-const { open } = useMatchModal();
+const { matchPath, openFromLink } = useMatchModal();
 </script>
 
 <style lang="scss" scoped>
@@ -121,8 +121,10 @@ const { open } = useMatchModal();
   overflow: hidden;
   border: 0;
   background: none;
+  color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {

@@ -11,7 +11,7 @@
           <span class="dot" aria-hidden="true" />
           <!-- The entry opens the match (one spoken label); the bookmark sits on its top right. -->
           <div class="entry-wrap">
-          <button type="button" class="entry" :aria-label="v.label" @click="open(v.id)">
+          <a class="entry" :href="matchPath(v.id)" :aria-label="v.label" @click="openFromLink($event, v.id)">
             <span class="teams">
               <span class="team"><span class="logo"><img v-if="v.teams[0].image" :src="v.teams[0].image" alt="" /></span>{{ v.teams[0].short }}</span>
               <span class="vs">x</span>
@@ -24,7 +24,7 @@
               <span v-if="v.sTier" class="tier">★ {{ $t("cards.sTier") }}</span>
               <img v-if="v.brazilian" src="~/assets/image/br-flag.svg" alt="" class="flag" />
             </span>
-          </button>
+          </a>
             <BookmarkButton :match="v.match" class="entry-bookmark" />
           </div>
         </li>
@@ -36,7 +36,7 @@
 <script setup>
 const props = defineProps({ matches: { type: Array, required: true } });
 const view = useUpcomingView();
-const { open } = useMatchModal();
+const { matchPath, openFromLink } = useMatchModal();
 
 // The matches arrive sorted by time; consecutive ones on the same day share a heading.
 const groups = computed(() => {
@@ -146,6 +146,7 @@ const groups = computed(() => {
   color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
 .teams {

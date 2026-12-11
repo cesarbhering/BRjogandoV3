@@ -84,6 +84,8 @@ const matchSubtitle = computed(() =>
 );
 
 useHead({
+  // The detached chat window is a tool, not a page to land on from search.
+  meta: [{ name: "robots", content: "noindex, nofollow" }],
   title: () => {
     if (matchId.value) return `${matchTitle.value || t("chat.matchTitle")} · BRjogando`;
     if (playerId.value) return `${player.value?.name || t("chat.playerTitle")} · BRjogando`;
