@@ -42,6 +42,12 @@ behind them are in `CLAUDE.md`. The newest session comes first.
 - EA FC / Call of Duty: Call of Duty matches already come in (46 upcoming on 2026-12-11) but aren't
   in the featured games (picker, cards) and have no artwork. EA FC is `fifa` in PandaScore: no
   upcoming or running matches; the latest is from July 2026.
+- Upcoming matches on phones (≤ 700 px): an agenda (`components/home/upcoming/Agenda.vue`, data and
+  spoken labels in `utils/upcomingMatch.js`). Matches sit under day headings (Today, Tomorrow…) on a
+  timeline, with the time beside each one. Each match shows its teams, then game and league, then
+  its own line of tags: the stage (outlined), "★ S-Tier" and the Brazilian flag. The cards stay on
+  larger screens. Minimal, brutalist, ticket and thumbnail layouts were compared and deleted. A test
+  with the game art as the card's background was tried and reverted.
 - Dark theme: dark team logos (FURIA, Spirit) are hard to see on the list's dark rows. A light
   backdrop behind logos in dark mode was not tried yet.
 - The "Não autorizado" toast seen in local screenshots is the Nuxt/Vite DevTools overlay

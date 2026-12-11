@@ -92,6 +92,10 @@
           <v-skeleton-loader v-for="n in 6" :key="`s${n}`" class="upcoming-skeleton" type="image, article" />
         </template>
         <p v-else-if="!upcomingMatches.length" class="section-empty upcoming-empty">{{ $t("home.noUpcomingMatches") }}</p>
+        <!-- Phones: an agenda (matches by day on a timeline) instead of the cards. -->
+        <div v-else-if="phone" class="phone-upcoming">
+          <HomeUpcomingAgenda :matches="visibleUpcoming" />
+        </div>
         <CardsBig
           v-for="(match, index) in visibleUpcoming"
           v-else
@@ -319,7 +323,7 @@ const articles = computed(() =>
 <style lang="scss" scoped>
 // Three card rows match the chat height (702px).
 $card-height: 218px;
-$card-height-phone: 170px;
+$card-height-phone: 180px;
 $gap: 24px;
 
 .home {
@@ -555,6 +559,10 @@ $gap: 24px;
   @media (max-width: 700px) {
     grid-column: 1 / -1;
   }
+}
+
+.phone-upcoming {
+  grid-column: 1 / -1;
 }
 
 .load-more {

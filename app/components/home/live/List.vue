@@ -102,15 +102,18 @@ const view = (match) => liveView(match, opponentImage);
 }
 
 .row-logo {
-  display: grid;
+  display: flex;
   flex-shrink: 0;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   height: 26px;
+  overflow: hidden;
 
+  // max-* against a fixed-size flex box: tall or wide logos stay inside.
   img {
-    width: 100%;
-    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
     object-fit: contain;
   }
 }

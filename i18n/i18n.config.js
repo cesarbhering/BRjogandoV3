@@ -42,6 +42,7 @@ export default defineI18nConfig(() => ({
         pickGame: 'Game',
         showAllLive: 'Show all {n} live matches',
         showLess: 'Show less',
+        tomorrow: 'Tomorrow',
         filtersLabel: 'Filters',
         clearGameFilter: 'Show all games',
         sidebarLabel: 'Chat and recent matches',
@@ -62,6 +63,8 @@ export default defineI18nConfig(() => ({
         live: 'Live',
         national: 'Brazilian match',
         waitingToStart: 'Waiting to start',
+        openMatch: 'Open match',
+        versusLabel: '{a} versus {b}',
       },
       admin: {
         title: 'Admin',
@@ -328,6 +331,7 @@ export default defineI18nConfig(() => ({
         pickGame: 'Jogo',
         showAllLive: 'Ver as {n} partidas ao vivo',
         showLess: 'Mostrar menos',
+        tomorrow: 'Amanhã',
         filtersLabel: 'Filtros',
         clearGameFilter: 'Mostrar todos os jogos',
         sidebarLabel: 'Chat e últimas partidas',
@@ -348,6 +352,8 @@ export default defineI18nConfig(() => ({
         live: 'Ao vivo',
         national: 'Partida Nacional',
         waitingToStart: 'Aguardando início',
+        openMatch: 'Abrir partida',
+        versusLabel: '{a} contra {b}',
       },
       admin: {
         title: 'Admin',

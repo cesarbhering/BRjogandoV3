@@ -355,7 +355,7 @@ function videoGameImage(videogameName) {
 }
 
 /* Phones: two cards per row (about 170px wide each). Smaller header and text, and the two teams one
-   per line, since side by side the names wouldn't fit. */
+   per line, centered, with a small "x" between them (side by side the names wouldn't fit). */
 @media (max-width: 700px) {
   .card-header {
     height: 62px;
@@ -404,7 +404,6 @@ function videoGameImage(videogameName) {
   .card-body {
     gap: 4px;
     padding: 8px 10px;
-    text-align: left;
   }
 
   .match-info {
@@ -421,15 +420,22 @@ function videoGameImage(videogameName) {
 
   .opponents {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: 1px;
     margin: auto 0 0;
   }
 
   .team.team-0,
   .team.team-1 {
     grid-column: 1;
-    grid-row: auto;
-    justify-content: flex-start;
+    justify-content: center;
+  }
+
+  .team.team-0 {
+    grid-row: 1;
+  }
+
+  .team.team-1 {
+    grid-row: 3;
   }
 
   .team-logo {
@@ -442,7 +448,11 @@ function videoGameImage(videogameName) {
   }
 
   .versus {
-    display: none;
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: center;
+    font-size: 11px;
+    font-weight: var(--brj-weight-regular);
   }
 }
 </style>
