@@ -31,16 +31,19 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 
 ## How it works
 
-The browser never talks to PandaScore directly. The Nuxt app calls the Netlify functions, which add the API token on the server and return only the data the page needs.
+The browser never talks to PandaScore directly. The Nitro server keeps the match lists in memory
+and refreshes them on its own: a full refresh every 10 minutes, plus a poll of PandaScore's most
+recently changed matches every 30 seconds while something is live. Visitors read those lists from
+`/api/matches`, which costs no PandaScore request. Every PandaScore call shares one rate limiter
+that keeps under the free plan's 60 requests per minute and 1,000 per hour.
 
 ```
 Browser (Nuxt, server-rendered)
-   │
+   │  /api/matches (lists, versioned), /api/matches/<id>, /api/rosters,
+   │  /api/tournaments/<id>/road, /api/head-to-head, /api/players/<id>
    ▼
-/.netlify/functions/*
-   ├── fetchPandaScoreMatches   live, upcoming and past matches
-   └── fetchGameRosters         players of both teams in a match
-   │
+Nitro server ── server/live/ (lists + Brazilian teams, in memory, saved to .data/live/)
+   │  server/utils/pandascore.js (shared rate limiter, caches per route)
    ▼
 PandaScore API
 ```
@@ -70,7 +73,6 @@ server/
 shared/utils/        Code used by both app and server (country codes)
 i18n/                English and Portuguese messages
 public/              Files served as-is (favicons, game images, logos)
-netlify/functions/   PandaScore functions (matches, rosters); helpers/ has the Brazilian team and player IDs
 docs/                Design system notes
 design/              Figma files and original artwork (not in git, not served)
 ```
@@ -117,14 +119,15 @@ npm run preview
 
 | Name | Required | Description |
 |---|---|---|
-| `API_PANDASCORE_TOKEN` | Yes | PandaScore API token used by the functions |
-| `DEV` | Local only | Set to `true` when running the functions with `netlify dev` |
+| `API_PANDASCORE_TOKEN` | Yes | PandaScore API token, read by the Nitro server |
 
 Never commit your `.env` file. It is already listed in `.gitignore`.
 
 ## Deployment
 
-The site deploys to Netlify from the `master` branch. Netlify builds the Nuxt app and the functions in `netlify/functions`, as set in `netlify.toml`. Set `API_PANDASCORE_TOKEN` in the Netlify site settings, with the Functions scope enabled.
+The site needs a persistent Node server: the chat (SQLite), the match lists and their polling job
+all live in the Nitro process, so serverless hosting would lose them. Where production runs is still
+open (see `HANDOFF.md`). Set `API_PANDASCORE_TOKEN` on that server.
 
 ## Roadmap
 

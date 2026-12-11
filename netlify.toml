@@ -1,9 +1,7 @@
-[build]
-  functions = "netlify/functions"
-
+# The PandaScore lists moved from Netlify functions to Nitro (server/live/), which needs a
+# persistent server; see HANDOFF.md. `netlify dev` is still handy locally: it injects the linked
+# site's environment (API_PANDASCORE_TOKEN) into the Nuxt dev server.
 [dev]
   command = "npm run dev"
   targetPort = 3000
   port = 8888
-  functions = "netlify/functions"
-  functionsPort = 9999

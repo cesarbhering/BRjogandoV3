@@ -1,0 +1,156 @@
+# Handoff: sessions of 2026-12-10 and 2026-12-11
+
+What was built, where things stand, and what is still open. The lasting rules and the reasons
+behind them are in `CLAUDE.md`. The newest session comes first.
+
+## Session of 2026-12-11: live data from PandaScore's free plan
+
+The owner asked which free PandaScore endpoints could add data (the docs contradict themselves, so
+about 25 endpoints were tested with the real token; results are in `CLAUDE.md`), then chose:
+
+1. **Brazilian teams found automatically.** Before this, the Netlify function returned PandaScore's
+   first 50 matches worldwide; its Brazil filter was commented out and the hand-kept id files went
+   unused. Now `server/live/brazil.js` reads every BR player (about 2,400) and every BR-located team
+   (about 800) once a day, giving about 890 teams. `server/live/matches.js` keeps **every** upcoming match
+   (about 220), every running one and recent results in memory, and flags `match.brazilian`. The Netlify
+   functions and `helpers/*_ids.txt` were deleted; lists, single matches and rosters are Nitro routes.
+2. **Live updates.** The server polls `/matches?sort=-modified_at` every 30 s while something is
+   live (90 s otherwise) and merges the changes. `/changes` was tested and rejected: it lags behind
+   and only filters by type. The browser refreshes from `/api/matches` every 20 s (live) or 60 s
+   (others), sending its list version so unchanged lists come back as `{ unchanged: true }`.
+   Every PandaScore call now goes through `server/utils/pandascore.js` (50/min, 900/h together).
+3. **Road to the title**, three candidates on **/a** (bracket), **/b** (path to the final), **/c**
+   (round by round). Pick a match on the page and the modal opens with that design under the lineups.
+   It works for brackets (single and double elimination) and group stages (standings with wins and
+   losses). Outside /a /b /c the section is hidden until the owner picks one.
+4. **Small wins**:
+   - a "Rescheduled" badge on cards when a match moved 30 minutes or more, with the original time
+     in the modal
+   - "Won by forfeit" and "Draw" in the modal, and W.O. in recent results
+   - a +1 chip for the team with a map advantage
+   - scores matched by team id, not list order
+   - the recent-results panel keeps 5 rows, Brazilian results first
+   - "upcoming" matches more than 12 hours past their start are hidden
+
+Checked in headless Chrome: all three options on the PGL Major playoffs (single elimination), ESEA
+Advanced (double elimination) and Red Bull Home Ground (groups), on desktop in light and dark and on
+a 390 px phone; the home page and the modal with no console errors except the known HLTV image block.
+
+Open from this session:
+
+- ~~Pick a road design.~~ The owner chose C (round by round), as an accordion under the X posts.
+  A and B and the comparison pages were deleted. In the same pass:
+  - round chips and stages became carousels with arrows
+  - logos are held in their tiles
+  - the stage dot's glow is no longer cut
+  - the organisation's flag is back on the modal crests
+  - player flags show on the cards for one-on-one games
+  - head-to-head works for StarCraft (it asked `/teams/<player id>`, which answers 404)
+  - scores read `player_id` (one-on-one scores showed 0)
+  - phones no longer scroll the modal sideways (match boxes and player tiles were 18 px too wide)
+- Then:
+  - every section of the modal's left column became an accordion (open at first; the road to the
+    title starts closed), with chevrons pointing up/down
+  - a "Today" tag on road matches still to be played today
+  - the host country (flag and name) in the lower third for LAN events; PandaScore has no city
+- Then the "Today" tag became solid yellow.
+- **"Brazilian" is broad**: any team with one Brazilian player counts (G2 Valorant shows a flag).
+  If the owner wants "mostly Brazilian" (e.g. 3 of 5 players), `brazil.js` would need roster counts.
+- PandaScore sometimes leaves out bracket links (an upper-bracket loss going to the lower bracket)
+  and records walkovers as "canceled" with a winner. `useRoad` works around both; odd brackets may
+  still show a team as "still standing" for a little too long.
+- `node-fetch` and `@netlify/functions` in `package.json` are no longer used.
+
+## Session of 2026-12-10
+
+## State
+
+- Branch `upgrade/nuxt-4`, two commits on top of `21608e7`, **not pushed**:
+  - `4647e52` enable ssr, add news from external sites, x posts, admin panel, player and past match
+    modals, and move to the nuxt 4 app/ layout
+  - `649702a` redesign the match modal as a broadcast scoreboard with every detail on one page
+- No pull request: the owner opens PRs only when they ask for one.
+- Local database `.data/chat.sqlite` holds real test data from the owner (X posts on a few matches,
+  one chat message). Test data created by agents was deleted.
+
+## What was done, in order
+
+1. **SSR turned on.** Vuetify in SSR mode, the Iconify `Icon` component registered on both sides, the
+   language moved from localStorage to a cookie (`brjogando-locale`) so the server renders it.
+2. **News section** reads Mais Esports and Dust2 Brasil sitemaps (Esports.net BR was dropped: it
+   stopped publishing in November 2025). It shows 2 per site, with the outlet icon and the date beside
+   the outlet name, and grows 4% on hover. Images that fail to load show the outlet icon on the brand gradient.
+3. **Admin panel** `/admin`: every live and upcoming match, X posts per match (with who added them:
+   nickname, IP, browser, OS, device), custom "relevant links" per match or per whole league.
+4. **X posts in the modal** ("The buzz on X" / "Repercussão no X"): compact cards, a carousel from
+   4 posts on, and visitors can add posts from verified accounts only. Rate limit: 5 per 10 minutes per
+   IP, 30 visitor posts per match.
+5. **Match modal additions**:
+   - tournament badges (tier, stage, prize pool, region, LAN or online)
+   - head-to-head (last 5 meetings)
+   - direct Liquipedia links and the official league site
+   - a share button that copies the link and shows a toast
+   - a detachable chat
+   - an S-tier tag on cards
+6. **Stacked modals**: past match result game by game (from head-to-head), player card (profile,
+   recent matches, and a chat per player) from the lineups.
+7. **Tracking and privacy**: sender data on chat messages and X posts, a 12-month cleanup, and the
+   LGPD privacy policy (controller "BRjogando", contact contato@brjogando.com.br, chosen by the owner).
+8. **Fixes**:
+   - rosters stuck loading on `?match=` links
+   - a stale error overlay
+   - the modal closing without its shrink animation
+   - the hero image re-exported at 2560 px from the Figma original
+   - the live carousel using the full window width
+9. **Nuxt 4 layout**: app moved to `app/`, store to `app/stores/`, shared code to `shared/`, root
+   `tsconfig.json`, Figma files and originals moved to the git-ignored `design/`, and the duplicate
+   `helpers/` removed (the Netlify function now reads its own copy in development too).
+10. **Match modal redesign**: two candidates were built and compared on `/a` (Arena) and `/b`
+    (Matchday programme). The owner picked Arena and asked for:
+    - every section visible with no tabs
+    - minimalist stream rows that show the channel
+    - light and dark themes
+    - collapsible lineups
+    - a tighter scoreboard
+
+    Arena replaced the old modal; the rest was deleted.
+
+## Open items
+
+Decisions for the owner:
+
+- **Where production runs.** The chat, X posts, admin links, the retention job and (since 2026-12-11)
+  the match lists and their polling job need a persistent Node server. Netlify serverless would lose them. Then set `NUXT_ADMIN_TOKEN`, the
+  PandaScore token for Nitro, and `NUXT_CHAT_CLIENT_IP_HEADER` if behind a proxy.
+- **Cookie consent.** Google Analytics loads for every visitor without asking; Brazil's data
+  protection authority recommends consent for analytics cookies. A consent banner was offered, not built.
+- **Privacy policy**: create the contato@brjogando.com.br mailbox, and have the text reviewed by
+  someone with legal background.
+- **Dust2 images** come from HLTV's CDN behind a Cloudflare bot check. Headless browsers get
+  blocked; whether real visitors do was never confirmed. If they do, consider another second source.
+- **Bottom banner** image (Counter-Strike, 1366×437) is low resolution; no better source exists in
+  the Figma file. The owner asked to leave it for later.
+
+Engineering follow-ups:
+
+- ~~The Netlify functions call PandaScore on every page load, uncached.~~ Done on 2026-12-11: lists are
+  served from memory by Nitro.
+- `playwright-core` is no longer used by the app; agents used it for screenshots during this
+  session. It can be removed from `package.json` or moved to dev dependencies.
+- Fonts sit in `app/assets/style/assets/fonts/` (a doubled `assets/`); flattening means updating
+  the paths in `main.scss`.
+- Nuxt warns that `package.json` should declare `"type": "module"`. Not done: the Netlify functions
+  use `require()` and would break.
+- The lineups accordion doesn't remember being folded; storing the choice was offered.
+- Per-player and per-game statistics need a paid PandaScore plan. If the plan changes, the player card and
+  the past-match modal are the places to add them.
+- `ROADMAP.md` still lists "a real-time chat room for each match" and similar items that are now
+  done; it needs a pass.
+
+## How agents worked here
+
+- The app ran in the background with `npm run dev:netlify` in a restart loop (see `CLAUDE.md`).
+- UI changes were checked in headless Chrome via `playwright-core` scripts: screenshots on desktop
+  (1440 px) and phone (390 px), in light and dark, plus console errors. The owner reviewed the screenshots.
+- Throwaway PandaScore probe routes (`server/api/_probe`) were created to check what the free plan
+  allows, and deleted right after.

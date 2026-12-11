@@ -3,13 +3,13 @@
   <section class="recent-matches" :aria-labelledby="`recent-title-${uid}`">
     <h2 :id="`recent-title-${uid}`" class="recent-title">{{ $t("home.pastMatches") }}</h2>
 
-    <div v-if="!matches.length" class="recent-empty">
+    <div v-if="!shown.length" class="recent-empty">
       <v-progress-circular v-if="loading" size="24" width="2" indeterminate />
       <p v-else>{{ $t("home.noPastMatches") }}</p>
     </div>
 
     <ul v-else class="recent-list">
-      <li v-for="match in matches" :key="match.id" class="recent-row">
+      <li v-for="match in shown" :key="match.id" class="recent-row">
         <button type="button" class="recent-item" @click="open(match.id)">
           <span class="game-bar" :style="{ background: gameColor(match.videogame) }" aria-hidden="true" />
           <span class="recent-meta">
@@ -19,13 +19,13 @@
           <span v-for="(opponent, index) in match.opponents" :key="index" class="recent-team">
             <span class="team-logo">
               <img
-                v-if="opponent.opponent.image_url || opponent.opponent.location"
-                :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+                v-if="opponentImage(opponent)"
+                :src="opponentImage(opponent)"
                 alt=""
               />
             </span>
             <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
-            <span class="score">{{ match.results[index]?.score ?? 0 }}</span>
+            <span class="score">{{ match.forfeit && match.winner_id === opponent.opponent.id ? $t("cards.forfeit") : scoreOf(match, index) }}</span>
           </span>
         </button>
       </li>
@@ -34,15 +34,26 @@
 </template>
 
 <script setup>
+import { scoreOf } from "~/utils/schedule";
 import { gameColor } from "~/utils/games";
 
-defineProps({
+const props = defineProps({
   matches: { type: Array, required: true },
   loading: { type: Boolean, default: false },
 });
 
+// The panel fits ROWS results. The server sends recent Brazilian results plus the newest of anyone
+// (server/live/matches.js); Brazilian ones take the rows first, newest on top.
+const ROWS = 5;
+const endOf = (match) => match.end_at || match.begin_at || match.scheduled_at || "";
+const shown = computed(() => {
+  const brazilian = props.matches.filter((match) => match.brazilian).slice(0, ROWS);
+  const others = props.matches.filter((match) => !match.brazilian).slice(0, ROWS - brazilian.length);
+  return [...brazilian, ...others].sort((a, b) => String(endOf(b)).localeCompare(String(endOf(a))));
+});
+
 const uid = useId();
-const { teamLogoThumb } = useLogos();
+const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
 const { open } = useMatchModal();
 </script>
@@ -76,7 +87,7 @@ const { open } = useMatchModal();
   font-size: var(--brj-text-body);
 }
 
-/* The matches (5, see fetchPandaScoreMatches) share the panel height, so it never scrolls. */
+/* The matches (ROWS of them) share the panel height, so it never scrolls. */
 .recent-list {
   display: flex;
   flex: 1;

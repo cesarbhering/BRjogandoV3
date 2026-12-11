@@ -23,5 +23,19 @@ export const useLogos = () => {
     }
     
   };
-  return { teamLogoThumb };
+  /**
+   * Picture for a match opponent on the cards. In one-on-one games (StarCraft and the like) the
+   * opponents are players: the cards show their nation's flag, which reads better than a tiny face.
+   * The match modal keeps the player's photo, with the flag on its corner.
+   * @param {Object} entry One of match.opponents ({ type, opponent }).
+   * @returns {String|undefined} Image URL, or nothing when there is neither logo nor country.
+   */
+  const opponentImage = (entry) => {
+    const opponent = entry?.opponent;
+    if (!opponent) return undefined;
+    if (entry.type === "Player") return teamLogoThumb(opponent.nationality ? false : opponent.image_url, opponent.nationality);
+    return teamLogoThumb(opponent.image_url, opponent.location);
+  };
+
+  return { teamLogoThumb, opponentImage };
 };

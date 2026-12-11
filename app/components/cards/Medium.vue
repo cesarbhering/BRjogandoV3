@@ -13,13 +13,13 @@
       <div v-for="(opponent, index) in matchInfo.opponents" :key="index" class="opponent-line">
         <span class="team-logo">
           <img
-            v-if="opponent.opponent.image_url || opponent.opponent.location"
-            :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+            v-if="opponentImage(opponent)"
+            :src="opponentImage(opponent)"
             alt=""
           />
         </span>
         <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
-        <span class="score">{{ matchInfo.results[index]?.score ?? 0 }}</span>
+        <span class="score">{{ scoreOf(matchInfo, index) }}</span>
       </div>
     </div>
 
@@ -30,13 +30,14 @@
 </template>
 
 <script setup>
+import { scoreOf } from "~/utils/schedule";
 import { gameColor } from "~/utils/games";
 
 defineProps({
   matchInfo: { type: Object, required: true },
 });
 
-const { teamLogoThumb } = useLogos();
+const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
 const { open } = useMatchModal();
 </script>

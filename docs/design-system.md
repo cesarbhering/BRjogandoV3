@@ -1,7 +1,7 @@
 # BR Jogando design system
 
 The reference for how BR Jogando looks. It is transcribed from the designer's Figma file
-(`BRJogando.fig`, page **"Desing System"**, plus the **"Protótipo"** page for page-level
+(`design/BRJogando.fig`, kept out of git, page **"Desing System"**, plus the **"Protótipo"** page for page-level
 layout) and translated from Portuguese.
 
 When this document and the Figma file disagree, the **named Figma styles** win (the values in

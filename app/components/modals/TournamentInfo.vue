@@ -1,14 +1,18 @@
 <template>
-  <!-- Tournament facts from PandaScore's match data: tier, stage, prize pool, region, LAN or online. -->
+  <!-- Tournament facts from PandaScore's match data: tier, stage, prize pool, region, host country
+       (LAN events only) and LAN or online. PandaScore has no city: only the host's country code. -->
   <ul v-if="badges.length" class="tournament-badges" :class="{ mobile }" :aria-label="$t('match.tournamentInfo')">
     <li v-for="badge in badges" :key="badge.key" :class="['badge', `is-${badge.key}`, badge.tierClass]" :title="badge.title">
-      <v-icon v-if="badge.icon" size="14" aria-hidden="true">{{ badge.icon }}</v-icon>
+      <img v-if="badge.flag" :src="badge.flag" alt="" class="badge-flag" />
+      <v-icon v-else-if="badge.icon" size="14" aria-hidden="true">{{ badge.icon }}</v-icon>
       {{ badge.text }}
     </li>
   </ul>
 </template>
 
 <script setup>
+import { isCountryCode, flagUrl } from "#shared/utils/countries";
+
 const props = defineProps({
   matchInfo: { type: Object, required: true },
   mobile: { type: Boolean, default: false },
@@ -35,6 +39,16 @@ const badges = computed(() => {
     list.push({ key: "region", text: te(key) ? t(key) : tournament.region, icon: "mdi-earth" });
   }
 
+  // Where a LAN is held. For online events the country is only the organiser's, so it's left out.
+  const country = String(tournament.country || "").toUpperCase();
+  if (["offline", "online/offline"].includes(tournament.type) && isCountryCode(country)) {
+    let name = country;
+    try {
+      name = new Intl.DisplayNames([locale.value], { type: "region" }).of(country) || country;
+    } catch {}
+    list.push({ key: "country", text: name, flag: flagUrl(country) });
+  }
+
   if (tournament.type === "offline") list.push({ key: "type", text: t("match.lan"), icon: "mdi-stadium-variant" });
   else if (tournament.type === "online") list.push({ key: "type", text: t("match.online"), icon: "mdi-wifi" });
   else if (tournament.type === "online/offline") list.push({ key: "type", text: t("match.hybrid"), icon: "mdi-swap-horizontal" });
@@ -52,6 +66,13 @@ const badges = computed(() => {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+}
+
+.badge-flag {
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  object-fit: cover;
 }
 
 .badge {

@@ -160,6 +160,11 @@ onBeforeMount(() => {
   gamesStore.fetchPastMatches();
 });
 
+// Live scores, matches going live and new results arrive while the page is open.
+let stopLiveUpdates = null;
+onMounted(() => (stopLiveUpdates = gamesStore.startLiveUpdates()));
+onBeforeUnmount(() => stopLiveUpdates?.());
+
 // ---- Filters ---------------------------------------------------------------
 
 const showOnlyBrazilian = ref(false);

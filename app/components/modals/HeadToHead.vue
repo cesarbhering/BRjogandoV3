@@ -63,7 +63,10 @@ const failed = ref(false);
 onMounted(async () => {
   if (teams.value.length !== 2) return;
   try {
-    const { matches: list } = await $fetch("/api/head-to-head", { query: { a: teams.value[0].id, b: teams.value[1].id } });
+    const { matches: list } = await $fetch("/api/head-to-head", {
+      // One-on-one games (StarCraft) have players as opponents, with player ids.
+      query: { a: teams.value[0].id, b: teams.value[1].id, kind: props.matchInfo.opponents?.[0]?.type === "Player" ? "player" : undefined },
+    });
     // Never list the match that is open (a finished match is its own most recent meeting).
     matches.value = list.filter((past) => past.id !== props.matchInfo.id);
   } catch {

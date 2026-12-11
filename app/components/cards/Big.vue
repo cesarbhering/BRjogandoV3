@@ -25,15 +25,20 @@
         <p class="match-league">
           {{ matchInfo.league.name }}
         </p>
-        <p>{{ formatDate(matchInfo.begin_at) }}</p>
+        <p>
+          {{ formatDate(matchInfo.begin_at) }}
+          <span v-if="movedFrom" class="rescheduled" :title="$t('matchView.rescheduledFrom', { time: formatDate(movedFrom) })">
+            {{ $t("cards.rescheduled") }}
+          </span>
+        </p>
       </div>
 
       <div v-if="matchInfo.opponents.length === 2" class="opponents">
         <span v-for="(opponent, index) in matchInfo.opponents" :key="index" class="team" :class="`team-${index}`">
           <img
-            v-if="opponent.opponent.image_url || opponent.opponent.location"
+            v-if="opponentImage(opponent)"
             class="team-logo"
-            :src="teamLogoThumb(opponent.opponent.image_url, opponent.opponent.location)"
+            :src="opponentImage(opponent)"
             alt=""
           />
           <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
@@ -46,17 +51,19 @@
 
 <script setup>
 import { hasBrazilianConnection } from "~/utils/brazil";
+import { rescheduledFrom } from "~/utils/schedule";
 
 const props = defineProps({
   matchInfo: { type: Object, required: true },
 });
 
-const { teamLogoThumb } = useLogos();
+const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
 const { open } = useMatchModal();
 const { t } = useI18n();
 
 const national = computed(() => hasBrazilianConnection(props.matchInfo));
+const movedFrom = computed(() => rescheduledFrom(props.matchInfo));
 
 // Playoff stage, shown in the yellow band ("Grande final" in the design).
 const specialMatchName = computed(() => {
@@ -331,5 +338,19 @@ function videoGameImage(videogameName) {
   .match-info {
     color: #e0e0e0;
   }
+}
+
+/* Moved by half an hour or more; the original time is in the tooltip. */
+.rescheduled {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(255 193 7 / 22%);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
 }
 </style>

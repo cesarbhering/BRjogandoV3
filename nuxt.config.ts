@@ -15,8 +15,8 @@ export default defineNuxtConfig({
     // Password for /admin (adding X posts to matches). Set NUXT_ADMIN_TOKEN on the server;
     // while it is empty the admin API only works in development, with the password "admin".
     adminToken: "",
-    // PandaScore token for server routes (head-to-head). Override with NUXT_PANDASCORE_TOKEN;
-    // when empty, the API_PANDASCORE_TOKEN the Netlify functions use is read instead.
+    // PandaScore token for the server (server/utils/pandascore.js). Override with NUXT_PANDASCORE_TOKEN;
+    // when empty, API_PANDASCORE_TOKEN is read instead.
     pandascoreToken: "",
     public: {
       gtagId: 'G-54X94ZFNWQ',

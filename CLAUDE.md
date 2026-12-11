@@ -1,0 +1,157 @@
+# BRjogando: notes for agents
+
+BRjogando (brjogando.com.br) follows Brazilian teams and players in esports: live, upcoming and
+past matches, a match modal with everything about a match, live chat, and news. English by default,
+Portuguese (pt-BR) by switch. Read this before changing anything; `HANDOFF.md` has the state of the
+latest working session and the open items.
+
+## Stack and layout
+
+- **Nuxt 4** with **server-side rendering** (`ssr: true`), Vue 3, Vuetify 3, Pinia, `@nuxtjs/i18n`.
+- **Nitro server** (`server/`) runs the chat (Socket.IO), the APIs and the data jobs, with **SQLite**
+  through Node's built-in `node:sqlite` (`.data/chat.sqlite`, not in git).
+- **Match data** comes from PandaScore through Nitro only. `server/live/` keeps the running,
+  upcoming and recent match lists in memory, and also works out which teams and players are Brazilian.
+  The browser asks our `/api/matches`, never PandaScore. (The old Netlify functions are gone.)
+- Standard Nuxt 4 folders: the app in `app/`, the server in `server/`, code used by both in
+  `shared/` (import as `#shared/...`), translations in `i18n/`, static files in `public/`.
+- Design system: `docs/design-system.md` (tokens in `app/assets/style/tokens.scss`). Figma files and
+  original artwork live in `design/`, which is git-ignored.
+
+```
+app/components/modals/   MatchModal (the match modal), MatchModalHost, PlayerCard, PastMatch,
+                         HeadToHead, MatchPosts, MatchLinks, TournamentInfo
+app/composables/         useMatchDetails (all match modal logic), useMatchModal (?match= in the URL),
+                         useChat, useChatWindow (detached chat windows), useDarkMode, useLocaleSwitch
+app/pages/               index, chat (detached chat window), admin, partida/[id], institutional/*
+server/api/              matches (lists), matches/[id] (+ posts, links, summary), rosters,
+                         tournaments/[id]/road, head-to-head, players/[id], news, admin/*
+server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilian ids), store.js (.data/live/)
+server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
+server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
+server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
+server/plugins/          socket.io (chat), news (cache warm-up), retention (data cleanup), live (match jobs)
+```
+
+## Running it
+
+- `npm run dev:netlify` serves the site on **http://localhost:8888** (proxying Nuxt on port 3000) and
+  injects the linked Netlify site's environment, including the PandaScore token. Plain `npm run dev`
+  works too if `API_PANDASCORE_TOKEN` is in your environment or `.env`.
+- Netlify's dev proxy crashes (`ECONNRESET`) when a request arrives while Nuxt restarts, for example
+  after a `nuxt.config.ts` change. Keep it in a restart loop, e.g.
+  `while true; do npm run dev:netlify; sleep 3; done`.
+- The PandaScore token comes from the linked Netlify site's environment (`API_PANDASCORE_TOKEN`).
+  Nitro routes read it too (`runtimeConfig.pandascoreToken` or `API_PANDASCORE_TOKEN`).
+- Vite sometimes shows a stale "Compile error" toast when it read a file while it was being written.
+  Check the file compiles (`curl localhost:3000/_nuxt/<path>`); restarting the dev server clears the toast.
+- `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
+
+## Rules we live by
+
+### Data sources and their terms
+
+- **Never scrape Liquipedia.** Their API terms forbid automated access to HTML pages, and their
+  MediaWiki API is "not supported" for data use. We deleted a headless-browser crawler for this
+  reason. Liquipedia links are plain links the visitor clicks:
+  `https://liquipedia.net/<wiki>/Special:Search?search=<name>&go=Go`, which opens the page when the
+  name matches. Their data API (LiquipediaDB) needs an approved request; we chose not to apply for now.
+- **PandaScore is on the free plan**: 1,000 requests per hour **and 60 per minute** (429 with
+  Retry-After past that). Every call goes through `server/utils/pandascore.js`, which keeps all of
+  them under 50/min and 900/h together. Never call `api.pandascore.co` directly.
+  - Free (tested): match lists, `/matches?sort=-modified_at` (what we poll), tournaments with
+    brackets, standings, rosters, teams, players (`filter[nationality]=BR`), series, reference data
+    (maps, agents, champions, heroes).
+  - Paid (403): per-game detail (`/csgo/games/{id}`: which map, picks), all stats, live rounds and
+    events. Free match objects list games with only winner and length, no map.
+  - Standings carry wins and losses only for group stages; bracket stages give rank and last match.
+  - No city for LAN events: tournaments only have `country` (ISO code) and `region`. The lower third
+    shows the host country for LAN and hybrid events only (for online ones it's the organiser's).
+  - Budget: the list jobs use about 150/h (poll every 30 s while something is live, 90 s otherwise;
+    full refresh every 10 min; Brazilian discovery about 35 requests a day). Visitor routes are
+    cached: head-to-head 1 h, players 1 h, rosters 1 h, finished match summaries 24 h, road to the
+    title 1 min while live / 5 min / 6 h when over, a single match 1 min. Any new call must be cached too.
+- **"Brazilian"** means a team with a Brazilian player (`nationality` BR) or location BR, or a
+  Brazilian player in a one-on-one game (`server/live/brazil.js`). So an international team with one
+  Brazilian player counts (G2 Valorant, for example).
+- **News comes from sitemaps** (`server/news/sources.js`, which documents each site's HTML), read on
+  the server because of CORS, cached and refreshed every 20 minutes. Pages never wait for it: the API
+  answers from memory. News links are followed links (`rel="noopener"`, no `nofollow`) in a new tab.
+- **X posts**: content comes from X's official oEmbed endpoint. "Verified" (needed for visitors to
+  add a post) comes from `cdn.syndication.twimg.com`, the endpoint X's own embeds use. It is
+  undocumented and may change; when it fails, visitors get "couldn't read this post" and nothing is added.
+- Don't get around bot protection (Cloudflare challenges and the like). If a host blocks us, use
+  something else.
+
+### Privacy (LGPD)
+
+- The privacy policy (`app/pages/institutional/privacy.vue`, English and Portuguese) must match what
+  the code collects. **When you add or change anything that collects, stores or shares personal
+  data, update the policy and its `UPDATED_AT` date in the same change.**
+- Chat messages and X posts store the sender's IP, User-Agent, browser, OS and device to trace bad
+  actors. Visitors never get these back from any API; only the admin API returns them.
+  `server/plugins/retention.js` clears them after **12 months**. The messages stay.
+- No third-party requests we don't disclose: fonts are self-hosted (`@fontsource`), not Google Fonts.
+  Google Analytics is the one disclosed third party.
+- Behind a reverse proxy, set `NUXT_CHAT_CLIENT_IP_HEADER`, or every record gets the proxy's IP.
+
+### Data and storage
+
+- One SQLite file for everything (`users`, `messages`, `match_posts`, `custom_links`).
+  **Migrations in `server/chat/db.js` are append-only**: add a new entry at the end, never edit an old one.
+- A chat room is only a label on its messages (`global`, `match:<id>`, `player:<id>`); nothing is
+  stored for a room until someone sends its first message, so unopened rooms cost nothing.
+- Rosters are kept by match id in the Pinia store (`stores/games.js`), not on match objects: a match
+  opened by link is first a separate copy, then the copy in its list.
+- SQLite needs a persistent Node server. On Netlify's serverless functions the chat, X posts and
+  links would be lost. The match lists need one too: they live in memory and the poll runs on a
+  timer. Decide where production runs before deploying (see `HANDOFF.md`).
+- `.data/live/` keeps the match lists and the Brazilian ids between restarts, so a dev reload doesn't
+  spend PandaScore requests rediscovering them. Safe to delete; they are rebuilt.
+
+### The match modal
+
+- One modal: `components/modals/MatchModal.vue` ("Arena"), chosen over two other designs on 2026-12-10.
+  It has a broadcast scoreboard over the game artwork and the tournament as a lower third. Below that,
+  every section is visible in one scrolling column, with no tabs: streams, lineups, head-to-head,
+  posts from X, road to the title, relevant links. Each section is an accordion, open at first except
+  the road to the title. Chevrons point down/up, never sideways (sideways reads as "leave the modal").
+  The live chat stays open beside the column.
+- Road to the title ("round by round", chosen on 2026-12-11 over a full bracket and a path view):
+  data from `/api/tournaments/<id>/road`, fetched only when the accordion is first opened; reasoning
+  in `useRoad` (where a match's teams come from, who is still standing); layout in
+  `components/modals/road/`. Round chips and stages are carousels when they don't fit.
+- One-on-one games (StarCraft): opponents are players. Cards show their nation's flag; the modal
+  keeps the photo with the flag on the crest's corner (teams get their organisation's flag there).
+  PandaScore keys their results by `player_id`, not `team_id`, and head-to-head asks `/players/…`.
+- Logic lives in `useMatchDetails`; the component is layout. Keep it that way.
+- Other modals stack on top of it (player card, past match result). Closing one goes back one step.
+- Light and dark theme follow the site switch. Dark styles key off an ancestor `[data-theme="dark"]`.
+- Streams are quiet rows ("Twitch/channel"), never a big banner.
+
+### Code style
+
+- Comments say why, in plain English. Keep them up to date when you move or rename things.
+- In translations (`i18n/i18n.config.js`), vue-i18n treats `@`, `{`, `}` and `|` as syntax. Put
+  long text with email addresses in the component (see the privacy page), not in i18n.
+- Every user-facing string exists in English and Portuguese.
+- Validate everything from visitors on the server (`parseId`, `parsePostUrl`, `parseLinkUrl` only
+  accepts http(s)), and rate-limit public writes (`server/utils/rateLimit.js`).
+- When a mass edit uses a script, check what it matched before writing: an empty match string
+  once filled a 32 KB file to 19 MB.
+
+### Git
+
+- Commit messages: lowercase, imperative, like the history (`add …`, `redesign …`), with a short body.
+- Commit only when asked; don't push or open a pull request unless asked.
+- Never commit `.env`, `.data/` or `design/`.
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `API_PANDASCORE_TOKEN` | PandaScore token (read by Nitro) |
+| `NUXT_PANDASCORE_TOKEN` | Optional override for Nitro routes |
+| `NUXT_ADMIN_TOKEN` | Password for `/admin` (required in production) |
+| `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (e.g. `x-real-ip`) |

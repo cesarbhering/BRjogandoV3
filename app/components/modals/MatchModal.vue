@@ -28,20 +28,34 @@
           class="side"
           :class="[`side-${index}`, { winner: d.winnerIndex.value === index, loser: d.isFinished.value && d.winnerIndex.value !== -1 && d.winnerIndex.value !== index }]"
         >
-          <div class="crest">
-            <img v-if="team.imageUrl || team.location" :src="teamLogoThumb(team.imageUrl, team.location)" alt="" />
+          <div class="crest" :class="{ 'is-player': team.isPlayer && team.imageUrl }">
+            <img v-if="team.imageUrl || team.country" :src="teamLogoThumb(team.imageUrl, team.country)" alt="" />
             <span v-else class="crest-initials">{{ team.acronym.slice(0, 3) }}</span>
+            <!-- The organisation's country (a player's nationality in one-on-one games). -->
+            <img
+              v-if="team.country && team.imageUrl"
+              :src="teamLogoThumb(false, team.country)"
+              :alt="team.country"
+              :title="team.country"
+              class="crest-flag"
+            />
           </div>
           <div class="side-text">
             <span class="side-acronym">{{ team.acronym }}</span>
             <span class="side-name">{{ team.name }}</span>
+            <span
+              v-if="team.id && d.match.value.game_advantage === team.id"
+              class="side-advantage"
+              :title="$t('matchView.mapAdvantage')"
+              :aria-label="$t('matchView.mapAdvantage')"
+            >+1</span>
           </div>
         </div>
 
         <div class="center">
           <template v-if="d.isLive.value || d.isFinished.value">
             <span v-if="d.isLive.value" class="live-chip"><span class="live-dot" />{{ $t("matchView.live") }}</span>
-            <span v-else class="state-chip">{{ $t("matchView.final") }}</span>
+            <span v-else class="state-chip">{{ finalLabel }}</span>
             <div class="score" :aria-label="`${d.scores.value[0]} – ${d.scores.value[1]}`">
               <span :class="{ lead: d.scores.value[0] > d.scores.value[1] }">{{ d.scores.value[0] }}</span>
               <span class="score-sep" aria-hidden="true" />
@@ -61,6 +75,7 @@
           <span class="center-meta">
             <span v-if="d.bestOf.value">{{ $t("matchView.bestOf", { n: d.bestOf.value }) }}</span>
             <span>{{ formatDate(d.match.value.begin_at) }}</span>
+            <span v-if="movedFrom" class="center-moved">{{ $t("matchView.rescheduledFrom", { time: formatDate(movedFrom) }) }}</span>
           </span>
         </div>
       </section>
@@ -72,11 +87,15 @@
       </div>
 
       <div class="arena-body">
-        <!-- Everything about the match, in one column -->
+        <!-- Everything about the match, in one column. Each section is an accordion, open at first
+             (the road to the title starts closed). -->
         <div class="arena-main">
           <!-- Watch: one quiet row per stream -->
-          <section class="block">
-            <h3 class="block-title">{{ d.isLive.value ? $t("matchView.liveOn") : $t("matchView.willStreamOn") }}</h3>
+          <details class="block" open>
+            <summary class="block-title is-toggle">
+              <span>{{ d.isLive.value ? $t("matchView.liveOn") : $t("matchView.willStreamOn") }}</span>
+              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
+            </summary>
             <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
             <ul v-else class="streams">
               <li v-for="stream in orderedStreams" :key="stream.url">
@@ -94,9 +113,9 @@
                 </a>
               </li>
             </ul>
-          </section>
+          </details>
 
-          <!-- Lineups: an accordion, open at first, that can be folded away -->
+          <!-- Lineups -->
           <details class="block lineups-block" open>
             <summary class="block-title is-toggle">
               <span>{{ $t("matchView.tabLineups") }}</span>
@@ -128,20 +147,39 @@
             </div>
           </details>
 
-          <section class="block">
-            <h3 class="block-title">{{ $t("match.headToHead") }}</h3>
+          <details class="block" open>
+            <summary class="block-title is-toggle">
+              <span>{{ $t("match.headToHead") }}</span>
+              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
+            </summary>
             <ModalsHeadToHead :match-info="d.match.value" :mobile="mobile" />
-          </section>
+          </details>
 
-          <section class="block">
-            <h3 class="block-title">{{ $t("match.peopleSaying") }}</h3>
+          <details class="block" open>
+            <summary class="block-title is-toggle">
+              <span>{{ $t("match.peopleSaying") }}</span>
+              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
+            </summary>
             <ModalsMatchPosts :match-id="d.match.value.id" :mobile="mobile" />
-          </section>
+          </details>
 
-          <section class="block">
-            <h3 class="block-title">{{ $t("match.relevantLinks") }}</h3>
+          <!-- Road to the title: an accordion, closed at first. The tournament is only fetched the
+               first time it's opened (and stays mounted after), which spares PandaScore requests. -->
+          <details v-if="d.match.value.tournament_id" class="block road-block" @toggle="(e) => e.target.open && (roadOpened = true)">
+            <summary class="block-title is-toggle">
+              <span>{{ $t("road.title") }}</span>
+              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
+            </summary>
+            <ModalsRoadToTitle v-if="roadOpened" :match-info="d.match.value" />
+          </details>
+
+          <details class="block" open>
+            <summary class="block-title is-toggle">
+              <span>{{ $t("match.relevantLinks") }}</span>
+              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
+            </summary>
             <ModalsMatchLinks :match-info="d.match.value" :mobile="mobile" />
-          </section>
+          </details>
         </div>
 
         <!-- Live chat -->
@@ -187,6 +225,7 @@
 
 <script setup>
 import { useDisplay } from "vuetify";
+import { rescheduledFrom } from "~/utils/schedule";
 
 const props = defineProps({
   matchInfo: { type: Object, required: true },
@@ -198,10 +237,19 @@ const { t } = useI18n();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
 const d = useMatchDetails(() => props.matchInfo);
+// The road to the title loads on its first opening.
+const roadOpened = ref(false);
 
 // The top bar floats over the scoreboard, and turns solid once the content scrolls under it.
 const scrolled = ref(false);
 const onScroll = (event) => (scrolled.value = event.target.scrollTop > 24);
+
+const movedFrom = computed(() => rescheduledFrom(d.match.value));
+const finalLabel = computed(() => {
+  if (d.match.value.forfeit) return t("matchView.forfeitWin");
+  if (d.match.value.draw) return t("matchView.draw");
+  return t("matchView.final");
+});
 
 // The main stream first, then the others.
 const orderedStreams = computed(() => (d.primaryStream.value ? [d.primaryStream.value, ...d.otherStreams.value] : []));
@@ -507,6 +555,39 @@ const countdownUnits = computed(() => {
   backdrop-filter: blur(8px);
 }
 
+.crest {
+  position: relative;
+
+  /* A player's photo fills the tile instead of floating in it like a logo. */
+  /* (No overflow: hidden, or the corner flag would be cut; the photo rounds itself.) */
+  &.is-player {
+    padding: 0;
+
+    > img:first-child {
+      border-radius: inherit;
+      object-fit: cover;
+    }
+  }
+}
+
+.crest-flag {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 34px !important;
+  height: 25px !important;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--a-panel), 0 4px 10px rgb(0 0 0 / 25%);
+  object-fit: cover !important;
+
+  .mobile & {
+    right: -6px;
+    bottom: -4px;
+    width: 26px !important;
+    height: 19px !important;
+  }
+}
+
 .crest-initials {
   font-family: var(--a-display);
   font-size: 34px;
@@ -538,6 +619,27 @@ const countdownUnits = computed(() => {
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The team that starts a map up (PandaScore game_advantage), e.g. an upper-bracket finalist. */
+.side-advantage {
+  align-self: flex-end;
+  margin-top: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--a-lead);
+  color: #0b1530;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+
+  .side-1 & {
+    align-self: flex-start;
+  }
+
+  .mobile & {
+    align-self: center;
+  }
 }
 
 .center {
@@ -682,6 +784,8 @@ const countdownUnits = computed(() => {
 
 .center-meta {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
   color: var(--a-muted);
   font-size: 12px;
@@ -690,6 +794,10 @@ const countdownUnits = computed(() => {
   span + span::before {
     margin-right: 10px;
     content: "•";
+  }
+
+  .center-moved {
+    color: var(--a-text);
   }
 
   .mobile & {
@@ -844,12 +952,13 @@ const countdownUnits = computed(() => {
   }
 }
 
+/* The chevron points down to unfold and up to fold: never sideways, which reads as "go elsewhere". */
+details[open] > .block-title.is-toggle .toggle-chevron {
+  transform: rotate(180deg);
+}
+
 details:not([open]) > .block-title.is-toggle {
   margin-bottom: 0;
-
-  .toggle-chevron {
-    transform: rotate(-90deg);
-  }
 }
 
 .block-loading {
@@ -969,6 +1078,7 @@ details:not([open]) > .block-title.is-toggle {
 }
 
 .player-tile {
+  box-sizing: border-box; /* its width: 100% includes the padding (it overflowed on phones) */
   display: flex;
   gap: 12px;
   align-items: center;

@@ -18,17 +18,11 @@ export default defineEventHandler(async (event) => {
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
 
-  const token = useRuntimeConfig(event).pandascoreToken || process.env.API_PANDASCORE_TOKEN;
-  if (!token) throw createError({ statusCode: 503, statusMessage: "No PandaScore token" });
-  const get = async (path) => {
-    const response = await fetch(`https://api.pandascore.co${path}`, {
-      headers: { authorization: `Bearer ${token}`, accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
+  const get = (path) =>
+    pandascore(path).catch((error) => {
+      if (error.status === 404) throw createError({ statusCode: 404, statusMessage: "Player not found" });
+      throw createError({ statusCode: 502, statusMessage: `PandaScore: ${error.message}` });
     });
-    if (response.status === 404) throw createError({ statusCode: 404, statusMessage: "Player not found" });
-    if (!response.ok) throw createError({ statusCode: 502, statusMessage: `PandaScore HTTP ${response.status}` });
-    return response.json();
-  };
 
   const recent = `filter[status]=finished&sort=-begin_at&per_page=${RECENT}`;
   const [profile, playerMatches] = await Promise.all([
@@ -73,7 +67,7 @@ export default defineEventHandler(async (event) => {
         league: match.league?.name || null,
         serie: match.serie?.full_name || match.serie?.name || null,
         opponents,
-        scores: Object.fromEntries((match.results || []).map((result) => [result.team_id, result.score])),
+        scores: Object.fromEntries((match.results || []).map((result) => [result.team_id ?? result.player_id, result.score])),
         winnerId: match.winner_id,
         // The team the player played for, when it is their current one (PandaScore doesn't say
         // which side a player was on in older matches).

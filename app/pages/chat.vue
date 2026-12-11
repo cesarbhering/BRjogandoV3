@@ -63,6 +63,11 @@ onBeforeMount(() => {
   if (matchId.value) gamesStore.fetchMatch(matchId.value);
 });
 
+// Live scores in mentions and the match header, while the window is open.
+let stopLiveUpdates = null;
+onMounted(() => (stopLiveUpdates = gamesStore.startLiveUpdates()));
+onBeforeUnmount(() => stopLiveUpdates?.());
+
 const match = computed(() => {
   if (!matchId.value) return null;
   const lists = [gamesStore.runningMatches, gamesStore.upcomingMatches, gamesStore.pastMatches, gamesStore.linkedMatches];

@@ -17,17 +17,12 @@ export default defineEventHandler(async (event) => {
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < hit.ttl) return { match: hit.data };
 
-  const token = useRuntimeConfig(event).pandascoreToken || process.env.API_PANDASCORE_TOKEN;
-  if (!token) throw createError({ statusCode: 503, statusMessage: "No PandaScore token" });
-  const response = await fetch(`https://api.pandascore.co/matches/${id}`, {
-    headers: { authorization: `Bearer ${token}`, accept: "application/json" },
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => null);
-  if (!response) throw createError({ statusCode: 502, statusMessage: "PandaScore did not answer" });
-  if (response.status === 404) throw createError({ statusCode: 404, statusMessage: "Match not found" });
-  if (!response.ok) throw createError({ statusCode: 502, statusMessage: `PandaScore HTTP ${response.status}` });
+  const match = await pandascore(`/matches/${id}`).catch((error) => {
+    if (error.status === 404) throw createError({ statusCode: 404, statusMessage: "Match not found" });
+    throw createError({ statusCode: 502, statusMessage: `PandaScore: ${error.message}` });
+  });
 
-  const data = toSummary(await response.json());
+  const data = toSummary(match);
   cache.set(id, { at: Date.now(), ttl: data.status === "finished" ? FINISHED_CACHE_MS : OTHER_CACHE_MS, data });
   if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value);
   return { match: data };
@@ -56,7 +51,7 @@ function toSummary(match) {
       imageUrl: opponent.image_url,
       location: opponent.location,
     })),
-    scores: Object.fromEntries((match.results || []).map((result) => [result.team_id, result.score])),
+    scores: Object.fromEntries((match.results || []).map((result) => [result.team_id ?? result.player_id, result.score])),
     games: (match.games || [])
       .slice()
       .sort((a, b) => a.position - b.position)

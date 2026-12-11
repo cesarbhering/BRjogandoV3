@@ -41,15 +41,25 @@ export function useMatchDetails(matchRef) {
   // ---- Teams and score ----------------------------------------------------------
   const teams = computed(() =>
     [0, 1].map((index) => {
-      const opponent = match.value.opponents?.[index]?.opponent;
+      const entry = match.value.opponents?.[index];
+      const opponent = entry?.opponent;
+      // country: the organisation's location for a team, the nationality for a player (one-on-one games).
       return opponent
-        ? { id: opponent.id, name: opponent.name, acronym: opponent.acronym || opponent.name, imageUrl: opponent.image_url, location: opponent.location }
-        : { id: null, name: t("match.tbd"), acronym: t("match.tbd"), imageUrl: null, location: null };
+        ? {
+            id: opponent.id,
+            name: opponent.name,
+            acronym: opponent.acronym || opponent.name,
+            imageUrl: opponent.image_url,
+            location: opponent.location,
+            country: (entry.type === "Player" ? opponent.nationality : opponent.location) || null,
+            isPlayer: entry.type === "Player",
+          }
+        : { id: null, name: t("match.tbd"), acronym: t("match.tbd"), imageUrl: null, location: null, country: null, isPlayer: false };
     })
   );
 
   const scores = computed(() =>
-    teams.value.map((team) => match.value.results?.find((result) => result.team_id === team.id)?.score ?? 0)
+    teams.value.map((team) => match.value.results?.find((result) => (result.team_id ?? result.player_id) === team.id)?.score ?? 0)
   );
 
   const status = computed(() => match.value.status); // not_started | running | finished | canceled | postponed
