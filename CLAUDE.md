@@ -131,7 +131,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - Logic lives in `useMatchDetails`; the component is layout. Keep it that way.
 - Other modals stack on top of it (player card, past match result). Closing one goes back one step.
 - Light and dark theme follow the site switch. Dark styles key off an ancestor `[data-theme="dark"]`.
-- Streams are quiet rows ("Twitch/channel"), never a big banner.
+- Streams are grouped by platform (Twitch, YouTube, Kick…), each stream a compact chip (channel,
+  language, Official), never a big banner. The highlighted one: a Portuguese stream for Portuguese
+  visitors when there is one, otherwise the official stream (`primaryStream` in `useMatchDetails`).
 
 ### Share tags (Open Graph)
 

@@ -16,7 +16,7 @@
             <span class="recent-league">{{ match.league.name }}</span>
             <span class="recent-date">{{ formatDate(match.end_at || match.begin_at || match.scheduled_at) }}</span>
           </span>
-          <span v-for="(opponent, index) in match.opponents" :key="index" class="recent-team">
+          <span v-for="(opponent, index) in match.opponents" :key="index" class="recent-team" :class="`team-${index}`">
             <span class="team-logo">
               <img
                 v-if="opponentImage(opponent)"
@@ -214,6 +214,74 @@ const { open } = useMatchModal();
 
   .recent-item:hover {
     background: var(--bg-tertiary, #2a2a2a);
+  }
+}
+
+/* Phones: each result in two lines (league and date, then both teams with the score in the middle),
+   at its natural height instead of sharing the panel's fixed height. */
+@media (max-width: 700px) {
+  .recent-matches {
+    height: auto;
+  }
+
+  .recent-list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .recent-row {
+    flex: none;
+  }
+
+  .recent-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 4px;
+    padding: 10px 12px 10px 18px;
+  }
+
+  .recent-meta {
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+
+  .recent-team {
+    gap: 8px;
+    min-width: 0;
+
+    // The second team mirrors the first, so the two scores meet in the middle.
+    &.team-1 {
+      flex-direction: row-reverse;
+    }
+
+    &.team-1 .acronym {
+      text-align: right;
+    }
+
+    // A dash between the two scores, which meet in the middle.
+    &.team-0 .score::after {
+      margin: 0 -12px 0 8px;
+      opacity: 0.4;
+      content: "–";
+    }
+  }
+
+  .team-logo {
+    width: 24px;
+
+    img {
+      max-width: 24px;
+      max-height: 20px;
+    }
+  }
+
+  .acronym {
+    font-size: 16px;
+  }
+
+  .score {
+    font-size: 16px;
   }
 }
 </style>

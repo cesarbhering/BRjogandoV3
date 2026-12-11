@@ -7,8 +7,12 @@
       :title="$t('home.heroTitle')"
       :text="$t('home.heroText')"
       image="/images/home/hero.webp"
-    />
-    <div class="home-container game-row-wrap">
+      compact-on-mobile
+    >
+      <!-- Phones: a game picker (button + dropdown) instead of the big cards below. -->
+      <div class="mobile-picker"><HomeGamePickerDropdown /></div>
+    </HomeBanner>
+    <div class="home-container game-row-wrap hide-on-mobile">
       <div class="game-row" role="group" :aria-label="$t('home.gamesLabel')">
         <HomeGameCard
           v-for="game in FEATURED_GAMES"
@@ -35,7 +39,12 @@
         <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
       </div>
       <p v-else-if="!liveMatches.length" class="home-container section-empty">{{ $t("home.noLiveMatches") }}</p>
-      <div v-else class="live-wide">
+      <template v-else>
+      <!-- Phones: a compact scoreboard list; larger screens: the carousel. -->
+      <div class="live-mobile">
+        <HomeLiveList :matches="liveMatches" />
+      </div>
+      <div class="live-wide hide-on-mobile">
         <v-slide-group show-arrows class="live-carousel">
           <v-slide-group-item v-for="match in liveMatches" :key="match.id">
             <div class="live-item">
@@ -44,6 +53,7 @@
           </v-slide-group-item>
         </v-slide-group>
       </div>
+      </template>
     </section>
 
     <!-- PRÓXIMAS PARTIDAS -->
@@ -89,27 +99,28 @@
           :match-info="match"
           :class="{ 'is-revealed': index >= revealedFrom }"
         />
+        <!-- Inside the grid, so on phones it stays with the cards, before the chat and recent results. -->
+        <div v-if="hiddenUpcomingCount > 0" class="load-more">
+          <button
+            type="button"
+            class="load-more-button"
+            :class="{ 'is-loading': loadingMore }"
+            :aria-busy="loadingMore"
+            :disabled="loadingMore"
+            @click="loadMoreUpcoming"
+          >
+            <template v-if="loadingMore">
+              <v-progress-circular size="18" width="2" indeterminate />
+              {{ $t("home.loadingMore") }}
+            </template>
+            <template v-else>
+              {{ $t("home.loadMore") }}
+              <i class="fa-solid fa-chevron-down" aria-hidden="true" />
+            </template>
+          </button>
+        </div>
       </div>
 
-      <div v-if="hiddenUpcomingCount > 0" class="load-more">
-        <button
-          type="button"
-          class="load-more-button"
-          :class="{ 'is-loading': loadingMore }"
-          :aria-busy="loadingMore"
-          :disabled="loadingMore"
-          @click="loadMoreUpcoming"
-        >
-          <template v-if="loadingMore">
-            <v-progress-circular size="18" width="2" indeterminate />
-            {{ $t("home.loadingMore") }}
-          </template>
-          <template v-else>
-            {{ $t("home.loadMore") }}
-            <i class="fa-solid fa-chevron-down" aria-hidden="true" />
-          </template>
-        </button>
-      </div>
     </section>
 
     <!-- ÚLTIMAS NOVIDADES -->
@@ -191,7 +202,12 @@ const brazilFilter =(matches) => (showOnlyBrazilian.value ? matches.filter(hasBr
 
 const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videogame?.slug === selectedGame.value) : matches);
 
-const liveMatches = computed(() => byGame(brazilFilter(gamesStore.runningMatches)));
+// S-tier (the biggest events) lead the live carousel; the rest keep the server's order (by start time).
+const isSTier = (match) => String(match.tournament?.tier || "").toLowerCase() === "s";
+const liveMatches = computed(() => {
+  const list = byGame(brazilFilter(gamesStore.runningMatches));
+  return [...list.filter(isSTier), ...list.filter((match) => !isSTier(match))];
+});
 
 const upcomingMatches = computed(() => {
   return byGame(brazilFilter(gamesStore.upcomingMatches));
@@ -202,11 +218,12 @@ const upcomingMatches = computed(() => {
 // isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
 const { width } = useDisplay();
 const SIDEBAR_ROWS = 6;
-const gridColumns = computed(() => (width.value > 1279 ? 4 : width.value > 999 ? 3 : width.value > 700 ? 2 : 1));
+const phone = computed(() => width.value <= 700);
+const gridColumns = computed(() => (width.value > 1279 ? 4 : width.value > 999 ? 3 : 2));
 const initialUpcoming = computed(() => {
-  const cols = gridColumns.value;
-  // One column: two cards sit above the sidebar, then one below it.
-  return cols === 1 ? 3 : (cols - 1) * SIDEBAR_ROWS + cols;
+  // Phones: two columns, the chat and recent results come after the cards; start with three rows.
+  if (phone.value) return 6;
+  return (gridColumns.value - 1) * SIDEBAR_ROWS + gridColumns.value;
 });
 const extraBatches = ref(0);
 const upcomingLimit = computed(() => initialUpcoming.value + extraBatches.value * gridColumns.value * 3);
@@ -302,15 +319,12 @@ const articles = computed(() =>
 <style lang="scss" scoped>
 // Three card rows match the chat height (702px).
 $card-height: 218px;
+$card-height-phone: 170px;
 $gap: 24px;
 
 .home {
   background-color: var(--brj-cold-gray);
   font-family: var(--brj-font);
-
-  @media (max-width: 1279px) {
-    padding-top: 64px; // the mobile header is fixed
-  }
 }
 
 .home-container {
@@ -343,6 +357,26 @@ $gap: 24px;
   text-align: center;
 }
 
+/* ---- Mobile game picker (replaces the game cards on small screens) ---- */
+.mobile-picker {
+  @media (min-width: 961px) {
+    display: none;
+  }
+}
+
+.game-row-wrap.hide-on-mobile,
+.live-wide.hide-on-mobile {
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+.live-mobile {
+  @media (min-width: 961px) {
+    display: none;
+  }
+}
+
 /* ---- Game cards, overlapping the bottom of the hero ---- */
 .game-row-wrap {
   position: relative;
@@ -360,6 +394,7 @@ $gap: 24px;
     padding: 8px var(--brj-gutter) 12px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scrollbar-width: none; // swiped, not dragged
 
     > * {
       scroll-snap-align: start;
@@ -444,10 +479,15 @@ $gap: 24px;
 /* ---- Próximas partidas: cards fill the space under the sidebar ---- */
 .upcoming-grid {
   display: grid;
-  // Three cards per row beside the sidebar on desktop.
+  // Three cards per row beside the sidebar on desktop. Rows take their content's height: cards are
+  // $card-height each, and "Load more" (also in the grid) only its own.
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: $card-height;
   gap: $gap;
+
+  > :deep(.big-card),
+  > .upcoming-skeleton {
+    height: $card-height;
+  }
 
   @media (max-width: 1279px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -457,8 +497,15 @@ $gap: 24px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  // Phones: two narrower cards per row (Big.vue has a compact layout for this width).
   @media (max-width: 700px) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    > :deep(.big-card),
+    > .upcoming-skeleton {
+      height: $card-height-phone;
+    }
   }
 }
 
@@ -471,10 +518,12 @@ $gap: 24px;
   grid-row: 1 / span 6;
   min-height: 0;
 
-  // One column: after the first two cards.
+  // One column (phones): after every card and "Load more", so the page reads live matches, upcoming
+  // matches, chat, recent results, news.
   @media (max-width: 700px) {
-    grid-column: 1;
-    grid-row: 3 / span 6;
+    grid-column: 1 / -1;
+    grid-row: auto;
+    order: 1;
   }
 }
 
@@ -482,6 +531,17 @@ $gap: 24px;
 .sidebar-recent {
   flex-shrink: 0;
   height: calc(3 * #{$card-height} + 2 * #{$gap});
+}
+
+// Phones: the chat a comfortable fixed height, recent results as tall as their rows.
+@media (max-width: 700px) {
+  .sidebar-chat {
+    height: 460px;
+  }
+
+  .sidebar-recent {
+    height: auto;
+  }
 }
 
 .upcoming-skeleton {
@@ -493,14 +553,15 @@ $gap: 24px;
   align-self: center;
 
   @media (max-width: 700px) {
-    grid-column: 1;
+    grid-column: 1 / -1;
   }
 }
 
 .load-more {
   display: flex;
+  grid-column: 1 / -1;
   justify-content: center;
-  margin-top: 32px;
+  margin-top: 8px;
 }
 
 // Cards revealed by "Load more" fade up as the grid expands.

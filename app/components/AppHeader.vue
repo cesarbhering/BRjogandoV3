@@ -80,7 +80,7 @@
         class="theme-switch mobile"
       ></v-switch>
 
-      <v-app-bar-nav-icon :aria-label="$t('nav.label')" @click.stop="drawer = !drawer"></v-app-bar-nav-icon>
+      <v-app-bar-nav-icon class="nav-icon" :aria-label="$t('nav.label')" @click.stop="drawer = !drawer"></v-app-bar-nav-icon>
     </template>
   </v-app-bar>
 
@@ -122,6 +122,7 @@ const drawer = ref(false);
 // The home page filters its match lists by ?game= and scrolls to the game's live or upcoming matches.
 const gamesStore = useGamesStore();
 const gameLink = (slug) => ({ path: "/", query: { game: slug }, hash: gameSectionHash(slug, gamesStore.runningMatches) });
+
 </script>
 
 <style lang="scss" scoped>
@@ -252,9 +253,15 @@ const gameLink = (slug) => ({ path: "/", query: { game: slug }, hash: gameSectio
   flex-shrink: 0;
 }
 
+// Scrolls away with the page on phones (not fixed), so the content gets the whole screen.
 .mobile-header {
-  position: fixed !important;
+  position: relative !important;
   background-color: var(--brj-alt-blue) !important;
+
+  // The bar is always navy: the menu icon is white in light theme too (Vuetify would make it dark).
+  .nav-icon {
+    color: var(--brj-white) !important;
+  }
 
   .header-logo {
     margin-left: 12px;

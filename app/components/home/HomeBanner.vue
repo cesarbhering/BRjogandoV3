@@ -1,10 +1,12 @@
 <template>
   <!-- Full-width banner: Degradê/Azul with a game image blended on top, Hero title and text. -->
-  <section class="home-banner" :class="`is-${size}`" :style="{ '--banner-image': `url(${image})` }">
+  <section class="home-banner" :class="[`is-${size}`, { 'is-compact-mobile': compactOnMobile }]" :style="{ '--banner-image': `url(${image})` }">
     <div class="banner-content">
       <h1 v-if="headingLevel === 1" class="banner-title">{{ title }}</h1>
       <h2 v-else class="banner-title">{{ title }}</h2>
       <p class="banner-text">{{ text }}</p>
+      <!-- Extra content under the text, e.g. the mobile game picker. -->
+      <slot />
     </div>
   </section>
 </template>
@@ -17,6 +19,8 @@ defineProps({
   // "hero" (top of the page, 541px tall) or "banner" (437px).
   size: { type: String, default: "banner" },
   headingLevel: { type: Number, default: 2 },
+  // On small screens, no room reserved for the game cards (a mobile game picker replaces them).
+  compactOnMobile: { type: Boolean, default: false },
 });
 </script>
 
@@ -65,6 +69,11 @@ defineProps({
 
     .is-hero & {
       padding-bottom: 181px; // 149px of game cards overlap + 32px breathing room
+    }
+
+    .is-hero.is-compact-mobile & {
+      padding-top: 32px;
+      padding-bottom: 28px;
     }
   }
 }

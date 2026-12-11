@@ -90,29 +90,37 @@
         <!-- Everything about the match, in one column. Each section is an accordion, open at first
              (the road to the title starts closed). -->
         <div class="arena-main">
-          <!-- Watch: one quiet row per stream -->
+          <!-- Watch: streams grouped by platform, as compact chips; the highlighted one (a Portuguese stream
+               for Portuguese visitors, else the official one; see useMatchDetails) first, with an accent. -->
           <details class="block" open>
             <summary class="block-title is-toggle">
               <span>{{ d.isLive.value ? $t("matchView.liveOn") : $t("matchView.willStreamOn") }}</span>
               <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
             </summary>
             <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
-            <ul v-else class="streams">
-              <li v-for="stream in orderedStreams" :key="stream.url">
-                <a :href="stream.url" target="_blank" rel="noopener" class="stream" :class="{ primary: stream === d.primaryStream.value }">
-                  <i :class="stream.icon" class="stream-icon" aria-hidden="true" />
-                  <span class="stream-name">
-                    {{ stream.platform }}<span v-if="stream.channel" class="stream-channel">/{{ stream.channel }}</span>
-                  </span>
-                  <span v-if="stream.language" class="stream-tag">{{ stream.language.toUpperCase() }}</span>
-                  <span v-if="stream.official" class="stream-tag">{{ $t("match.official") }}</span>
-                  <span class="stream-go">
-                    {{ d.isLive.value ? $t("matchView.watch") : $t("matchView.open") }}
-                    <v-icon size="14" aria-hidden="true">mdi-arrow-top-right</v-icon>
-                  </span>
-                </a>
-              </li>
-            </ul>
+            <div v-else class="stream-groups">
+              <div v-for="group in d.streamGroups.value" :key="group.platform" class="stream-group">
+                <span class="stream-provider"><i :class="group.icon" aria-hidden="true" />{{ group.platform }}</span>
+                <ul class="stream-chips">
+                  <li v-for="stream in group.streams" :key="stream.url">
+                    <a
+                      :href="stream.url"
+                      target="_blank"
+                      rel="noopener"
+                      class="stream-chip"
+                      :class="{ primary: stream === d.primaryStream.value }"
+                      :title="`${group.platform}${stream.channel ? `/${stream.channel}` : ''}`"
+                    >
+                      <v-icon v-if="stream === d.primaryStream.value" size="15" class="chip-play" aria-hidden="true">mdi-play</v-icon>
+                      <span class="chip-label">{{ stream.channel || (stream.language ? stream.language.toUpperCase() : $t("matchView.open")) }}</span>
+                      <span v-if="stream.channel && stream.language" class="stream-tag">{{ stream.language.toUpperCase() }}</span>
+                      <span v-if="stream.official" class="stream-tag">{{ $t("match.official") }}</span>
+                      <v-icon size="13" class="chip-go" aria-hidden="true">mdi-arrow-top-right</v-icon>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </details>
 
           <!-- Lineups -->
@@ -251,8 +259,6 @@ const finalLabel = computed(() => {
   return t("matchView.final");
 });
 
-// The main stream first, then the others.
-const orderedStreams = computed(() => (d.primaryStream.value ? [d.primaryStream.value, ...d.otherStreams.value] : []));
 
 const pad = (n) => String(n).padStart(2, "0");
 const countdownUnits = computed(() => {
@@ -329,6 +335,15 @@ const countdownUnits = computed(() => {
   min-height: 0;
   overflow-y: auto;
   scrollbar-color: var(--a-line) transparent;
+
+  /* Phones scroll by touch: no scrollbar eating into the full-screen modal's width. */
+  .mobile & {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 }
 
 /* ---- Top bar (floats over the scoreboard) ---- */
@@ -859,6 +874,12 @@ const countdownUnits = computed(() => {
   overflow-x: auto;
   scrollbar-width: none;
 
+  /* On phones the facts wrap to a second line instead of scrolling sideways (it hid the last ones). */
+  .mobile & {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
   :deep(.badge) {
     border: 0;
     background: none;
@@ -968,25 +989,66 @@ details:not([open]) > .block-title.is-toggle {
 }
 
 /* Streams: quiet rows */
-.streams {
+/* Streams: one line per platform, its streams as chips that wrap. */
+.stream-groups {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.stream-group {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+
+  .mobile & {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+.stream-provider {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 34px;
+  color: var(--a-muted);
+  font-size: 13px;
+  font-weight: 600;
+
+  i {
+    width: 16px;
+    text-align: center;
+  }
+
+  .mobile & {
+    min-height: 0;
+  }
+}
+
+.stream-chips {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.stream {
-  display: flex;
-  gap: 10px;
+.stream-chip {
+  display: inline-flex;
+  gap: 6px;
   align-items: center;
-  padding: 10px 14px;
-  border-radius: 10px;
+  max-width: 100%;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
   background: var(--a-tile);
   box-shadow: inset 0 0 0 1px var(--a-line);
   color: var(--a-text);
-  font-size: 14px;
+  font-size: 13px;
   text-decoration: none;
   transition: background 0.15s, box-shadow 0.15s;
 
@@ -996,31 +1058,33 @@ details:not([open]) > .block-title.is-toggle {
   }
 
   &.primary {
-    box-shadow: inset 3px 0 0 var(--a-blue), inset 0 0 0 1px var(--a-line);
+    padding-left: 8px;
+    box-shadow: inset 0 0 0 2px var(--a-blue);
+    font-weight: 700;
 
     .is-live & {
-      box-shadow: inset 3px 0 0 var(--a-live), inset 0 0 0 1px var(--a-line);
+      box-shadow: inset 0 0 0 2px var(--a-live);
     }
   }
 }
 
-.stream-icon {
-  width: 18px;
-  color: var(--a-muted);
-  text-align: center;
+.chip-play {
+  color: var(--a-blue);
+
+  .is-live & {
+    color: var(--a-live);
+  }
 }
 
-.stream-name {
+.chip-label {
   min-width: 0;
   overflow: hidden;
-  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.stream-channel {
+.chip-go {
   color: var(--a-muted);
-  font-weight: 400;
 }
 
 .stream-tag {
@@ -1032,29 +1096,6 @@ details:not([open]) > .block-title.is-toggle {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-}
-
-.stream-go {
-  display: inline-flex;
-  flex-shrink: 0;
-  gap: 2px;
-  align-items: center;
-  margin-left: auto;
-  color: var(--a-muted);
-  font-size: 12px;
-
-  .v-icon {
-    color: inherit;
-  }
-
-  .stream:hover & {
-    color: var(--a-text);
-  }
-
-  .is-live .primary & {
-    color: var(--a-live);
-    font-weight: 700;
-  }
 }
 
 /* Lineups */

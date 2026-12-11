@@ -22,10 +22,13 @@ const STREAM_PLATFORMS = [
 ];
 
 // The channel in a stream URL: twitch.tv/esl_csgo -> "esl_csgo", youtube.com/@MLBBeSports/live ->
-// "@MLBBeSports", sooplive.com/station/zodiactv -> "zodiactv".
+// "@MLBBeSports", sooplive.com/station/zodiactv -> "zodiactv". A video link (youtube.com/watch?v=…,
+// youtu.be/…) names no channel: null, and the modal shows the stream's language instead.
 function streamChannel(url) {
   try {
-    const parts = new URL(url).pathname.split("/").filter(Boolean);
+    const { hostname, pathname } = new URL(url);
+    const parts = pathname.split("/").filter(Boolean);
+    if (/youtu\.be$/.test(hostname) || ["watch", "live", "embed", "shorts"].includes(parts[0])) return null;
     const index = ["station", "channel", "c", "user"].includes(parts[0]) ? 1 : 0;
     return parts[index] ? decodeURIComponent(parts[index]) : null;
   } catch {
@@ -113,8 +116,31 @@ export function useMatchDetails(matchRef) {
         return { url: stream.raw_url, channel: streamChannel(stream.raw_url), language: stream.language, official: stream.official, main: stream.main, platform, icon };
       })
   );
-  const primaryStream = computed(() => streams.value.find((s) => s.main) || streams.value.find((s) => s.official) || streams.value[0] || null);
+  // The stream to highlight: for a Portuguese visitor, a Portuguese stream when there is one;
+  // otherwise the official one (PandaScore's "main" breaks ties), else the first.
+  const primaryStream = computed(() => {
+    const list = streams.value;
+    const best = (candidates) =>
+      candidates.find((s) => s.official && s.main) || candidates.find((s) => s.official) || candidates.find((s) => s.main) || candidates[0] || null;
+    if (String(locale.value).startsWith("pt")) {
+      const portuguese = best(list.filter((s) => String(s.language || "").toLowerCase().startsWith("pt")));
+      if (portuguese) return portuguese;
+    }
+    return best(list);
+  });
   const otherStreams = computed(() => streams.value.filter((s) => s !== primaryStream.value));
+
+  // Streams grouped by platform (Twitch, YouTube, Kick…), the highlighted stream's group first and
+  // that stream first in it.
+  const streamGroups = computed(() => {
+    const groups = new Map();
+    const ordered = primaryStream.value ? [primaryStream.value, ...otherStreams.value] : [];
+    for (const stream of ordered) {
+      if (!groups.has(stream.platform)) groups.set(stream.platform, { platform: stream.platform, icon: stream.icon, streams: [] });
+      groups.get(stream.platform).streams.push(stream);
+    }
+    return [...groups.values()];
+  });
 
   // ---- Rosters (loaded once per match, kept by id in the store) --------------------
   const rosters = computed(() => gamesStore.rosters[match.value.id]);
@@ -154,7 +180,7 @@ export function useMatchDetails(matchRef) {
   return {
     match, teams, scores, status, isLive, isFinished, winnerIndex, bestOf,
     startsIn, awaitingStart, game, eventTitle, stage, tier,
-    streams, primaryStream, otherStreams,
+    streams, primaryStream, otherStreams, streamGroups,
     rosters, activePlayers, selectedPlayer, openPlayer,
     chatRoom, chatDetached, detachChat, bringChatBack,
     linkCopied, share,

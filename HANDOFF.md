@@ -3,6 +3,37 @@
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`. The newest session comes first.
 
+## Session of 2026-12-11 (after deploy): mobile layout
+
+- The live carousel puts S-tier matches first; the rest keep their order.
+- Phones:
+  - no scrollbars on the page or in the full-screen modal (touch scrolling)
+  - the modal's tournament facts wrap onto two lines instead of scrolling sideways, which hid the
+    last ones
+- Mobile game picker: the owner chose **button + dropdown** (`HomeGamePickerDropdown` in the hero, at
+  960 px and below; the big game cards stay on desktop). The menu option was deleted.
+- Mobile header: scrolls away with the page (it was fixed), and the menu icon is white in light theme
+  too (it was invisible).
+- Mobile order: live, upcoming (with "Load more"), chat, recent results, news. "Load more" now sits
+  inside the upcoming grid; rows take their content's height, and cards keep `$card-height`.
+- Live matches on phones (960 px and below): a compact scoreboard list (`components/home/live/List.vue`,
+  helper `utils/liveMatch.js`), with the first 4 matches and "Show all N live matches". The S-Tier tag
+  sits above the score. The desktop carousel is unchanged. Swipe cards and a featured card were
+  compared and deleted.
+- Phones (≤ 700 px):
+  - upcoming matches in two columns, with a compact card (shorter header, teams one per line,
+    170 px tall); starts with 6 cards and "Load more" adds 6
+  - recent results take two lines each (league and date, then both teams with the score in the
+    middle) at natural height
+- Match modal streams:
+  - grouped by platform as chips; YouTube video links show their language instead of "watch"
+  - highlighted: a Portuguese stream for Portuguese visitors when there is one, otherwise the
+    official one
+- Dark theme: dark team logos (FURIA, Spirit) are hard to see on the list's dark rows. A light
+  backdrop behind logos in dark mode was not tried yet.
+- The "Não autorizado" toast seen in local screenshots is the Nuxt/Vite DevTools overlay
+  (development only, in the Mac's language), not the app.
+
 ## Session of 2026-12-11 (end): deployed
 
 - The owner deployed on the VPS with Coolify, behind Cloudflare through a Cloudflare Tunnel (SSL

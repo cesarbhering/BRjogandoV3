@@ -9,7 +9,7 @@
       </div>
       <div v-if="specialMatchName" class="stage-band">
         <span class="stage-name">{{ specialMatchName }}</span>
-        <span v-if="waiting" class="stage-countdown">{{ $t("cards.waitingToStart") }}</span>
+        <span v-if="waiting" class="stage-countdown is-waiting">{{ $t("cards.waitingToStart") }}</span>
         <span v-else-if="countdown" class="stage-countdown" :aria-label="countdown">
           <!-- Poppins has no tabular digits, so each digit gets a fixed-width slot and the clock stays still. -->
           <span v-for="(char, i) in countdown" :key="i" :class="{ digit: char !== ':' }" aria-hidden="true">{{ char }}</span>
@@ -352,5 +352,97 @@ function videoGameImage(videogameName) {
   font-weight: 600;
   line-height: 18px;
   vertical-align: 1px;
+}
+
+/* Phones: two cards per row (about 170px wide each). Smaller header and text, and the two teams one
+   per line, since side by side the names wouldn't fit. */
+@media (max-width: 700px) {
+  .card-header {
+    height: 62px;
+  }
+
+  .header-tags {
+    top: 6px;
+    left: 6px;
+  }
+
+  .stage-band {
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+  }
+
+  .stage-name,
+  .stage-countdown {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // "Waiting to start" doesn't fit beside the stage at this width; the countdown digits do.
+  .stage-countdown.is-waiting {
+    display: none;
+  }
+
+  .live-indicator {
+    top: 6px;
+    right: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+
+  .live-dot {
+    width: 12px;
+    height: 12px;
+
+    &::after {
+      inset: 2px;
+    }
+  }
+
+  .card-body {
+    gap: 4px;
+    padding: 8px 10px;
+    text-align: left;
+  }
+
+  .match-info {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .rescheduled {
+    margin-left: 4px;
+    padding: 0 5px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+
+  .opponents {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin: auto 0 0;
+  }
+
+  .team.team-0,
+  .team.team-1 {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+
+  .team-logo {
+    max-width: 22px;
+    max-height: 18px;
+  }
+
+  .acronym {
+    font-size: 15px;
+  }
+
+  .versus {
+    display: none;
+  }
 }
 </style>
