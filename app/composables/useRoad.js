@@ -5,21 +5,7 @@
 
 const REFRESH_LIVE_MS = 60 * 1000;
 
-// PandaScore names rounds in English ("Lower bracket round 3", "Grand final"). Portuguese visitors
-// get them translated piece by piece; unknown words stay as they are.
-const PT_ROUND_WORDS = [
-  [/grand final/i, "grande final"],
-  [/3rd place decider|third place( match| decider)?|3rd place( match)?/i, "disputa de 3º lugar"],
-  [/upper bracket/i, "chave superior"],
-  [/lower bracket/i, "chave inferior"],
-  [/quarterfinals?/i, "quartas de final"],
-  [/semifinals?/i, "semifinal"],
-  [/round of 16/i, "oitavas de final"],
-  [/\bfinals?\b/i, "final"],
-  [/\bround\b/i, "rodada"],
-  [/\bmatch\b/i, "jogo"],
-  [/\bdecider\b/i, "decisivo"],
-];
+import { translateRound } from "#shared/utils/rounds";
 
 export function useRoad(matchRef) {
   const match = computed(() => toValue(matchRef));
@@ -54,13 +40,7 @@ export function useRoad(matchRef) {
   onBeforeUnmount(() => clearInterval(timer));
 
   // ---- Names ---------------------------------------------------------------------------------
-  function translate(label) {
-    if (!label) return "";
-    if (!String(locale.value).startsWith("pt")) return label;
-    let text = label;
-    for (const [pattern, word] of PT_ROUND_WORDS) text = text.replace(pattern, word);
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  }
+  const translate = (label) => translateRound(label, locale.value);
 
   // Inside a section the header already says "Upper/Lower bracket", so columns drop it.
   const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);

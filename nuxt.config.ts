@@ -20,6 +20,9 @@ export default defineNuxtConfig({
     pandascoreToken: "",
     public: {
       gtagId: 'G-54X94ZFNWQ',
+      // Absolute base of share links and images (og:url, og:image). Set NUXT_PUBLIC_SITE_URL in
+      // production; when empty, the request's own origin is used (fine in development).
+      siteUrl: "",
     }
   },
 

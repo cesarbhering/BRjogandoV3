@@ -36,7 +36,7 @@ function streamChannel(url) {
 export function useMatchDetails(matchRef) {
   const match = computed(() => toValue(matchRef));
   const gamesStore = useGamesStore();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   // ---- Teams and score ----------------------------------------------------------
   const teams = computed(() =>
@@ -137,7 +137,10 @@ export function useMatchDetails(matchRef) {
   // ---- Share --------------------------------------------------------------------------
   const linkCopied = ref(false);
   async function share() {
-    const url = `${window.location.origin}/partida/${match.value.id}`;
+    // The sharer's language rides along (?lang=pt-BR): the preview WhatsApp, X or Discord builds
+    // from the link is then in their language (see usePageSeo), not always English.
+    const lang = String(locale.value).startsWith("pt") ? "?lang=pt-BR" : "";
+    const url = `${window.location.origin}/partida/${match.value.id}${lang}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {

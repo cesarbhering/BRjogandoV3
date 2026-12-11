@@ -1,4 +1,4 @@
-// One match by id, for links that open the match modal (?match=<id>):
+// One match by id, for links that open the match modal (?match=<id>) and for the page's share tags:
 // GET /api/matches/<PandaScore match id>
 // From the live lists, or PandaScore cached for a minute (server/live/lookup.js).
 import { parseId } from "../../../match-posts";

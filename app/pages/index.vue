@@ -141,18 +141,8 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
-useSeoMeta({
-  title: "BRjogando",
-  ogTitle: "BRjogando",
-  description: () => t("seo.description"),
-  ogDescription: () => t("seo.description"),
-  ogImage: "/Logo-Default.png",
-  ogUrl: "brjogando.com.br",
-  twitterCard: "summary_large_image",
-  twitterTitle: "BRjogando",
-  twitterDescription: () => t("seo.description"),
-  twitterImage: "/Logo-Default.png",
-});
+// Title and share tags: the home page, or the match in ?match= (links shared as /partida/<id>).
+await usePageSeo();
 
 onBeforeMount(() => {
   gamesStore.fetchRunningMatches();

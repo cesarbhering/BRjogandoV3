@@ -53,7 +53,26 @@ Open from this session:
     title starts closed), with chevrons pointing up/down
   - a "Today" tag on road matches still to be played today
   - the host country (flag and name) in the lower third for LAN events; PandaScore has no city
-- Then the "Today" tag became solid yellow.
+- Then:
+  - the "Today" tag became solid yellow
+  - share tags: the home page had a relative `og:image` (crawlers ignore those), and match links had
+    no tags of their own. Now `/partida/<id>` shows the match's title, description and a generated
+    1200×630 image (`/og/match/<id>.png`), in English or Portuguese.
+  - new dependencies `satori@0.63.2` and `@resvg/resvg-js@2.6.2`. resvg-js is a native binary, so
+    the production server installs its own build.
+  - production needs `NUXT_PUBLIC_SITE_URL=https://brjogando.com.br`
+  - defenses on the public image route: only listed matches are drawn (others get the generic
+    logo), one drawing at a time, 6 new drawings per visitor per minute, 100 images kept. Unknown
+    match ids are remembered for 10 minutes, so made-up ids don't spend PandaScore requests.
+  - a shared link to a match that has left our lists (an older result) shows the generic image
+  - share-tag language: the share button adds the sharer's language to the link (`?lang=pt-BR`);
+    otherwise Accept-Language, then English. Visitor language or GeoLite2 can't work: previews are
+    fetched by the apps' servers. The `?lang` only sets the tags; the page itself still follows the
+    visitor's own choice.
+  - the match image lost its green and yellow stripe, and the logos are bigger. The home image is
+    the logo on black (`public/og-home.png`).
+  - to test for real once deployed: the Facebook Sharing Debugger, X's card validator, or paste a
+    link in WhatsApp. They can't reach localhost.
 - **"Brazilian" is broad**: any team with one Brazilian player counts (G2 Valorant shows a flag).
   If the owner wants "mostly Brazilian" (e.g. 3 of 5 players), `brazil.js` would need roster counts.
 - PandaScore sometimes leaves out bracket links (an upper-bracket loss going to the lower bracket)

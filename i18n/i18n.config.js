@@ -6,6 +6,9 @@ export default defineI18nConfig(() => ({
     en: {
       seo: {
         description: 'The games that matter, when they matter.',
+        matchUpcoming: '{event}. Starts {when} (Brasília time). Streams, lineups, live chat and the road to the title.',
+        matchLive: 'Live now: {event}. Streams, lineups, live chat and the road to the title.',
+        matchFinished: 'Final result: {event}. Head-to-head, lineups and the road to the title.',
       },
       header: {
         switchLanguage: 'Mudar para português',
@@ -284,6 +287,9 @@ export default defineI18nConfig(() => ({
     'pt-BR': {
       seo: {
         description: 'Jogos que importam, na hora que importam.',
+        matchUpcoming: '{event}. Começa {when} (horário de Brasília). Transmissões, escalações, chat ao vivo e o caminho até o título.',
+        matchLive: 'Ao vivo agora: {event}. Transmissões, escalações, chat ao vivo e o caminho até o título.',
+        matchFinished: 'Resultado final: {event}. Confronto direto, escalações e o caminho até o título.',
       },
       header: {
         switchLanguage: 'Switch to English',

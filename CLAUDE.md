@@ -129,6 +129,30 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - Light and dark theme follow the site switch. Dark styles key off an ancestor `[data-theme="dark"]`.
 - Streams are quiet rows ("Twitch/channel"), never a big banner.
 
+### Share tags (Open Graph)
+
+- `usePageSeo` (called by `pages/index.vue`) renders the title, description, `og:*`, `twitter:*` and
+  canonical tags on the server: the home page's, or a match's when the URL has `?match=<id>`. Shared
+  links are `/partida/<id>`, which 301-redirects there; crawlers follow it and don't run JavaScript.
+- A match's image is drawn on demand at `/og/match/<id>.png` (`server/og/render.js`: satori → SVG,
+  resvg → PNG). Fonts and the logo live in `server/assets/`; team logos and flags are fetched and
+  embedded by the server. resvg can't read WebP, so a WebP logo falls back to initials. The home
+  page (and the image route's fallback) uses `public/og-home.png`: the logo on `--brj-black-piano`,
+  lettering `--brj-white`, arrow `--brj-flag-yellow`, generated once from `Logo-Default.png`.
+- Language of the tags: previews are fetched by the apps' servers (no cookie; a data centre's IP),
+  so neither the reader's system language nor GeoLite2 can tell. The share button puts the sharer's
+  language in the link (`/partida/<id>?lang=pt-BR`); `usePageSeo` uses `?lang`, then the saved choice,
+  then the request's Accept-Language, then English. Round names are translated with
+  `shared/utils/rounds.js`, shared with the road to the title.
+- Drawing takes about 0.25 s of CPU, during which the server does nothing else (chat included). The
+  public route defends itself; keep these when changing it:
+  - only matches in the live lists are drawn; any other id gets the generic logo (no PandaScore call)
+  - one drawing at a time
+  - 6 new drawings per visitor per minute; past that, the last image or the generic one, never an error
+  - images kept a minute while live, ten minutes otherwise, 100 at most, newest version per match
+- `findMatch` (`server/live/lookup.js`) remembers unknown ids (404) for ten minutes.
+- Tags need absolute URLs: set `NUXT_PUBLIC_SITE_URL` in production.
+
 ### Code style
 
 - Comments say why, in plain English. Keep them up to date when you move or rename things.
@@ -153,5 +177,6 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 | `API_PANDASCORE_TOKEN` | PandaScore token (read by Nitro) |
 | `NUXT_PANDASCORE_TOKEN` | Optional override for Nitro routes |
 | `NUXT_ADMIN_TOKEN` | Password for `/admin` (required in production) |
+| `NUXT_PUBLIC_SITE_URL` | Base of share links and images, e.g. `https://brjogando.com.br` (production) |
 | `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
 | `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (e.g. `x-real-ip`) |
