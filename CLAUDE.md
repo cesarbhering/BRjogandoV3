@@ -26,11 +26,16 @@ app/components/modals/   MatchModal (the match modal), MatchModalHost, PlayerCar
                          HeadToHead, MatchPosts, MatchLinks, TournamentInfo
 app/composables/         useMatchDetails (all match modal logic), useMatchModal (?match= in the URL),
                          useChat, useChatWindow (detached chat windows), useDarkMode, useLocaleSwitch
-app/pages/               index, chat (detached chat window), admin, partida/[id], institutional/*
-server/api/              matches (lists), matches/[id] (+ posts, links, summary), rosters,
-                         tournaments/[id]/road, head-to-head, players/[id], news, admin/*
+app/components/home/live/ Board (desktop live matches), Tile (its tiles), List (phones, game pages)
+app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]),
+                         institutional/*
+app/utils/               liveMatch (what live cards show), streamInfo (stream platform, channel,
+                         highlighted stream), games (art, colours), brazil, schedule…
+server/api/              matches (lists), matches/[id] (+ posts, links, summary, page), rosters,
+                         tournaments/[id]/road, head-to-head, players/[id], news, games, viewers, admin/*
 server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilian ids), store.js (.data/live/),
-                         archive.js (matches that ended), rosters.js (roster cache), lookup.js (one match)
+                         archive.js (matches that ended), rosters.js (roster cache), lookup.js (one match),
+                         viewers.js (stream audiences)
 server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
 server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
 server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
@@ -48,6 +53,12 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   There's no Netlify any more (no functions, no `netlify.toml`).
 - Vite sometimes shows a stale "Compile error" toast when it read a file while it was being written.
   Check the file compiles (`curl localhost:3000/_nuxt/<path>`); restarting the dev server clears the toast.
+- **In `<style lang="scss">` blocks, write comments as `/* … */`, never `//`.** A `//` comment
+  (especially one with quotes or apostrophes) makes the dev server's HMR throw a false
+  `CssSyntaxError` ("Unknown word") after an edit, and the page stops updating until a restart.
+- A page that reloads in a loop in one browser but not in a fresh one: a service worker left on
+  `localhost:3000` by another project (the dev log shows requests for `/service-worker.js`; we have
+  none). Unregister it in DevTools → Application.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
 
 ## Rules we live by
@@ -199,8 +210,10 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - Match cards, rows and agenda entries are links to `/partida/<id>` (`matchPath`); a plain click
   opens the modal in place (`openFromLink`), ctrl/cmd-click opens the page.
 - `/partida/<id>` is a real page: a server-rendered summary (score or start time in Brasília time,
-  event, streams, one answer sentence) with SportsEvent and BreadcrumbList JSON-LD, and the modal
-  opens over it in the browser; closing goes home. Indexed only when the match is Brazilian
+  event, streams, one answer sentence, squads, X posts) with SportsEvent and BreadcrumbList JSON-LD.
+  Visitors see the page itself, never an automatic modal (owner, 2026-12-11): its "open the full
+  match" button opens the modal over it (`?match=<id>`), and closing returns to the page.
+  `useMatchModal` opens the modal only from `?match=`. Indexed only when the match is Brazilian
   (otherwise `noindex, follow`); the sitemap lists the Brazilian matches in the live lists.
 
 ### Match archive (2026-12-11)
@@ -220,6 +233,42 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   PandaScore; the sitemap lists the newest 5,000 indexable archived matches.
 - Chat is not shown on match pages: indexed chat would need moderation and a line in the privacy
   policy first.
+
+### Live matches on the home page (chosen 2026-12-11)
+
+- Desktop (`home/live/Board.vue`): the first match gets a spotlight (two columns, two rows) over its
+  game's art, with a "watch" button to the stream the modal would highlight; the others are tiles
+  (`Tile.vue`) beside and below it. 3, 4 or 5 columns by window width, fewer when there are few
+  matches; up to three rows, the rest under "Show all" (expand transition). No carousel.
+- Phones and game pages (`home/live/List.vue`): a live board, one row per match (game, flag, tier,
+  audience; teams around a score pill; event and a direct watch link), four rows then "Show all".
+- Order (`pages/index.vue`, `pages/jogos/[game].vue`): S-tier first, then most watched.
+- What a card shows comes from `liveView` (`utils/liveMatch.js`), the highlighted stream from
+  `pickPrimaryStream` (`utils/streamInfo.js`), shared with the modal. A link can't hold another link
+  or a button: the watch link and the bookmark are siblings of the match link, never inside it.
+- A game without artwork gets a plain black strip on upcoming cards (`cards/Big.vue`), never another
+  game's image, so missing art is easy to spot.
+
+### Viewer counts (2026-12-11)
+
+- `server/live/viewers.js` asks Twitch (Helix), Kick (official public API) and YouTube (Data API v3)
+  once a minute, only for running matches' streams; visitors never cause a platform request. The
+  browser reads `/api/viewers` after hydration (`useViewers`), so counts never cause hydration
+  mismatches.
+- Keys: `TWITCH_API_KEY` and `KICK_API_KEY` hold `<client id>:<client secret>`; `YOUTUBE_API_KEY` is
+  a plain key. In production they're Coolify variables; locally the owner's `~/.zshrc` (no `.env`).
+  Never print them. Each platform works without the others.
+- YouTube's free quota is 10,000 units a day: a channel link costs a 100-unit search, so each
+  channel is searched at most every 30 minutes and searches stop past 6,000 units a day.
+  Never Kick's unofficial endpoints (Cloudflare bot protection).
+
+### Game pages (2026-12-11)
+
+- `/jogos` lists the featured games (`FEATURED_GAMES` in `shared/utils/games.js`, each with a `page`
+  slug); `/jogos/<page>` shows its live, upcoming and recent matches (the recent ones join the lists
+  with the archive), server-rendered, with answer sentences and JSON-LD. The header's "Jogos" menu
+  leads there; the logo goes to `/`. The old `/institutional/games` 301-redirects to `/jogos`.
+- `/api/games/<page>` slims the match objects (the page was ~140 KB before); keep new fields lean.
 
 ### Code style
 
@@ -248,3 +297,6 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 | `NUXT_PUBLIC_SITE_URL` | Base of share links and images, e.g. `https://brjogando.com.br` (production) |
 | `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
 | `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (`cf-connecting-ip` in production) |
+| `TWITCH_API_KEY` | `<client id>:<client secret>` of a Confidential Twitch app (viewer counts) |
+| `KICK_API_KEY` | `<client id>:<client secret>` of a Kick app (viewer counts) |
+| `YOUTUBE_API_KEY` | YouTube Data API v3 key (viewer counts) |

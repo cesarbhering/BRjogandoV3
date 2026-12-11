@@ -157,6 +157,15 @@ the same internal address for everyone. Cloudflare's `CF-Connecting-IP` is the v
 address. It can be trusted because the app is reachable **only** through the tunnel: never publish
 its port.
 
+Optional, for viewer counts on live matches (`server/live/viewers.js`). Each platform works on its
+own; without its key, its streams just show no count:
+
+| Variable | Value |
+|---|---|
+| `TWITCH_API_KEY` | `<client id>:<client secret>` of a **Confidential** app at dev.twitch.tv (no OAuth redirect needed; any `https://localhost` works). |
+| `KICK_API_KEY` | `<client id>:<client secret>` of an app in Kick's Settings → Developer (scope "Read channel information"). |
+| `YOUTUBE_API_KEY` | A YouTube Data API v3 key from Google Cloud. Free quota 10,000 units a day; the job keeps searches under 6,000. |
+
 Already set by the image, change only if you know why:
 
 | Variable | Default | |

@@ -6,9 +6,11 @@ below; the session logs after them are newest first.
 
 ## Where things stand (end of 2026-12-11)
 
-- **Branch `master`**, everything pushed to GitHub (the last push included the Vuetify-on-demand,
-  bookmarks, phone layouts, chat fixes, Cloudflare docs and this handoff). If Coolify auto-deploys
-  `master`, production now has all of it; otherwise deploy from Coolify. The repository asks for
+- **Branch `master`**, everything pushed to GitHub up to `26b87f9` (SEO steps 1–4, viewer counts,
+  game pages, the new live matches section). If Coolify auto-deploys `master`, production has all
+  of it; otherwise deploy from Coolify. Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
+  `YOUTUBE_API_KEY` in Coolify (the owner added them) for viewer counts; without them the counts
+  simply don't show. The repository asks for
   pull requests on `master`, and the owner's account bypasses that.
 - **Production** runs on a VPS with Coolify, one Docker container, behind Cloudflare through a
   Cloudflare Tunnel (`DEPLOY_GUIDE.md`). It's live at https://brjogando.com.br. The Lighthouse
@@ -32,7 +34,11 @@ To check or decide:
 - **"Brazilian" is broad**: one Brazilian player makes a team Brazilian (G2 Valorant shows a flag).
   "Mostly Brazilian" would need roster counts in `server/live/brazil.js`.
 - **Call of Duty** matches come in but aren't a featured game (no card, no picker entry, no art).
-  EA FC (`fifa`) has no current matches on PandaScore.
+  Upcoming cards of games without art now show a black strip on purpose, so the missing art is easy
+  to list. EA FC is PandaScore's `fifa` ("EA Sports FC"): no upcoming matches (latest 26 July 2026);
+  they'll appear by themselves when scheduled.
+- **The upcoming grid and the live matches** use different card styles now (Big cards vs the new
+  board); worth a look at whether the upcoming section should follow.
 - **Dust2 images** come from HLTV's CDN behind a Cloudflare bot check; whether real visitors are
   blocked was never confirmed.
 - **Bottom banner** image is low resolution; left for later by the owner.
@@ -51,6 +57,10 @@ Engineering:
 - The lineups accordion doesn't remember being folded.
 - `ROADMAP.md` lists things that are done; it needs a pass.
 - Per-player and per-game statistics need a paid PandaScore plan (player card, past-match modal).
+- Share images (`/og/match/<id>.png`) draw only matches in the live lists; archived matches and
+  game pages use the generic image.
+- `cards/Medium.vue` (the old live carousel card) was deleted; `v-slide-group` is no longer used on
+  the home page.
 
 ## SEO and AI visibility (audit and plan, end of 2026-12-11)
 
@@ -243,7 +253,7 @@ Accessibility and agentic findings (both reports):
 
    Estimate (not measured): the hero and fonts alone should bring LCP from 9.8 s to about 3 s, and
    with the images, under 2.5 s. Re-measure after each step.
-1. Quick wins: **done (2026-12-11), not yet deployed**, except HSTS (owner):
+1. Quick wins: **done and pushed (2026-12-11)**, except HSTS (owner):
    - title template in `app.vue` (pages give their own name; "· BRjogando" is appended); home title
      and description rewritten with keywords (`seo.homeTitle`, `seo.description`, both languages)
    - institutional pages get a title through `useSimplePageSeo`; the "Coming soon" placeholders are
@@ -254,7 +264,7 @@ Accessibility and agentic findings (both reports):
    - home JSON-LD (`Organization` + `WebSite`) in `usePageSeo`; no `sameAs` yet (no social profiles)
    - `app/error.vue`: our own 404/error page (`noindex`), replacing Nuxt's default
    - still open: `/partida/<id>` canonical vs redirect (step 3)
-2. Portuguese-default i18n with hreflang: **done (2026-12-11), not yet deployed.** `/` is Portuguese,
+2. Portuguese-default i18n with hreflang: **done and pushed (2026-12-11).** `/` is Portuguese,
    `/en/…` English; canonical + hreflang on every page (`useAlternateLinks`); sitemap lists both with
    alternates; the header switch is a link (plus the cookie); the cookie redirects only on the first
    server render; share links are `/partida/<id>` or `/en/partida/<id>`; `plugins/locale.js` removed
@@ -264,10 +274,11 @@ Accessibility and agentic findings (both reports):
    now possible since the HTML depends on the address, not a cookie; the cache rule must bypass
    requests carrying `brjogando-locale`, or the cookie redirect stops working.
    Owner: HSTS enabled; registering Search Console and Bing Webmaster Tools.
-3. Lists rendered on the server; cards as real links; `/partida/<id>` as a real page: **done
-   (2026-12-11), not yet deployed.** See "Server rendering and match pages" in `CLAUDE.md`. Checked
+3. Lists rendered on the server; cards as real links; `/partida/<id>` as a real page: **done and
+   pushed (2026-12-11).** Later the same day the match page stopped opening the modal by itself:
+   visitors see the page, its button opens the modal, closing returns to the page. See "Server rendering and match pages" in `CLAUDE.md`. Checked
    with headless Chrome on desktop, phone and a non-Brazilian time zone: no hydration warnings, cards
-   open the modal, the match page opens it and closing goes home. Notes:
+   open the modal. Notes:
    - home HTML went from ~240 words to the real lists (live, 24 upcoming, recent); the server
      guesses phone or laptop from the User-Agent, so the first paint usually has the right layout
    - match pages: 200 for any id PandaScore knows (unknown ids 404, remembered 10 min); a page for a
@@ -276,7 +287,7 @@ Accessibility and agentic findings (both reports):
      `shared/utils/rounds.js`, unchanged
    - the old `/partida/<id>` → `/?match=<id>` redirect is gone; `/?match=<id>` still works and is
      canonical to `/partida/<id>`
-4. Match archive and indexing rule: **done (2026-12-11), not yet deployed.** See "Match archive" in
+4. Match archive and indexing rule: **done and pushed (2026-12-11).** See "Match archive" in
    `CLAUDE.md`. Migration 9 adds `match_snapshots`; the boot archives the saved past list, so the
    archive starts with the current results (~110 in dev after one refresh, ~1.15 KB each; roughly 0.5 MB a day,
    ~150 MB a year, in the backups too). Match pages now also show the squads and the X posts.
@@ -291,9 +302,35 @@ Accessibility and agentic findings (both reports):
      matches get the generic image. Could read the archive too (no PandaScore cost, same CPU limits)
    - chat on match pages, and chat activity as an indexing signal: later, with moderation and a
      privacy policy line
-5. Game hub pages, then team pages.
+5. Game hub pages: **done and pushed (2026-12-11)**, `/jogos` and `/jogos/<game>` (see "Game
+   pages" in `CLAUDE.md`). Next: team pages.
 6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
    WebMCP tools.
+
+## Session of 2026-12-11 (night): viewers, game pages, live matches redesign
+
+Commits `5af6e21` (archive + viewers), `428500c` (game pages), `26b87f9` (live matches), all pushed.
+
+- **Viewer counts** from Twitch, Kick and YouTube (`server/live/viewers.js`, `/api/viewers`,
+  `useViewers`): on live cards and rows, per stream and in total in the modal. Live matches are
+  ordered S-tier first, then by audience. The owner created a Confidential Twitch app, a Kick app
+  and a YouTube Data API key; all three are in `~/.zshrc` and Coolify.
+- **Game pages** `/jogos` and `/jogos/<game>` with live, upcoming and recent results (archive),
+  answer sentences, JSON-LD and sitemap entries; the header's "Jogos" menu leads there.
+- **Small UI**: toast with undo when bookmarking; white live bookmark ribbon (yellow when on);
+  expand transition on the phone live list; bigger, bolder game pill on share images; "Notícias
+  Recentes"; the motion rule added to `CLAUDE.md`.
+- **Match page**: shows the page, not an automatic modal (it used to open the modal and close to
+  the home page).
+- **Black strip** instead of the LoL image for games without art on upcoming cards.
+- **Live matches redesign**: five options were built on a temporary lab page; the owner chose the
+  "featured match + grid" for desktop and the "live board" for phones (see `CLAUDE.md`). Both show
+  the Brazilian flag, tier, audience, game x/y of the series and a direct watch link. The lab page
+  was deleted.
+- Checked in headless Chrome (desktop 1366 and 1920, phone): no hydration warnings, no console
+  errors, no horizontal scroll; tiles, spotlight and rows open the modal; bookmarks don't.
+- Dev notes: SCSS `//` comments caused repeated false CssSyntaxErrors (converted to `/* */`); a
+  stale service worker from another project made a page reload in a loop in the owner's Chrome.
 
 ## Session of 2026-12-11, at a glance
 
