@@ -137,6 +137,12 @@ export const useGamesStore = defineStore("games-store", {
     async fetchGameRosters(matchDetails) {
       const matchId = matchDetails.id;
       if (this.rosters[matchId]) return;
+      // An archived match carries the lineups it was played with (server/live/archive.js); today's
+      // rosters could have changed since.
+      if (Array.isArray(matchDetails.lineups)) {
+        this.rosters[matchId] = matchDetails.lineups;
+        return;
+      }
       const videoGameId = matchDetails.videogame.id;
       const opponentIds = [matchDetails.opponents[0].opponent.id, matchDetails.opponents[1].opponent.id];
       let teams = [];

@@ -5,10 +5,14 @@
 // (app/composables/useSimplePageSeo.js) and stay out until they're written.
 //
 // Matches: the pages (/partida/<id>) of Brazilian matches in the live lists (running, upcoming,
-// recent), the same rule that makes a match page indexable (pages/partida/[id].vue). Read from
-// memory, no PandaScore call. Matches that leave the lists drop out until the archive exists
-// ("Match archive" in HANDOFF.md).
+// recent), and the newest archived matches worth indexing (a Brazilian side, X posts or lineups:
+// isIndexable in server/live/archive.js, the rule the page follows). Read from memory and SQLite,
+// no PandaScore call. A sitemap holds 50,000 addresses; ARCHIVE_MAX matches in two languages stay
+// well under it.
 import { getList } from "../live/matches";
+import { listIndexableArchive } from "../live/archive";
+
+const ARCHIVE_MAX = 5000;
 
 const PAGES = [
   { path: "/", changefreq: "always", priority: "1.0" },
@@ -29,6 +33,11 @@ export default defineEventHandler((event) => {
         lastmod: match.modified_at,
       }))
   );
+  const listed = new Set(matches.map((m) => m.path));
+  const archived = listIndexableArchive(ARCHIVE_MAX)
+    .map((match) => ({ path: `/partida/${match.id}`, changefreq: "yearly", priority: "0.4", lastmod: match.modifiedAt }))
+    .filter((match) => !listed.has(match.path));
+  matches.push(...archived);
   const urls = [...PAGES, ...matches].flatMap((page) => {
     const alternates = [
       `    <xhtml:link rel="alternate" hreflang="pt-BR" href="${origin}${inLocale(page.path, "pt-BR")}"/>`,

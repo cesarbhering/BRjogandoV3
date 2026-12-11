@@ -1,5 +1,5 @@
 {
-  "_readme": "Articles for the home page section 'Últimas novidades'. Only entries with \"published\": true appear on the live site; drafts show in development with a Draft badge. The newest 3 by date are shown. image is a path under public/ or a full URL; link opens in a new tab.",
+  "_readme": "Articles for the home page section 'Notícias Recentes'. Only entries with \"published\": true appear on the live site; drafts show in development with a Draft badge. The newest 3 by date are shown. image is a path under public/ or a full URL; link opens in a new tab.",
   "articles": [
     {
       "id": "example-1",

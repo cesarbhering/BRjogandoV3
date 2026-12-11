@@ -6,9 +6,12 @@
      browser the full match modal opens over it at once (useMatchModal treats this page's id as the open
      match), as shared links always did; closing it goes to the home page.
 
-     Indexing: only matches with a Brazilian side are indexed; the rest are noindex (thin, near-identical
-     pages by the hundred would weigh on the whole site). HANDOFF.md, "Match archive", has the plan for
-     matches that leave the live lists. -->
+     Matches that ended are read from the archive (server/live/archive.js), so the page outlives the
+     live lists; it then also shows the lineups the match was played with.
+
+     Indexing: only matches with substance (a Brazilian side, X posts, or known lineups; see
+     isIndexable in the archive) are indexed; the rest are noindex (thin, near-identical pages by the
+     hundred would weigh on the whole site). -->
 <template>
   <v-container class="match-page py-8">
     <nav class="crumbs" :aria-label="$t('matchPage.breadcrumb')">
@@ -44,7 +47,7 @@
     </NuxtLinkLocale>
 
     <section class="block" aria-labelledby="watch-title">
-      <h2 id="watch-title">{{ $t("matchPage.whereToWatch") }}</h2>
+      <h2 id="watch-title">{{ $t(state === "finished" ? "matchPage.broadcastOn" : "matchPage.whereToWatch") }}</h2>
       <ul v-if="d.streams.value.length" class="streams">
         <li v-for="stream in d.streams.value" :key="stream.url">
           <a :href="stream.url" target="_blank" rel="noopener">
@@ -52,10 +55,41 @@
             <span v-if="stream.channel">{{ stream.channel }}</span>
             <span v-if="stream.language" class="tag">{{ stream.language.toUpperCase() }}</span>
             <span v-if="stream.official" class="tag">{{ $t("matchPage.official") }}</span>
+            <span v-if="stream.viewers != null" class="viewers">{{ $t("match.viewers", { n: formatViewers(stream.viewers, locale) }) }}</span>
           </a>
         </li>
       </ul>
       <p v-else class="muted">{{ $t("matchPage.noStreams") }}</p>
+    </section>
+
+    <section v-if="lineups" class="block" aria-labelledby="lineups-title">
+      <h2 id="lineups-title">{{ $t("matchPage.lineups") }}</h2>
+      <div class="lineups">
+        <div v-for="team in lineups" :key="team.id" class="lineup">
+          <h3>{{ team.name }}</h3>
+          <ul>
+            <li v-for="player in team.players" :key="player.id">
+              <strong>{{ player.name }}</strong>
+              <span v-if="player.firstName || player.lastName" class="muted">{{ [player.firstName, player.lastName].filter(Boolean).join(" ") }}</span>
+              <span v-if="player.nationality" class="tag" :title="player.nationality">{{ player.nationality }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="extras?.posts?.length" class="block" aria-labelledby="posts-title">
+      <h2 id="posts-title">{{ $t("matchPage.posts") }}</h2>
+      <ul class="posts">
+        <li v-for="post in extras.posts" :key="post.url">
+          <blockquote v-if="post.text">{{ post.text }}</blockquote>
+          <p class="post-meta">
+            <span v-if="post.author">{{ post.author.name }} <span class="muted">@{{ post.author.handle }}</span></span>
+            <span v-if="post.postedLabel" class="muted">· {{ post.postedLabel }}</span>
+            <a :href="post.url" target="_blank" rel="noopener">{{ $t("matchPage.viewOnX") }}</a>
+          </p>
+        </li>
+      </ul>
     </section>
 
     <section class="block" aria-labelledby="details-title">
@@ -97,7 +131,11 @@ if (!match.value) throw createError({ statusCode: 404, statusMessage: "Match not
 const d = useMatchDetails(match);
 const { opponentImage } = useLogos();
 
-useSeoMeta({ robots: () => (hasBrazilianConnection(match.value) ? undefined : "noindex, follow") });
+// Lineups, X posts and whether the page is indexed (never a PandaScore request; see the route).
+const { data: extras } = await useAsyncData(`match-page-${id}`, () => $fetch(`/api/matches/${id}/page`).catch(() => null));
+const lineups = computed(() => extras.value?.lineups?.filter(Boolean) || null);
+const indexable = computed(() => extras.value?.indexable ?? hasBrazilianConnection(match.value));
+useSeoMeta({ robots: () => (indexable.value ? undefined : "noindex, follow") });
 
 const featured = computed(() => !!findGame(d.game.value.slug));
 const logos = computed(() => [0, 1].map((index) => opponentImage(match.value.opponents?.[index])));
@@ -341,6 +379,13 @@ h1 {
   }
 }
 
+// Live viewer count (Twitch and Kick), loaded in the browser after the page renders.
+.viewers {
+  color: var(--brj-error);
+  font-size: var(--brj-text-caption);
+  font-weight: var(--brj-weight-bold);
+}
+
 .tag {
   padding: 0 6px;
   border-radius: var(--brj-radius-sm);
@@ -367,6 +412,63 @@ h1 {
   color: var(--brj-smoke);
 }
 
+.lineups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 32px;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: var(--brj-text-subtitle);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--brj-cold-gray);
+  }
+}
+
+.posts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 12px 16px;
+    border: 1px solid var(--brj-cold-gray);
+    border-radius: var(--brj-radius-md);
+  }
+
+  blockquote {
+    margin: 0 0 8px;
+    white-space: pre-line;
+  }
+
+  a {
+    color: var(--brj-flag-blue);
+  }
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 0;
+  font-size: var(--brj-text-small);
+}
+
 .back {
   display: inline-block;
   margin-top: 32px;
@@ -389,8 +491,14 @@ h1 {
     background: #0b1022;
   }
 
-  .streams a {
+  .streams a,
+  .lineups li,
+  .posts li {
     border-color: rgb(255 255 255 / 20%);
+  }
+
+  .posts a {
+    color: inherit;
   }
 
   .tag {

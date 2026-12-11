@@ -4,7 +4,7 @@
        visible content is hidden from screen readers. -->
   <div class="medium-card">
     <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel" @click="openFromLink($event, matchInfo.id)" />
-    <BookmarkButton :match="matchInfo" class="card-bookmark" />
+    <BookmarkButton :match="matchInfo" variant="live" class="card-bookmark" />
     <span class="game-bar" :style="{ background: gameColor(matchInfo.videogame) }" aria-hidden="true" />
     <CardsTierTag :match-info="matchInfo" class="medium-tier" aria-hidden="true" />
 
@@ -29,6 +29,10 @@
 
     <span v-if="matchInfo.status === 'running'" class="live-indicator" aria-hidden="true">
       <span class="live-dot" aria-hidden="true" />{{ $t("cards.live") }}
+      <!-- Everyone watching on the streams we count (useViewers). -->
+      <template v-if="viewers != null">
+        <span class="live-sep">·</span><v-icon size="15">mdi-eye</v-icon>{{ formatViewers(viewers, locale) }}
+      </template>
     </span>
   </div>
 </template>
@@ -44,17 +48,20 @@ const props = defineProps({
 const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
 const { matchPath, openFromLink } = useMatchModal();
+const { matchViewers } = useViewers();
+const viewers = computed(() => (props.matchInfo.status === "running" ? matchViewers(props.matchInfo) : null));
 
 // "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major. Open match"
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const cardLabel = computed(() => {
   const m = props.matchInfo;
   const names = (m.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
   const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : m.name;
   const score = `${scoreOf(m, 0)} – ${scoreOf(m, 1)}`;
   const live = m.status === "running" ? t("cards.live") : null;
+  const watching = viewers.value != null ? t("match.viewers", { n: formatViewers(viewers.value, locale.value) }) : null;
   const tier = String(m.tournament?.tier || "").toLowerCase() === "s" ? t("cards.sTier") : null;
-  return `${[teams, score, live].filter(Boolean).join(", ")}. ${[m.videogame?.name, m.league?.name, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
+  return `${[teams, score, live, watching].filter(Boolean).join(", ")}. ${[m.videogame?.name, m.league?.name, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
 });
 </script>
 
@@ -186,6 +193,10 @@ const cardLabel = computed(() => {
   top: 0;
   right: 6px;
   z-index: 2;
+}
+
+.live-sep {
+  margin: 0 2px;
 }
 
 .live-indicator {

@@ -2,8 +2,10 @@
 // GET /api/matches/<match id>/summary
 //
 // PandaScore's free plan has each game's winner, duration and times, but not maps or player stats
-// (those endpoints answer 403). A finished match never changes, so it is cached for a day.
+// (those endpoints answer 403). A finished match never changes, so it is cached for a day, and an
+// archived one (server/live/archive.js) costs no request at all.
 import { parseId } from "../../../match-posts";
+import { getArchivedMatch } from "../../../live/archive";
 
 const FINISHED_CACHE_MS = 24 * 60 * 60 * 1000;
 const OTHER_CACHE_MS = 5 * 60 * 1000;
@@ -16,6 +18,8 @@ export default defineEventHandler(async (event) => {
 
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < hit.ttl) return { match: hit.data };
+  const archived = getArchivedMatch(id);
+  if (archived) return { match: toSummary(archived) };
 
   const match = await pandascore(`/matches/${id}`).catch((error) => {
     if (error.status === 404) throw createError({ statusCode: 404, statusMessage: "Match not found" });

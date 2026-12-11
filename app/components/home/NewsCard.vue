@@ -1,5 +1,5 @@
 <template>
-  <!-- News card ("Últimas novidades"). Articles come from the external sites (server/news/sources.js)
+  <!-- News card ("Notícias Recentes"). Articles come from the external sites (server/news/sources.js)
        or from data/news.json. Links open in a new tab and are followed (no rel="nofollow"). -->
   <article class="news-card">
     <component

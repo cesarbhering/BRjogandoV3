@@ -147,7 +147,7 @@
 
     </section>
 
-    <!-- ÚLTIMAS NOVIDADES -->
+    <!-- NOTÍCIAS RECENTES -->
     <section v-if="articles.length" class="home-section home-container" aria-labelledby="news-title">
       <h2 id="news-title" class="section-title">{{ $t("home.news") }}</h2>
       <div class="news-grid">
@@ -243,11 +243,18 @@ const brazilFilter = (matches) => {
 
 const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videogame?.slug === selectedGame.value) : matches);
 
-// S-tier (the biggest events) lead the live carousel; the rest keep the server's order (by start time).
+// Live matches: S-tier (the biggest events) first, then each group by audience, most watched first
+// (useViewers; matches without a count keep the server's order, by start time, after the counted
+// ones). Counts arrive after hydration, so the server's order is S-tier then start time.
 const isSTier = (match) => String(match.tournament?.tier || "").toLowerCase() === "s";
+const { matchViewers, watchViewers } = useViewers();
+let stopViewers = null;
+onMounted(() => (stopViewers = watchViewers()));
+onBeforeUnmount(() => stopViewers?.());
 const liveMatches = computed(() => {
   const list = byGame(brazilFilter(gamesStore.runningMatches));
-  return [...list.filter(isSTier), ...list.filter((match) => !isSTier(match))];
+  const byAudience = (matches) => matches.map((m) => [m, matchViewers(m) ?? -1]).sort((a, b) => b[1] - a[1]).map(([m]) => m);
+  return [...byAudience(list.filter(isSTier)), ...byAudience(list.filter((match) => !isSTier(match)))];
 });
 
 const upcomingMatches = computed(() => {
@@ -690,7 +697,7 @@ $gap: 24px;
   }
 }
 
-/* ---- Últimas novidades ---- */
+/* ---- Notícias Recentes ---- */
 .news-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

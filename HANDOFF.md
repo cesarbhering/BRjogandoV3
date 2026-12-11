@@ -114,7 +114,11 @@ High / medium / low:
     auto-generated pages by the thousand would hurt the whole site.
   - snapshots never include chat senders' IP, device or browser (those keep their 12-month cleanup);
     indexed chat needs moderation and a line in the privacy policy
-  - check PandaScore's terms on keeping and showing their data long term, and on attribution, first
+  - PandaScore's terms: not checked, by the owner's decision ("the data is ours from the moment they
+    sent it")
+  - built 2026-12-11 (step 4 below); differences from this plan: snapshots are written when a
+    match ends, not when it leaves the lists; chat activity doesn't count toward indexing (chat
+    isn't on the page)
   - then hubs: game pages (`/jogos/cs2`) with live, upcoming, recent and the archive, replacing the
     `/esports` stub; later team pages (`/times/furia`)
 
@@ -267,13 +271,26 @@ Accessibility and agentic findings (both reports):
    - home HTML went from ~240 words to the real lists (live, 24 upcoming, recent); the server
      guesses phone or laptop from the User-Agent, so the first paint usually has the right layout
    - match pages: 200 for any id PandaScore knows (unknown ids 404, remembered 10 min); a page for a
-     match outside the lists costs one PandaScore call (cached 1 min). Crawlers only find current
-     matches through links and the sitemap, so the cost is bounded; watch it after deploying
+     match outside the lists and the archive costs one PandaScore call, once (it's archived then)
    - round names are only partly translated in places ("Lower bracket quartas de final 1"): that's
      `shared/utils/rounds.js`, unchanged
    - the old `/partida/<id>` → `/?match=<id>` redirect is gone; `/?match=<id>` still works and is
      canonical to `/partida/<id>`
-4. Snapshot archive and indexing rule, after checking PandaScore's terms.
+4. Match archive and indexing rule: **done (2026-12-11), not yet deployed.** See "Match archive" in
+   `CLAUDE.md`. Migration 9 adds `match_snapshots`; the boot archives the saved past list, so the
+   archive starts with the current results (~110 in dev after one refresh, ~1.15 KB each; roughly 0.5 MB a day,
+   ~150 MB a year, in the backups too). Match pages now also show the squads and the X posts.
+   Checked: squads loaded after a match ended are added to its snapshot at the next refresh; an
+   archived old match renders with no PandaScore call, the modal opens over it, no
+   hydration warnings (desktop, phone), noindex for a match without substance, sitemap entries.
+   Notes:
+   - the modal's lineups (pre-existing) take the first five active players; PandaScore counts
+     coaches as active players, so a five-man team with a coach can lose a player there. The page
+     lists the whole active squad instead
+   - share images (`/og/match/<id>.png`) still draw only matches in the live lists; archived
+     matches get the generic image. Could read the archive too (no PandaScore cost, same CPU limits)
+   - chat on match pages, and chat activity as an indexing signal: later, with moderation and a
+     privacy policy line
 5. Game hub pages, then team pages.
 6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
    WebMCP tools.

@@ -112,6 +112,22 @@ const MIGRATIONS = [
   );
   CREATE INDEX custom_links_target ON custom_links (scope, target_id);
   `,
+  // 9: the match archive (server/live/archive.js): every match that ended, as PandaScore last sent
+  // it, so its page lives on without asking PandaScore again. No visitor data in here.
+  `
+  CREATE TABLE match_snapshots (
+    match_id     INTEGER PRIMARY KEY,  -- PandaScore match id
+    status       TEXT NOT NULL,        -- finished | canceled
+    begin_at     INTEGER,              -- ms, for the sitemap and future hub pages
+    videogame    TEXT,                 -- PandaScore slug (cs-go, valorant, …)
+    brazilian    INTEGER NOT NULL DEFAULT 0,
+    has_lineups  INTEGER NOT NULL DEFAULT 0,
+    modified_at  TEXT,                 -- PandaScore's, to skip rewriting an unchanged match
+    data         BLOB NOT NULL,        -- deflated JSON: { match, lineups }
+    saved_at     INTEGER NOT NULL
+  );
+  CREATE INDEX match_snapshots_begin ON match_snapshots (begin_at);
+  `,
 ];
 
 export function openChatDb(path) {

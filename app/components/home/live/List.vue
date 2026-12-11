@@ -3,7 +3,10 @@
        match like a sports ticker, the first LIMIT shown and the rest behind "Show all". Chosen on
        2026-12-11 over swipe cards and a featured card. -->
   <div class="live-list">
-    <!-- Each row: the link that opens the match (one spoken label) and the bookmark beside it. -->
+    <!-- Each row: the link that opens the match (one spoken label) and the bookmark beside it.
+         Rows grow in and shrink out (Vuetify's expand transition): "Show all", "Show less", and
+         matches going live or ending while the page is open. -->
+    <v-expand-transition group>
     <div v-for="match in shown" :key="match.id" class="row-wrap">
     <a class="row" :href="matchPath(match.id)" :style="{ '--game': view(match).color }" :aria-label="rowLabel(match)" @click="openFromLink($event, match.id)">
       <span class="row-teams">
@@ -28,10 +31,14 @@
       <span class="row-meta">
         <span class="row-dot" aria-hidden="true" />
         <span class="row-league">{{ view(match).game }} · {{ view(match).league }}</span>
+        <span v-if="matchViewers(match) != null" class="row-viewers">
+          <v-icon size="13" aria-hidden="true">mdi-eye</v-icon>{{ formatViewers(matchViewers(match), locale) }}
+        </span>
       </span>
     </a>
-    <BookmarkButton :match="match" class="row-bookmark" />
+    <BookmarkButton :match="match" variant="live" class="row-bookmark" />
     </div>
+    </v-expand-transition>
     <button v-if="matches.length > LIMIT" type="button" class="row-more" @click="expanded = !expanded">
       {{ expanded ? $t("home.showLess") : $t("home.showAllLive", { n: matches.length }) }}
       <v-icon size="18">{{ expanded ? "mdi-chevron-up" : "mdi-chevron-down" }}</v-icon>
@@ -49,15 +56,18 @@ const shown = computed(() => (expanded.value ? props.matches : props.matches.sli
 const { opponentImage } = useLogos();
 const { matchPath, openFromLink } = useMatchModal();
 const view = (match) => liveView(match, opponentImage);
+const { matchViewers } = useViewers();
 
 // "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major, S-Tier. Open match"
-const { t } = useI18n();
+const { t, locale } = useI18n();
 function rowLabel(match) {
   const v = view(match);
   const names = (match.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
   const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : match.name;
   const tier = String(match.tournament?.tier || "").toLowerCase() === "s" ? t("cards.sTier") : null;
-  return `${teams}, ${v.sides[0].score} – ${v.sides[1].score}, ${t("cards.live")}. ${[v.game, v.league, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
+  const viewers = matchViewers(match);
+  const watching = viewers != null ? `, ${t("match.viewers", { n: formatViewers(viewers, locale.value) })}` : "";
+  return `${teams}, ${v.sides[0].score} – ${v.sides[1].score}, ${t("cards.live")}${watching}. ${[v.game, v.league, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
 }
 </script>
 
@@ -202,6 +212,18 @@ function rowLabel(match) {
   50% {
     opacity: 0.3;
   }
+}
+
+// Audience, at the end of the line: the live red, like the dot.
+.row-viewers {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--brj-error);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .row-league {

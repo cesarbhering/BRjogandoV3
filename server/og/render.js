@@ -13,6 +13,7 @@ const HEIGHT = 630;
 const NAVY = "#040c2d";
 const FOOTER_CHARS = 62; // what fits beside the logo at 26 px
 const RED = "#e5172f";
+const YELLOW = "#ffdf00"; // --brj-flag-yellow
 
 // The image is the same for every viewer, so its words exist in both languages and the page asks
 // for its own (?lang=pt-BR from a Portuguese page, see usePageSeo); without it, English.
@@ -166,8 +167,11 @@ export async function renderMatchImage(match, lang = "en") {
     // League and series
     row(
       { padding: "24px 60px 0", justifyContent: "space-between", alignItems: "center" },
-      row({ fontFamily: "Saira", fontWeight: 700, fontSize: 30, letterSpacing: 3, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", maxWidth: 820 }, event.slice(0, 60)),
-      match.videogame?.name ? row({ padding: "6px 18px", borderRadius: 999, border: "2px solid rgba(255,255,255,0.3)", color: "#ffffff", fontSize: 22 }, match.videogame.name) : null
+      row({ fontFamily: "Saira", fontWeight: 700, fontSize: 30, letterSpacing: 3, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", maxWidth: 700 }, event.slice(0, 60)),
+      // The game: a solid yellow tag in heavy type, readable in a small preview (a thin outlined pill wasn't).
+      match.videogame?.name
+        ? row({ padding: "4px 22px", borderRadius: 999, background: YELLOW, color: NAVY, fontFamily: "Saira", fontWeight: 800, fontSize: 36, letterSpacing: 1.5, textTransform: "uppercase", lineHeight: 1.1 }, match.videogame.name)
+        : null
     ),
     // Scoreboard
     row({ flex: 1, alignItems: "center", justifyContent: "center", gap: 20 }, side(teams[0], pictures[0], flags[0]), row({ width: 300, justifyContent: "center" }, center), side(teams[1], pictures[1], flags[1])),

@@ -94,8 +94,9 @@
       :fullscreen="mobile"
       scrollable
       @update:model-value="(open) => !open && (pastMatchId = null)"
+      @after-leave="settlePastMatch"
     >
-      <ModalsPastMatch v-if="pastMatchId != null" :match-id="pastMatchId" :mobile="mobile" @close="pastMatchId = null" />
+      <ModalsPastMatch v-if="shownPastMatchId != null" :match-id="shownPastMatchId" :mobile="mobile" @close="pastMatchId = null" />
     </v-dialog>
   </v-card>
 </template>
@@ -117,6 +118,8 @@ const details = ref(null);
 const loading = ref(true);
 const failed = ref(false);
 const pastMatchId = ref(null);
+// Stays set while the result's dialog closes, so it shrinks away with its content (useLingering).
+const { shown: shownPastMatchId, settle: settlePastMatch } = useLingering(pastMatchId);
 
 onMounted(async () => {
   try {

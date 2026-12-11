@@ -96,6 +96,10 @@
           <details class="block" open>
             <summary class="block-title is-toggle">
               <span>{{ d.isLive.value ? $t("matchView.liveOn") : $t("matchView.willStreamOn") }}</span>
+              <!-- Everyone watching on the streams we count (Twitch and Kick). -->
+              <span v-if="d.totalViewers.value != null" class="viewers-total">
+                <v-icon size="14" aria-hidden="true">mdi-eye</v-icon>{{ $t("match.viewers", { n: formatViewers(d.totalViewers.value, locale) }) }}
+              </span>
               <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
             </summary>
             <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
@@ -116,6 +120,9 @@
                       <span class="chip-label">{{ stream.channel || (stream.language ? stream.language.toUpperCase() : $t("matchView.open")) }}</span>
                       <span v-if="stream.channel && stream.language" class="stream-tag">{{ stream.language.toUpperCase() }}</span>
                       <span v-if="stream.official" class="stream-tag">{{ $t("match.official") }}</span>
+                      <span v-if="stream.viewers != null" class="stream-viewers" :title="$t('match.viewers', { n: stream.viewers.toLocaleString(locale) })">
+                        <v-icon size="13" aria-hidden="true">mdi-eye</v-icon>{{ formatViewers(stream.viewers, locale) }}
+                      </span>
                       <v-icon size="13" class="chip-go" aria-hidden="true">mdi-arrow-top-right</v-icon>
                     </a>
                   </li>
@@ -239,12 +246,13 @@
       :fullscreen="mobile"
       scrollable
       @update:model-value="(open) => !open && (d.selectedPlayer.value = null)"
+      @after-leave="settlePlayer"
     >
       <ModalsPlayerCard
-        v-if="d.selectedPlayer.value"
-        :key="d.selectedPlayer.value.id"
-        :player-id="d.selectedPlayer.value.id"
-        :initial="d.selectedPlayer.value"
+        v-if="shownPlayer"
+        :key="shownPlayer.id"
+        :player-id="shownPlayer.id"
+        :initial="shownPlayer"
         :mobile="mobile"
         @close="d.selectedPlayer.value = null"
       />
@@ -266,10 +274,12 @@ const props = defineProps({
 const emit = defineEmits(["close"]);
 
 const { mobile } = useDisplay();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
 const d = useMatchDetails(() => props.matchInfo);
+// The player card stays on screen while its dialog closes (useLingering).
+const { shown: shownPlayer, settle: settlePlayer } = useLingering(d.selectedPlayer);
 // Phones: the chat opened as a layer over the modal (the "detach" of small screens).
 const chatOverModal = ref(false);
 
@@ -1113,6 +1123,26 @@ details:not([open]) > .block-title.is-toggle {
 
 .chip-go {
   color: var(--a-muted);
+}
+
+// Viewer counts: the live red, so they read as "live now" at a glance.
+.stream-viewers,
+.viewers-total {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  color: var(--brj-error);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewers-total {
+  margin-left: auto;
+  font-family: var(--brj-font);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .stream-tag {

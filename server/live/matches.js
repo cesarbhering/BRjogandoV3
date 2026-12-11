@@ -8,10 +8,15 @@
 //   live or ending shows up here within one poll. We use this rather than /changes, which lags behind
 //   and can only be filtered by type.
 //
-// Budget: polling ~120/h at most, refreshes ~30/h, Brazilian discovery ~35/day. That leaves most of
-// the free plan's 1,000/h for the match modal's routes (head-to-head, players, road to the title).
+// Budget: polling ~120/h at most, refreshes ~30/h, Brazilian discovery ~35/day, lineups of matches
+// worth archiving ~1 per such match. That leaves most of the free plan's 1,000/h for the match
+// modal's routes (head-to-head, players, road to the title).
+//
+// Every match seen ending goes to the archive (server/live/archive.js), so its page outlives the lists.
 import { ensureBrazilianIds, isBrazilianMatch } from "./brazil";
 import { readJson, writeJson } from "./store";
+import { archiveMatch } from "./archive";
+import { getRosters, peekRosters, rosterKeyOf } from "./rosters";
 
 const REFRESH_MS = 10 * 60 * 1000;
 const POLL_FAST_MS = 30 * 1000;
@@ -95,8 +100,19 @@ function prunePast() {
   });
 }
 
+// A live match whose page is worth keeping (a Brazilian side or an S-tier event) gets its lineups
+// loaded once, so the archive keeps who played even if no visitor opened the match.
+function loadLineupsOf(match) {
+  if (match.status !== "running" || peekRosters(match)) return;
+  if (!isBrazilianMatch(match) && match.tournament?.tier !== "s") return;
+  const key = rosterKeyOf(match);
+  if (key) getRosters(...key).catch((error) => console.warn(`[live] lineups of ${match.id}: ${error.message}`));
+}
+
 /** Puts one changed match where its status says it belongs. Returns the lists it touched. */
 function place(match) {
+  archiveMatch(match);
+  loadLineupsOf(match);
   const touched = new Set();
   const wasShown = lists.running.has(match.id) || lists.upcoming.has(match.id);
   for (const [occurrence, map] of Object.entries(lists)) {
@@ -155,6 +171,8 @@ export async function refresh() {
     if (replace("running", running)) changed.add("running");
     if (replace("upcoming", upcoming.filter(hasBothOpponents))) changed.add("upcoming");
     if (replace("past", past.filter((m) => m.status === "finished"))) changed.add("past");
+    running.forEach(loadLineupsOf);
+    past.forEach(archiveMatch);
     refreshedAt = Date.now();
     const newest = [...running, ...upcoming, ...past].map((m) => m.modified_at).filter(Boolean).sort().pop();
     if (newest && (!lastModified || newest > lastModified)) lastModified = newest;
@@ -208,6 +226,9 @@ export function startLiveJobs() {
     }
     refreshedAt = saved.refreshedAt || 0;
     lastModified = saved.lastModified || null;
+    // Results saved before the archive existed (or before a crash) get archived too; unchanged
+    // ones are skipped.
+    lists.past.forEach(archiveMatch);
   }
 
   const stale = Date.now() - refreshedAt >= REFRESH_MS;

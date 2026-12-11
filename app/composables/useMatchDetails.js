@@ -109,12 +109,37 @@ export function useMatchDetails(matchRef) {
   });
 
   // ---- Streams --------------------------------------------------------------------
+  // Viewer counts (Twitch and Kick; useViewers): fetched once a minute while the match is live.
+  const { viewersOf, watchViewers } = useViewers();
+  // Only in the browser, once mounted; the watcher belongs to the component and ends with it.
+  let stopViewers = null;
+  const mounted = ref(false);
+  onMounted(() => (mounted.value = true));
+  watch(
+    () => mounted.value && match.value.status === "running",
+    (live) => {
+      stopViewers?.();
+      stopViewers = live ? watchViewers() : null;
+    },
+    { immediate: true }
+  );
+  onBeforeUnmount(() => stopViewers?.());
+
   const streams = computed(() =>
     (match.value.streams_list || [])
       .filter((stream) => stream.raw_url)
       .map((stream) => {
         const [, platform, icon] = STREAM_PLATFORMS.find(([pattern]) => pattern.test(stream.raw_url)) || [null, "Stream", "fas fa-play"];
-        return { url: stream.raw_url, channel: streamChannel(stream.raw_url), language: stream.language, official: stream.official, main: stream.main, platform, icon };
+        return {
+          url: stream.raw_url,
+          channel: streamChannel(stream.raw_url),
+          language: stream.language,
+          official: stream.official,
+          main: stream.main,
+          platform,
+          icon,
+          viewers: viewersOf(stream.raw_url),
+        };
       })
   );
   // The stream to highlight: for a Portuguese visitor, a Portuguese stream when there is one;
@@ -129,7 +154,15 @@ export function useMatchDetails(matchRef) {
     }
     return best(list);
   });
-  const otherStreams = computed(() => streams.value.filter((s) => s !== primaryStream.value));
+  // The rest, most watched first (streams without a count keep their order, after the counted ones).
+  const otherStreams = computed(() =>
+    streams.value.filter((s) => s !== primaryStream.value).sort((a, b) => (b.viewers ?? -1) - (a.viewers ?? -1))
+  );
+  // Everyone watching the match on the streams we count, or null when none is counted.
+  const totalViewers = computed(() => {
+    const counted = streams.value.filter((s) => s.viewers != null);
+    return counted.length ? counted.reduce((sum, s) => sum + s.viewers, 0) : null;
+  });
 
   // Streams grouped by platform (Twitch, YouTube, Kick…), the highlighted stream's group first and
   // that stream first in it.
@@ -180,7 +213,7 @@ export function useMatchDetails(matchRef) {
   return {
     match, teams, scores, status, isLive, isFinished, winnerIndex, bestOf,
     startsIn, awaitingStart, game, eventTitle, stage, tier,
-    streams, primaryStream, otherStreams, streamGroups,
+    streams, primaryStream, otherStreams, streamGroups, totalViewers,
     rosters, activePlayers, selectedPlayer, openPlayer,
     chatRoom, chatDetached, detachChat, bringChatBack,
     linkCopied, share,
