@@ -3,6 +3,23 @@
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`. The newest session comes first.
 
+## Session of 2026-12-11 (end): deployed
+
+- The owner deployed on the VPS with Coolify, behind Cloudflare through a Cloudflare Tunnel (SSL
+  mode Full). The site answered through Cloudflare's São Paulo edge, with share tags on
+  `https://brjogando.com.br`.
+- `DEPLOY_GUIDE.md` was rewritten for that setup:
+  - the tunnel, with no open ports and no certificates on the VPS
+  - the Coolify domain as `http://…`
+  - the Cloudflare settings: Rocket Loader off, WebSockets on, caching, and bot protection that can
+    block link previews
+  - `NUXT_CHAT_CLIENT_IP_HEADER=cf-connecting-ip`
+- The privacy policy now lists Cloudflare (sharing, legal basis; `UPDATED_AT` 2026-12-11).
+- **To check on the server**: `NUXT_CHAT_CLIENT_IP_HEADER` must be `cf-connecting-ip`. The owner
+  wasn't sure what's set. If it's missing or `x-forwarded-for`, chat messages and X posts record the
+  tunnel's internal address instead of visitors' IPs, flags are wrong, and rate limits treat everyone
+  as one visitor. The guide's section 5 shows how to verify it.
+
 ## Session of 2026-12-11 (later): off Netlify, ready for a VPS with Coolify
 
 - Netlify removed: `netlify.toml`, the empty `netlify/` folder, the `dev:netlify` script, and the unused

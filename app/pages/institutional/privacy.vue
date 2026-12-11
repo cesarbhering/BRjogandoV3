@@ -26,7 +26,7 @@
 
 <script setup>
 const CONTACT_EMAIL = "contato@brjogando.com.br";
-const UPDATED_AT = "2026-12-10";
+const UPDATED_AT = "2026-12-11";
 // Matches the cleanup in server/plugins/retention.js.
 const RETENTION_MONTHS = 12;
 
@@ -92,6 +92,7 @@ const POLICY = {
           { label: "Chat, nickname, country flag and posts from X", text: "carrying out what you asked for by using these features, and our legitimate interest in running the site (LGPD, article 7, V and IX)." },
           { label: "Security records", text: "our legitimate interest in keeping the site safe, and the legal duty to keep access records set by the Marco Civil da Internet (Law 12,965/2014, article 15) (LGPD, article 7, II and IX)." },
           { label: "Analytics", text: "our legitimate interest in understanding how the site is used (LGPD, article 7, IX)." },
+          { label: "Delivery and protection (Cloudflare)", text: "our legitimate interest in delivering the site and keeping it safe (LGPD, article 7, IX)." },
         ],
       },
       {
@@ -110,6 +111,7 @@ const POLICY = {
         ],
         items: [
           { label: "Google", text: "through Google Analytics, as described above. This may involve sending data to servers outside Brazil, under the safeguards in Google's terms." },
+          { label: "Cloudflare", text: "every visit passes through Cloudflare, which delivers the site, protects it against attacks and abusive bots, and connects visitors to our server. On our behalf, it processes your IP address, browser details and the pages you request, and may set security cookies (such as __cf_bm) to tell people from bots. This may involve servers outside Brazil, under the safeguards in Cloudflare's terms." },
           { label: "Sites whose content we show", text: "news images, team logos and similar content are loaded straight from the sites that publish them (for example news outlets, PandaScore and X). Your browser connects to those servers, which can see your IP address. Links to other sites (news, streams, Liquipedia, X) take you to pages with their own privacy policies." },
           { label: "Authorities", text: "when the law or a court order requires it." },
         ],
@@ -198,6 +200,7 @@ const POLICY = {
           { label: "Chat, apelido, bandeira e posts do X", text: "execução do que você pediu ao usar esses recursos e nosso legítimo interesse em manter o site funcionando (LGPD, art. 7º, V e IX)." },
           { label: "Registros de segurança", text: "nosso legítimo interesse em manter o site seguro e a obrigação legal de guardar registros de acesso prevista no Marco Civil da Internet (Lei 12.965/2014, art. 15) (LGPD, art. 7º, II e IX)." },
           { label: "Estatísticas", text: "nosso legítimo interesse em entender como o site é usado (LGPD, art. 7º, IX)." },
+          { label: "Entrega e proteção (Cloudflare)", text: "nosso legítimo interesse em entregar o site e mantê-lo seguro (LGPD, art. 7º, IX)." },
         ],
       },
       {
@@ -216,6 +219,7 @@ const POLICY = {
         ],
         items: [
           { label: "Google", text: "pelo Google Analytics, como descrito acima. Isso pode envolver o envio de dados para servidores fora do Brasil, com as garantias previstas nos termos do Google." },
+          { label: "Cloudflare", text: "toda visita passa pela Cloudflare, que entrega o site, o protege contra ataques e robôs abusivos e conecta os visitantes ao nosso servidor. Em nosso nome, ela trata seu endereço IP, dados do navegador e as páginas que você acessa, e pode gravar cookies de segurança (como o __cf_bm) para distinguir pessoas de robôs. Isso pode envolver servidores fora do Brasil, com as garantias previstas nos termos da Cloudflare." },
           { label: "Sites cujo conteúdo mostramos", text: "imagens de notícias, logos de times e conteúdos parecidos são carregados direto dos sites que os publicam (por exemplo portais de notícias, PandaScore e X). Seu navegador se conecta a esses servidores, que podem ver seu endereço IP. Links para outros sites (notícias, transmissões, Liquipedia, X) levam a páginas com políticas de privacidade próprias." },
           { label: "Autoridades", text: "quando a lei ou uma ordem judicial exigir." },
         ],

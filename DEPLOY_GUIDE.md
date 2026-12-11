@@ -1,15 +1,22 @@
-# Deploying BRjogando on a VPS with Coolify
+# Deploying BRjogando on a VPS with Coolify and Cloudflare
 
 The whole site runs as **one Docker container** built from the `Dockerfile` in this repository: the Nuxt
 pages and the Nitro server (live chat over WebSockets, the APIs, the live match jobs, the share
-images). [Coolify](https://coolify.io) builds it, puts its proxy in front (domains, HTTPS
-certificates), keeps the environment variables and mounts the persistent storage.
+images). [Coolify](https://coolify.io) builds and runs it, keeps the environment variables and mounts
+the persistent storage. [Cloudflare](https://cloudflare.com) sits in front: visitors only ever talk
+to Cloudflare, which serves HTTPS with its own certificate and reaches the VPS through a
+**Cloudflare Tunnel**.
 
 ```
-Visitors ──HTTPS──▶ Coolify proxy (Traefik; ports 80/443, Let's Encrypt certificates)
-                      │  X-Forwarded-For: visitor's address
+Visitors ──HTTPS──▶ Cloudflare edge (certificate, CDN cache for images, WAF, bot protection)
+                      │  CF-Connecting-IP: visitor's address
                       ▼
-                    brjogando container (port 3000, not published to the internet)
+                    Cloudflare Tunnel (encrypted; cloudflared on the VPS dials out)
+                      │
+                      ▼
+                    Coolify proxy (Traefik, plain HTTP on the VPS only)
+                      ▼
+                    brjogando container (port 3000, not published)
                       │  persistent storage → /app/.data
                       │    chat.sqlite      chat, X posts, custom links, users
                       │    backups/         nightly database copies (Scheduled Task)
@@ -17,6 +24,9 @@ Visitors ──HTTPS──▶ Coolify proxy (Traefik; ports 80/443, Let's Encryp
                       ▼
                     PandaScore API, X oEmbed, news sitemaps, team logo CDNs
 ```
+
+The tunnel is an outbound connection from the VPS to Cloudflare, so the VPS needs **no open web
+ports and no certificates of its own**. Nobody can reach the app except through Cloudflare.
 
 Why a server and not serverless: the chat (WebSockets), the SQLite database, the in-memory match
 lists and their polling job need one process that keeps running.
@@ -28,12 +38,14 @@ lists and their polling job need one process that keeps running.
 | | |
 |---|---|
 | **VPS** | Ubuntu 24.04 LTS with Coolify installed. **2 GB RAM** minimum (Coolify itself uses about 500 MB, and `nuxt build` needs about 2 GB while it runs: add swap on smaller servers, see below). 2 vCPU, 30 GB disk. x86-64 or ARM: the image builds on the server for its own architecture. |
-| **Domain** | e.g. `brjogando.com.br`, with access to its DNS. |
+| **Cloudflare** | A Cloudflare account (the free plan is enough) with the domain on Cloudflare's nameservers, and Zero Trust enabled (free) for the tunnel. |
 | **PandaScore token** | The free plan's token. |
 | **Repository access** | Coolify's GitHub App, or a deploy key for a private repository. |
 
-Server location and the privacy policy: LGPD covers keeping visitors' data (chat senders' IPs and
-devices) abroad. If the VPS is outside Brazil, check `app/pages/institutional/privacy.vue` says so.
+**Privacy policy**: Cloudflare handles every visitor's IP address and may set security cookies, and
+the VPS location matters under the LGPD. `app/pages/institutional/privacy.vue` lists Cloudflare
+(added 2026-12-11). If the VPS is outside Brazil, check the policy says so, and keep it in step with
+any other service you add in Cloudflare (for example Web Analytics).
 
 ### Coolify on a fresh VPS
 
@@ -46,7 +58,13 @@ curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash
 Open `http://<server-ip>:8000`, create the admin account, and set up the server (localhost) when
 asked. Then:
 
-- **Firewall**: allow 22, 80 and 443 (and 8000 only until Coolify has its own domain with HTTPS).
+- **Firewall**: allow SSH only. The site arrives through the tunnel, so ports 80 and 443 stay closed.
+  Port 8000 (Coolify's dashboard) can stay open only until the dashboard has its own tunnel hostname
+  (section 2, optional).
+  ```bash
+  ufw allow OpenSSH
+  ufw enable
+  ```
 - **Swap** on servers with 2 GB or less, so the build isn't killed:
   ```bash
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
@@ -54,21 +72,44 @@ asked. Then:
   ```
 - SSH with keys only (`PasswordAuthentication no` in `/etc/ssh/sshd_config`).
 
+> Docker publishes container ports past `ufw`. Keep every application's **Ports Mappings** empty in
+> Coolify (section 3) so nothing is reachable except through the tunnel.
+
 ---
 
-## 2. DNS
+## 2. Cloudflare Tunnel
 
-Point the domain at the VPS **before the first deploy**: the proxy asks Let's Encrypt for a
-certificate as soon as the domain is set, and Let's Encrypt checks the domain points at this server.
+1. **Cloudflare dashboard → Zero Trust → Networks → Tunnels → Create a tunnel** → type
+   **Cloudflared**, name it (e.g. `brjogando-vps`). Copy the **tunnel token** it shows (the long
+   string after `--token` in the install command).
+2. **Run cloudflared on the VPS.** In Coolify: **+ New → Service → Cloudflared**, paste the token
+   into its `TUNNEL_TOKEN` variable, and deploy it. In Cloudflare, the tunnel's status turns
+   **Healthy**.
+3. **Public hostname** (the tunnel's *Public Hostname* tab → *Add a public hostname*):
 
-| Type | Name | Value |
+   | Field | Value |
+   |---|---|
+   | Subdomain | empty (for `brjogando.com.br`); add another one with `www` if you use it |
+   | Domain | `brjogando.com.br` |
+   | Service type | `HTTP` |
+   | URL | Coolify's proxy as cloudflared sees it: `localhost:80` when cloudflared runs on the host network (Coolify's Cloudflared service does). Installed some other way? Use the address from which it reaches Coolify's proxy on port 80. |
+
+   Cloudflare creates the DNS record (a proxied CNAME to the tunnel) by itself. If an older `A`
+   record for the same name exists (from Netlify, for example), delete it first.
+4. **Optional: the Coolify dashboard through the tunnel too.** Add a hostname such as
+   `coolify.brjogando.com.br` → `HTTP` → `localhost:8000`, and protect it with **Zero Trust → Access →
+   Applications** (only your email can log in). Then close port 8000 in the firewall.
+
+### Cloudflare settings for the site
+
+| Where | Setting | Why |
 |---|---|---|
-| A | `@` | VPS IPv4 |
-| AAAA | `@` | VPS IPv6 (if any) |
-| A / AAAA | `www` | same (optional) |
-
-Check with `dig +short brjogando.com.br`. If the domain points at Netlify today, changing these
-records is when traffic moves to the VPS.
+| SSL/TLS → Overview | **Full** or **Full (strict)** | Traffic through the tunnel is encrypted whatever this says; avoid **Flexible**, which other tools and redirects misbehave with. |
+| SSL/TLS → Edge Certificates | **Always Use HTTPS** on, Minimum TLS 1.2, **Automatic HTTPS Rewrites** on | Cloudflare's edge certificate is the only one visitors see; it renews by itself. HSTS can be enabled here once everything works. |
+| Network | **WebSockets** on (the default) | The live chat runs over Socket.IO WebSockets. |
+| Speed → Optimization | **Rocket Loader off** | It rewrites script loading and breaks Nuxt's hydration (dead buttons, broken chat). |
+| Caching | No "Cache Everything" rule for pages | Pages depend on the language cookie and live data. By default Cloudflare caches only static files (scripts, styles, images), which is what we want: share images (`/og/match/*.png`) and `/og-home.png` get cached at the edge, saving the server work. `/api/*` answers `no-store` and is never cached. |
+| Security → Bots | Careful with **Bot Fight Mode** | It can challenge the link-preview bots of WhatsApp, X, Discord or Telegram, and then shared links show no preview. If previews fail (section 5), switch it off or add a WAF skip rule for those user agents (`facebookexternalhit`, `WhatsApp`, `Twitterbot`, `Discordbot`, `TelegramBot`, `Slackbot`, `LinkedInBot`). |
 
 ---
 
@@ -79,11 +120,12 @@ records is when traffic moves to the VPS.
 2. **Branch**: the one you deploy (e.g. `master`).
 3. **Build Pack: Dockerfile** (not Nixpacks). Dockerfile location: `/Dockerfile`, base directory `/`.
 4. **General**:
-   - **Domains**: `https://brjogando.com.br` (add `https://www.brjogando.com.br` separated by a comma
-     if you use `www`). The `https://` makes Coolify get a certificate and redirect HTTP to HTTPS.
+   - **Domains**: **`http://brjogando.com.br`**, with **http**, not https (add `http://www.brjogando.com.br`
+     separated by a comma if you use `www`). HTTPS ends at Cloudflare. With `https://`, Coolify's proxy
+     would try to get a Let's Encrypt certificate (impossible without open ports) and redirect HTTP
+     to HTTPS, which loops behind the tunnel ("too many redirects").
    - **Ports Exposes**: `3000`.
-   - **Ports Mappings**: leave **empty**. The container must only be reachable through the proxy;
-     a published port would let anyone bypass it and fake the visitor IP header.
+   - **Ports Mappings**: leave **empty**.
 5. **Persistent Storage → + Add → Volume mount**:
    - Name: `brjogando-data`
    - Destination path: **`/app/.data`**
@@ -104,9 +146,16 @@ build doesn't need any of them.
 | Variable | Required | Value |
 |---|---|---|
 | `API_PANDASCORE_TOKEN` | yes | Your PandaScore token. Every match comes through it. |
-| `NUXT_ADMIN_TOKEN` | yes | A long random password for `/admin` (`openssl rand -base64 32`). Without it, the admin panel is switched off in production. |
-| `NUXT_PUBLIC_SITE_URL` | yes | `https://brjogando.com.br`. Share links and preview images (og:url, og:image) are built from it; without it they point at the container's internal address. |
-| `NUXT_CHAT_CLIENT_IP_HEADER` | yes | `x-forwarded-for`. The header the proxy puts the visitor's address in. Chat messages and X posts record the sender's IP (privacy policy), and rate limits work per visitor. Without it, everyone appears as the proxy's address. |
+| `NUXT_ADMIN_TOKEN` | yes | A long random password for `/admin` (`openssl rand -base64 32`). Without it, production refuses every admin login. |
+| `NUXT_PUBLIC_SITE_URL` | yes | `https://brjogando.com.br`, with **https** (the public address, as visitors see it). Share links and preview images (og:url, og:image) are built from it. |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | yes | **`cf-connecting-ip`**, the header in which Cloudflare passes the visitor's address. |
+
+**Why `cf-connecting-ip`.** Chat messages and X posts record the sender's IP (the privacy policy says
+why), the chat flag comes from it, and rate limits count per visitor. Behind the tunnel, the
+app's own peer is the local proxy, and the last address in `X-Forwarded-For` is the tunnel's,
+the same internal address for everyone. Cloudflare's `CF-Connecting-IP` is the visitor's real
+address. It can be trusted because the app is reachable **only** through the tunnel: never publish
+its port.
 
 Already set by the image, change only if you know why:
 
@@ -119,13 +168,11 @@ Already set by the image, change only if you know why:
 
 Optional, for backups (section 7): `BACKUP_KEEP_DAYS` (default `14`).
 
-**Behind Cloudflare's proxy** (orange cloud): the last address in X-Forwarded-For is then
-Cloudflare's. Use `NUXT_CHAT_CLIENT_IP_HEADER=cf-connecting-ip` instead, and make sure only
-Cloudflare can reach the server, or that header can be faked.
+Variables apply when the container starts: after changing one, **Restart** (or redeploy).
 
 ---
 
-## 5. Deploy
+## 5. Deploy and check
 
 Click **Deploy**. The first build takes a few minutes (dependencies, then `nuxt build`). Follow it in
 **Deployments**, then the running container's output in **Logs**. Within a minute of starting:
@@ -137,14 +184,18 @@ Listening on http://0.0.0.0:3000
 
 (The numbers change over time.) `[live] refresh failed: PandaScore HTTP 401` means the token is wrong.
 
-### Check
+**Check:**
 
-- `https://brjogando.com.br` opens with a valid certificate, with live and upcoming matches.
+- `https://brjogando.com.br` opens, with live and upcoming matches. From a terminal:
+  `curl -sI https://brjogando.com.br` shows `server: cloudflare` and a `cf-ray` header.
 - A match modal: lineups, head-to-head, road to the title. The chat connects (send a test message).
-- `/admin` accepts your `NUXT_ADMIN_TOKEN`. In its list of X posts, your own IP shows for a post you
-  add, not the proxy's. That confirms `NUXT_CHAT_CLIENT_IP_HEADER`.
-- Share previews: paste `https://brjogando.com.br/partida/<id>` in the
+- **Visitor IPs**: open `/admin` with your `NUXT_ADMIN_TOKEN`, add an X post to a match from the
+  site, and look at it in the admin list. It must show **your** public IP (compare with
+  https://ifconfig.me), not a `172.x`, `10.x` or `127.0.0.1` address. A private address means
+  `NUXT_CHAT_CLIENT_IP_HEADER` isn't `cf-connecting-ip`.
+- **Share previews**: paste `https://brjogando.com.br/partida/<id>` in the
   [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/), WhatsApp, X or Discord.
+  If there's no preview, check Cloudflare's bot protection (section 2).
 
 ---
 
@@ -156,6 +207,10 @@ Listening on http://0.0.0.0:3000
 Coolify starts the new container, waits for its health check, then stops the old one. For those few
 seconds both run against the same database (SQLite handles that) and both poll PandaScore. Chat
 clients reconnect by themselves.
+
+Cloudflare keeps cached static files after a deploy, but Nuxt's script and style names change with
+every build, so visitors get the new ones. If a changed image in `public/` keeps showing the old
+version, purge it in **Caching → Configuration → Purge Cache** (or change its file name or `?v=`).
 
 **Rollback**: in **Deployments**, redeploy an earlier commit. Migrations in `server/chat/db.js` only
 add things, so an older version runs on a newer database.
@@ -182,9 +237,9 @@ Run it once by hand to check, then look at the task's log. You should see
 **Off the server**: those copies sit on the same disk as the database, so they don't survive losing
 the VPS. Copy them elsewhere from the host. Find the volume's folder with
 `docker volume ls | grep brjogando-data` and `docker volume inspect <name>` ("Mountpoint"), then copy
-`<Mountpoint>/backups/` with `rclone` or `rsync` to encrypted storage. They contain chat senders'
-IPs and devices: keep them private, and not for long. The privacy policy promises those records are
-cleared after 12 months.
+`<Mountpoint>/backups/` with `rclone` or `rsync` to encrypted storage (Cloudflare R2 works with
+`rclone`). They contain chat senders' IPs and devices: keep them private, and not for long. The
+privacy policy promises those records are cleared after 12 months.
 
 **Restore** (on the host, as root):
 
@@ -210,6 +265,7 @@ The `live/` folder needs no backup: it's rebuilt from PandaScore on start (about
   PandaScore budget of 1,000 requests an hour.
 - Consider a new PandaScore token for the VPS, then revoke the old one.
 - Delete the token from the Netlify site's environment variables.
+- In Cloudflare DNS, remove leftover records that pointed at Netlify.
 
 ---
 
@@ -217,17 +273,20 @@ The `live/` folder needs no backup: it's rebuilt from PandaScore on start (about
 
 | Symptom | Likely cause |
 |---|---|
-| No certificate / browser warning | DNS doesn't point at the VPS yet, or ports 80/443 are closed (firewall or the provider's panel). Fix it and redeploy. |
+| Cloudflare error **502 / 1033** ("Bad gateway", "Argo Tunnel error") | The tunnel is down (cloudflared stopped: check its service in Coolify and the tunnel's status in Zero Trust), or the public hostname's URL doesn't reach Coolify's proxy. |
+| **404** from Coolify's proxy (plain "404 page not found") | The tunnel reaches the proxy, but no application has this domain: the app's **Domains** must match the hostname exactly (`http://brjogando.com.br`). |
+| **Too many redirects** | The app's domain in Coolify is `https://…` (make it `http://…`), or SSL mode is Flexible with a redirect somewhere. |
 | Build fails with `Killed` or `JavaScript heap out of memory` | Not enough RAM for `nuxt build`: add swap (section 1). |
 | `npm ci` fails in the build | `package-lock.json` is out of sync with `package.json`: run `npm install` locally and commit the lock file. The build uses npm 11 (see the Dockerfile). |
-| No matches, logs say `HTTP 401` | Wrong `API_PANDASCORE_TOKEN`. Fix it and redeploy (variables apply on restart). |
+| No matches, logs say `HTTP 401` | Wrong `API_PANDASCORE_TOKEN`. Fix it and restart. |
 | Logs say `HTTP 429` | Over PandaScore's limit: something else uses the same token (an old Netlify site?). One token per running copy. |
 | Chat history gone after a deploy | No persistent storage on `/app/.data` (section 3, step 5). |
-| Every chat message has the same IP and country | `NUXT_CHAT_CLIENT_IP_HEADER` missing or wrong for your proxy (section 4). |
+| Every chat message has the same IP and no country (or a private `172.x` address) | `NUXT_CHAT_CLIENT_IP_HEADER` isn't `cf-connecting-ip` (section 4). |
 | `/admin` rejects every password | `NUXT_ADMIN_TOKEN` unset (production then refuses all logins) or different from what you type. |
-| Share previews point at an internal address | `NUXT_PUBLIC_SITE_URL` unset. |
+| Share previews missing | Cloudflare's bot protection challenges the preview bots (section 2), or `NUXT_PUBLIC_SITE_URL` is unset or not `https://`. |
+| Buttons dead, chat broken, but no server errors | Rocket Loader is on (section 2). |
+| Chat doesn't connect | WebSockets switched off in Cloudflare (Network). |
 | Health check failing, container restarting | Look at **Logs**: usually the app crashing on start. The check URL must be `/api/matches?occurrence=running` on port 3000. |
-| Chat doesn't connect | Something in front blocks WebSockets. Coolify's proxy passes them; a CDN may need WebSockets switched on. |
 
 ---
 
@@ -245,7 +304,7 @@ docker run --rm -p 3000:3000 \
   brjogando
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. (No `NUXT_CHAT_CLIENT_IP_HEADER` here: there's no proxy in front.)
 
 ---
 

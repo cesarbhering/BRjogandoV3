@@ -27,7 +27,7 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 | i18n | `@nuxtjs/i18n`, English by default with a Portuguese (pt-BR) switch in the header |
 | Backend | Nitro (Nuxt's server): APIs, Socket.IO chat, SQLite (`node:sqlite`), live match jobs |
 | Data | PandaScore REST API |
-| Hosting | A VPS with [Coolify](https://coolify.io), one Docker container ([DEPLOY_GUIDE.md](DEPLOY_GUIDE.md)) |
+| Hosting | A VPS with [Coolify](https://coolify.io), one Docker container, behind Cloudflare via a Cloudflare Tunnel ([DEPLOY_GUIDE.md](DEPLOY_GUIDE.md)) |
 
 ## How it works
 
@@ -122,14 +122,15 @@ Or the production image: see "Running the image without Coolify" in [DEPLOY_GUID
 | `API_PANDASCORE_TOKEN` | Yes | PandaScore API token, read by the Nitro server |
 | `NUXT_ADMIN_TOKEN` | Production | Password for `/admin` (development accepts `admin`) |
 | `NUXT_PUBLIC_SITE_URL` | Production | Public address, for share links and preview images |
-| `NUXT_CHAT_CLIENT_IP_HEADER` | Production | Header with the visitor's IP behind the proxy (`x-forwarded-for` on Coolify) |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | Production | Header with the visitor's IP behind the proxy (`cf-connecting-ip` behind Cloudflare) |
 | `NUXT_CHAT_DB_PATH` | No | SQLite file (default `.data/chat.sqlite`; `/app/.data/chat.sqlite` in the image) |
 
 Never commit a `.env` file. It is already listed in `.gitignore`.
 
 ## Deployment
 
-One Docker container on a VPS, built and run by Coolify, with persistent storage on `/app/.data`.
+One Docker container on a VPS, built and run by Coolify, with persistent storage on `/app/.data`,
+behind Cloudflare (a Cloudflare Tunnel; the VPS opens no web ports).
 The site needs a persistent server: the chat (WebSockets, SQLite), the match lists and their polling
 job all live in the Nitro process. Step by step: [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md).
 

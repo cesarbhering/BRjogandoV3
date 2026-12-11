@@ -38,7 +38,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - `npm run dev` serves everything on **http://localhost:3000**. The server needs
   `API_PANDASCORE_TOKEN` in the environment or a local, git-ignored `.env` (there's no `.env.example`;
   the variables are listed in `DEPLOY_GUIDE.md` and the table below).
-- Production: one Docker container (`Dockerfile`) deployed with Coolify; see `DEPLOY_GUIDE.md`.
+- Production: one Docker container (`Dockerfile`) deployed with Coolify on a VPS, behind Cloudflare
+  through a Cloudflare Tunnel (no open ports, Coolify domain `http://…`, HTTPS at Cloudflare); see
+  `DEPLOY_GUIDE.md`. Rocket Loader must stay off (it breaks hydration).
   There's no Netlify any more (no functions, no `netlify.toml`).
 - Vite sometimes shows a stale "Compile error" toast when it read a file while it was being written.
   Check the file compiles (`curl localhost:3000/_nuxt/<path>`); restarting the dev server clears the toast.
@@ -89,10 +91,13 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   actors. Visitors never get these back from any API; only the admin API returns them.
   `server/plugins/retention.js` clears them after **12 months**. The messages stay.
 - No third-party requests we don't disclose: fonts are self-hosted (`@fontsource`), not Google Fonts.
-  Google Analytics is the one disclosed third party.
+  The disclosed third parties are Google Analytics and Cloudflare (every request passes through it).
+  Adding a Cloudflare feature that touches visitor data (Web Analytics, for example) means updating
+  the policy too.
 - Behind a reverse proxy, set `NUXT_CHAT_CLIENT_IP_HEADER`, or every record gets the proxy's IP.
-  On Coolify: `x-forwarded-for` (the last entry is the proxy's view of the visitor); behind
-  Cloudflare: `cf-connecting-ip`. The container must not publish its port, or the header can be faked.
+  Production is Cloudflare → Cloudflare Tunnel → Coolify's proxy → app, so it's `cf-connecting-ip`.
+  `x-forwarded-for` would give the tunnel's internal address for everyone. It's trustworthy only
+  because the app is reachable solely through the tunnel: never publish its port.
 
 ### Data and storage
 
@@ -178,4 +183,4 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 | `NUXT_ADMIN_TOKEN` | Password for `/admin` (required in production) |
 | `NUXT_PUBLIC_SITE_URL` | Base of share links and images, e.g. `https://brjogando.com.br` (production) |
 | `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
-| `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (`x-forwarded-for` on Coolify) |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (`cf-connecting-ip` in production) |
