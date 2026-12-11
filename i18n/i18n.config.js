@@ -67,6 +67,8 @@ export default defineI18nConfig(() => ({
         waitingToStart: 'Waiting to start',
         openMatch: 'Open match',
         versusLabel: '{a} versus {b}',
+        gameOf: 'Game {n}/{total}',
+        watchOn: 'Watch on {platform}',
       },
       admin: {
         title: 'Admin',
@@ -437,6 +439,8 @@ export default defineI18nConfig(() => ({
         waitingToStart: 'Aguardando início',
         openMatch: 'Abrir partida',
         versusLabel: '{a} contra {b}',
+        gameOf: 'Jogo {n}/{total}',
+        watchOn: 'Assistir em: {platform}',
       },
       admin: {
         title: 'Admin',

@@ -58,6 +58,7 @@ import { FEATURED_GAMES, findGameByPage } from "#shared/utils/games";
 import { translateRound } from "#shared/utils/rounds";
 import { gameImage } from "~/utils/games";
 import { BRT } from "~/composables/useClientTime";
+import { isSTier } from "~/utils/liveMatch";
 
 const route = useRoute();
 const { t, locale } = useI18n();
@@ -83,7 +84,6 @@ onBeforeUnmount(() => {
 });
 
 // Live: S-tier first, then most watched, as on the home page.
-const isSTier = (match) => String(match.tournament?.tier || "").toLowerCase() === "s";
 const running = computed(() => {
   const byAudience = (list) => list.map((m) => [m, matchViewers(m) ?? -1]).sort((a, b) => b[1] - a[1]).map(([m]) => m);
   return [...byAudience(data.value.running.filter(isSTier)), ...byAudience(data.value.running.filter((m) => !isSTier(m)))];

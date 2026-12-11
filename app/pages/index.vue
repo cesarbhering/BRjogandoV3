@@ -66,26 +66,21 @@
 
     <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
       <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
-      <!-- The carousel spans the whole window (not the content width), so big screens show more cards. -->
-      <div v-if="!gamesStore.loaded.running" class="live-wide live-row">
+      <!-- The board spans the whole window (not the content width), so big screens show more matches. -->
+      <div v-if="!gamesStore.loaded.running" class="live-wide live-skeletons">
+        <v-skeleton-loader class="live-skeleton is-hero" type="image" />
         <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
       </div>
       <p v-else-if="!liveMatches.length" class="home-container section-empty">
         {{ showOnlyBookmarked ? $t("bookmarks.noneLive") : $t("home.noLiveMatches") }}
       </p>
       <template v-else>
-      <!-- Phones: a compact scoreboard list; larger screens: the carousel. -->
+      <!-- Phones: a live board, one row per match; larger screens: a spotlight and tiles. -->
       <div class="live-mobile">
         <HomeLiveList :matches="liveMatches" />
       </div>
       <div class="live-wide hide-on-mobile">
-        <v-slide-group show-arrows class="live-carousel">
-          <v-slide-group-item v-for="match in liveMatches" :key="match.id">
-            <div class="live-item">
-              <CardsMedium :match-info="match" />
-            </div>
-          </v-slide-group-item>
-        </v-slide-group>
+        <HomeLiveBoard :matches="liveMatches" />
       </div>
       </template>
     </section>
@@ -170,6 +165,7 @@ import { useGamesStore } from "~/stores/games";
 import { gameSectionHash } from "~/utils/games";
 import { FEATURED_GAMES, findGame } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
+import { isSTier } from "~/utils/liveMatch";
 import newsData from "~/data/news.json";
 
 const gamesStore = useGamesStore();
@@ -247,7 +243,6 @@ const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videog
 // Live matches: S-tier (the biggest events) first, then each group by audience, most watched first
 // (useViewers; matches without a count keep the server's order, by start time, after the counted
 // ones). Counts arrive after hydration, so the server's order is S-tier then start time.
-const isSTier = (match) => String(match.tournament?.tier || "").toLowerCase() === "s";
 const { matchViewers, watchViewers } = useViewers();
 let stopViewers = null;
 onMounted(() => (stopViewers = watchViewers()));
@@ -366,7 +361,7 @@ const articles = computed(() =>
 </script>
 
 <style lang="scss" scoped>
-// Three card rows match the chat height (702px).
+/* Three card rows match the chat height (702px). */
 $card-height: 218px;
 $card-height-phone: 180px;
 $gap: 24px;
@@ -443,7 +438,7 @@ $gap: 24px;
     padding: 8px var(--brj-gutter) 12px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none; // swiped, not dragged
+    scrollbar-width: none; /* swiped, not dragged */
 
     > * {
       scroll-snap-align: start;
@@ -458,28 +453,22 @@ $gap: 24px;
   padding-left: var(--brj-gutter);
 }
 
-.live-row {
-  display: flex;
+/* Loading: the board's shape (a spotlight two columns wide and two rows tall, tiles beside it). */
+.live-skeletons {
+  display: grid;
+  grid-auto-rows: 136px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $gap;
-  overflow: hidden;
 }
 
 .live-skeleton {
-  flex-shrink: 0;
-  width: 288px;
-  height: 211px;
+  height: 100%;
   border-radius: var(--brj-radius-md);
-}
 
-.live-carousel {
-  :deep(.v-slide-group__content) {
-    gap: $gap;
-    padding: 4px 0 8px;
+  &.is-hero {
+    grid-row: span 2;
+    grid-column: span 2;
   }
-}
-
-.live-carousel:not(:has(.v-slide-group__prev)) :deep(.v-slide-group__content) {
-  justify-content: center;
 }
 
 /* ---- Filter chips (design: chip, Component 156) ---- */
@@ -516,7 +505,7 @@ $gap: 24px;
     color: var(--brj-white);
   }
 
-  // Nothing bookmarked yet: visible (so people learn it exists) but inert.
+  /* Nothing bookmarked yet: visible (so people learn it exists) but inert. */
   &.is-disabled {
     opacity: 0.45;
     cursor: default;
@@ -566,7 +555,7 @@ $gap: 24px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  // Phones: two narrower cards per row (Big.vue has a compact layout for this width).
+  /* Phones: two narrower cards per row (Big.vue has a compact layout for this width). */
   @media (max-width: 700px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -578,7 +567,7 @@ $gap: 24px;
   }
 }
 
-// Right column, six card rows tall: chat (three rows) on top, recent matches (three rows) below.
+/* Right column, six card rows tall: chat (three rows) on top, recent matches (three rows) below. */
 .upcoming-sidebar {
   display: flex;
   flex-direction: column;
@@ -588,7 +577,7 @@ $gap: 24px;
   min-height: 0;
 
   /* One column (phones): after every card and "Load more", so the page reads live matches, upcoming */
-  // matches, chat, recent results, news.
+  /* matches, chat, recent results, news. */
   @media (max-width: 700px) {
     grid-column: 1 / -1;
     grid-row: auto;
@@ -602,7 +591,7 @@ $gap: 24px;
   height: calc(3 * #{$card-height} + 2 * #{$gap});
 }
 
-// Phones: the chat a comfortable fixed height, recent results as tall as their rows.
+/* Phones: the chat a comfortable fixed height, recent results as tall as their rows. */
 @media (max-width: 700px) {
   .sidebar-chat {
     height: 460px;

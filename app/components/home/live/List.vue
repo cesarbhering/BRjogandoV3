@@ -1,43 +1,51 @@
 <template>
-  <!-- Live matches on phones (the carousel stays on larger screens): a compact scoreboard, one row per
-       match like a sports ticker, the first LIMIT shown and the rest behind "Show all". Chosen on
-       2026-12-11 over swipe cards and a featured card. -->
+  <!-- Live matches on phones (larger screens get Board.vue), and on the game pages: a live board, one
+       row per match, the first LIMIT shown and the rest behind "Show all". Chosen on 2026-12-11 (the
+       "live board"): game, flag, tier and audience on top, the teams around a score pill, then the
+       event and a direct "watch" link to the stream the modal would highlight. -->
   <div class="live-list">
-    <!-- Each row: the link that opens the match (one spoken label) and the bookmark beside it.
-         Rows grow in and shrink out (Vuetify's expand transition): "Show all", "Show less", and
-         matches going live or ending while the page is open. -->
+    <!-- Each row: the link that opens the match (one spoken label), with the bookmark and the watch
+         link beside it (a link can't hold another). Rows grow in and shrink out (Vuetify's expand
+         transition): "Show all", "Show less", and matches going live or ending while the page is open. -->
     <v-expand-transition group>
-    <div v-for="match in shown" :key="match.id" class="row-wrap">
-    <a class="row" :href="matchPath(match.id)" :style="{ '--game': view(match).color }" :aria-label="rowLabel(match)" @click="openFromLink($event, match.id)">
-      <span class="row-teams">
-        <span class="row-side" :class="{ lead: view(match).lead === 0 }">
-          <span class="row-logo"><img v-if="view(match).sides[0].image" :src="view(match).sides[0].image" alt="" /></span>
-          <span class="row-name">{{ view(match).sides[0].name }}</span>
-        </span>
-        <span class="row-center">
-          <!-- S-tier (the biggest events) above the score, the same tag as the other match cards. -->
-          <CardsTierTag :match-info="match" class="row-tier" />
-          <span class="row-score">
-            <span :class="{ lead: view(match).lead === 0 }">{{ view(match).sides[0].score }}</span>
-            <span class="row-sep">–</span>
-            <span :class="{ lead: view(match).lead === 1 }">{{ view(match).sides[1].score }}</span>
+      <div v-for="item in shown" :key="item.match.id" class="row-wrap" :style="{ '--game': item.view.color }">
+        <a class="row" :href="matchPath(item.match.id)" :aria-label="label(item)" @click="openFromLink($event, item.match.id)">
+          <span class="row-top">
+            <span class="row-game">{{ item.view.game }}</span>
+            <img v-if="item.view.brazilian" class="row-flag" src="~/assets/image/br-flag.svg" :alt="$t('cards.national')" />
+            <CardsTierTag :match-info="item.match" class="row-tier" />
+            <span v-if="item.viewers != null" class="row-viewers">
+              <v-icon size="13" aria-hidden="true">mdi-eye</v-icon>{{ formatViewers(item.viewers, locale) }}
+            </span>
+            <span v-else class="row-live"><span class="row-dot" aria-hidden="true" />{{ $t("cards.live") }}</span>
           </span>
-        </span>
-        <span class="row-side is-right" :class="{ lead: view(match).lead === 1 }">
-          <span class="row-name">{{ view(match).sides[1].name }}</span>
-          <span class="row-logo"><img v-if="view(match).sides[1].image" :src="view(match).sides[1].image" alt="" /></span>
-        </span>
-      </span>
-      <span class="row-meta">
-        <span class="row-dot" aria-hidden="true" />
-        <span class="row-league">{{ view(match).game }} · {{ view(match).league }}</span>
-        <span v-if="matchViewers(match) != null" class="row-viewers">
-          <v-icon size="13" aria-hidden="true">mdi-eye</v-icon>{{ formatViewers(matchViewers(match), locale) }}
-        </span>
-      </span>
-    </a>
-    <BookmarkButton :match="match" variant="live" class="row-bookmark" />
-    </div>
+          <span class="row-teams">
+            <span class="row-side" :class="{ dim: item.view.lead === 1 }">
+              <span class="row-logo"><img v-if="item.view.sides[0].image" :src="item.view.sides[0].image" alt="" /></span>
+              <span class="row-name">{{ item.view.sides[0].short }}</span>
+            </span>
+            <span class="row-score">{{ item.view.sides[0].score }} – {{ item.view.sides[1].score }}</span>
+            <span class="row-side is-right" :class="{ dim: item.view.lead === 0 }">
+              <span class="row-name">{{ item.view.sides[1].short }}</span>
+              <span class="row-logo"><img v-if="item.view.sides[1].image" :src="item.view.sides[1].image" alt="" /></span>
+            </span>
+          </span>
+          <span class="row-event" :class="{ 'has-watch': item.view.stream }">
+            <template v-if="item.view.gameOf">{{ $t("cards.gameOf", item.view.gameOf) }} · </template>{{ item.view.event }}
+          </span>
+        </a>
+        <a
+          v-if="item.view.stream"
+          class="row-watch"
+          :href="item.view.stream.url"
+          target="_blank"
+          rel="noopener"
+          :aria-label="$t('cards.watchOn', { platform: item.view.stream.platform })"
+        >
+          <i :class="item.view.stream.icon" aria-hidden="true" />{{ item.view.stream.platform }}
+        </a>
+        <BookmarkButton :match="item.match" variant="live" class="row-bookmark" />
+      </div>
     </v-expand-transition>
     <button v-if="matches.length > LIMIT" type="button" class="row-more" @click="expanded = !expanded">
       {{ expanded ? $t("home.showLess") : $t("home.showAllLive", { n: matches.length }) }}
@@ -47,28 +55,25 @@
 </template>
 
 <script setup>
-import { liveView } from "~/utils/liveMatch";
+import { liveView, liveLabel } from "~/utils/liveMatch";
 
 const props = defineProps({ matches: { type: Array, required: true } });
 const LIMIT = 4;
 const expanded = ref(false);
-const shown = computed(() => (expanded.value ? props.matches : props.matches.slice(0, LIMIT)));
+
+const { t, locale } = useI18n();
 const { opponentImage } = useLogos();
 const { matchPath, openFromLink } = useMatchModal();
-const view = (match) => liveView(match, opponentImage);
 const { matchViewers } = useViewers();
 
-// "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major, S-Tier. Open match"
-const { t, locale } = useI18n();
-function rowLabel(match) {
-  const v = view(match);
-  const names = (match.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
-  const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : match.name;
-  const tier = String(match.tournament?.tier || "").toLowerCase() === "s" ? t("cards.sTier") : null;
-  const viewers = matchViewers(match);
-  const watching = viewers != null ? `, ${t("match.viewers", { n: formatViewers(viewers, locale.value) })}` : "";
-  return `${teams}, ${v.sides[0].score} – ${v.sides[1].score}, ${t("cards.live")}${watching}. ${[v.game, v.league, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
-}
+const shown = computed(() =>
+  (expanded.value ? props.matches : props.matches.slice(0, LIMIT)).map((match) => ({
+    match,
+    view: liveView(match, { opponentImage, locale: locale.value }),
+    viewers: matchViewers(match),
+  }))
+);
+const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t, locale: locale.value });
 </script>
 
 <style lang="scss" scoped>
@@ -81,41 +86,101 @@ function rowLabel(match) {
   background: var(--brj-white);
   box-shadow: 0 6px 18px rgb(4 12 45 / 8%);
   color: var(--brj-alt-blue);
+  font-family: var(--brj-font);
 }
 
 .row-wrap {
   position: relative;
+  border-left: 4px solid var(--game);
 
   & + & {
     border-top: 1px solid var(--brj-cold-gray);
   }
 }
 
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 10px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
 /* Hangs from the row's top-right corner. */
 .row-bookmark {
   position: absolute;
   top: 0;
-  right: 4px;
+  right: 6px;
 }
 
-.row {
+.row-top {
   display: flex;
-  box-sizing: border-box;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 12px 14px 10px;
-  border: 0;
-  border-left: 4px solid var(--game);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
+  gap: 6px;
+  align-items: center;
+  padding-right: 24px; /* the bookmark */
+  font-size: 11px;
+}
+
+.row-game {
+  overflow: hidden;
+  color: var(--brj-smoke);
+  font-weight: var(--brj-weight-bold);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.row-flag {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: auto;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+.row-tier {
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+/* Audience (or "Live" before it's counted), at the end of the line in the live red. */
+.row-viewers,
+.row-live {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 3px;
+  align-items: center;
+  margin-left: auto;
+  color: var(--brj-error);
+  font-size: 12px;
+  font-weight: var(--brj-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.row-live {
+  gap: 5px;
+  text-transform: uppercase;
+}
+
+.row-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: row-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes row-pulse {
+  50% {
+    opacity: 0.3;
+  }
 }
 
 .row-teams {
-  padding-right: 18px; // room for the bookmark
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 10px;
@@ -129,10 +194,9 @@ function rowLabel(match) {
   min-width: 0;
   font-size: 16px;
   font-weight: var(--brj-weight-bold);
-  opacity: 0.75;
 
-  &.lead {
-    opacity: 1;
+  &.dim {
+    opacity: 0.6;
   }
 
   &.is-right {
@@ -149,7 +213,7 @@ function rowLabel(match) {
   height: 26px;
   overflow: hidden;
 
-  // max-* against a fixed-size flex box: tall or wide logos stay inside.
+  /* max-* against a fixed-size flex box: tall or wide logos stay inside. */
   img {
     max-width: 100%;
     max-height: 100%;
@@ -163,73 +227,52 @@ function rowLabel(match) {
   white-space: nowrap;
 }
 
-.row-center {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: center;
-}
-
-.row-tier {
-  font-size: 10px;
-}
-
 .row-score {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  font-size: 20px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--brj-black-piano);
+  color: var(--brj-white);
+  font-size: 17px;
   font-weight: var(--brj-weight-black);
   font-variant-numeric: tabular-nums;
-
-  > span:not(.lead):not(.row-sep) {
-    opacity: 0.55;
-  }
+  white-space: nowrap;
 }
 
-.row-sep {
-  opacity: 0.4;
-}
-
-.row-meta {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+.row-event {
+  overflow: hidden;
   color: var(--brj-smoke);
   font-size: 12px;
-}
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
-.row-dot {
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brj-error);
-  animation: row-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes row-pulse {
-  50% {
-    opacity: 0.3;
+  &.has-watch {
+    padding-right: 92px; /* the watch link */
   }
 }
 
-// Audience, at the end of the line: the live red, like the dot.
-.row-viewers {
+/* Over the row's bottom-right corner, beside the event line. */
+.row-watch {
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
   display: inline-flex;
-  flex-shrink: 0;
+  gap: 5px;
   align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  color: var(--brj-error);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.row-league {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 88px;
+  padding: 2px 10px;
+  border: 1px solid var(--brj-cold-gray);
+  border-radius: 999px;
+  background: var(--brj-white);
+  color: var(--brj-alt-blue);
+  font-size: 12px;
+  font-weight: var(--brj-weight-bold);
+  text-decoration: none;
   white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--brj-flag-blue);
+  }
 }
 
 .row-more {
@@ -253,6 +296,21 @@ function rowLabel(match) {
     color: #eef2ff;
   }
 
+  .row-game,
+  .row-event {
+    color: var(--brj-fog);
+  }
+
+  .row-score {
+    background: rgb(255 255 255 / 12%);
+  }
+
+  .row-watch {
+    border-color: rgb(255 255 255 / 18%);
+    background: #0b1022;
+    color: #eef2ff;
+  }
+
   .row-wrap + .row-wrap,
   .row-more {
     border-top-color: rgb(255 255 255 / 8%);
@@ -260,6 +318,12 @@ function rowLabel(match) {
 
   .row-more {
     color: #8fb3ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-dot {
+    animation: none;
   }
 }
 </style>

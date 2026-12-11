@@ -6,7 +6,9 @@
     <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel" @click="openFromLink($event, matchInfo.id)" />
     <BookmarkButton :match="matchInfo" variant="card" class="card-bookmark" />
     <div class="card-header" aria-hidden="true">
-      <img class="game-image" :src="videoGameImage(matchInfo.videogame.name)" :alt="matchInfo.videogame.name" />
+      <img v-if="gameArt" class="game-image" :src="gameArt" :alt="matchInfo.videogame.name" />
+      <!-- No artwork for this game yet: a plain black strip, so missing ones are easy to spot. -->
+      <span v-else class="game-image is-blank" />
       <div class="header-tags">
         <img v-if="national" class="national-flag" src="~/assets/image/br-flag.svg" :alt="$t('cards.national')" :title="$t('cards.national')" />
         <CardsTierTag :match-info="matchInfo" />
@@ -105,10 +107,12 @@ const countdown = computed(() => {
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
 });
 
+const gameArt = computed(() => videoGameImage(props.matchInfo.videogame?.name));
+
 /**
- * Image at the top of the card for each game.
+ * Image at the top of the card for each game, or null when we have none (the card shows a black strip).
  * @param {String} videogameName
- * @returns {URL} URL of the locally hosted image.
+ * @returns {URL|String|null} URL of the locally hosted image.
  */
 function videoGameImage(videogameName) {
   switch (videogameName) {
@@ -120,8 +124,6 @@ function videoGameImage(videogameName) {
       return new URL("~/assets/image/dota2Bg.png", import.meta.url);
     case "Valorant":
       return new URL("~/assets/image/valorantBg.png", import.meta.url);
-    case "Free Fire":
-      return new URL("~/assets/image/dota2Bg.png", import.meta.url);
     case "Rainbow 6 Siege":
       return new URL("~/assets/image/rb6Bg.png", import.meta.url);
     case "Rocket League":
@@ -131,8 +133,7 @@ function videoGameImage(videogameName) {
     case "King of Glory":
       return "/images/games/kog.webp";
     default:
-      /* TODO: ask the designer for a default image */
-      return new URL("../../assets/image/LoLBg.png", import.meta.url);
+      return null;
   }
 }
 </script>
@@ -200,6 +201,10 @@ function videoGameImage(videogameName) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+
+  &.is-blank {
+    background: var(--brj-black-piano);
+  }
 }
 
 .header-tags {

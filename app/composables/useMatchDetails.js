@@ -1,40 +1,8 @@
 // Everything the match modal (components/modals/MatchModal.vue) needs that isn't layout: teams,
 // score, state, countdown, streams, rosters, chat window, player selection and sharing.
 import { useGamesStore } from "~/stores/games";
-import { findGame } from "#shared/utils/games";
-
-// Big artwork for the hero, by PandaScore videogame.slug (public/).
-const GAME_ART = {
-  "rl": "/images/games/rl.webp",
-  "kog": "/images/games/kog.webp",
-  "starcraft-2": "/images/games/starcraft-2.webp",
-};
-
-const STREAM_PLATFORMS = [
-  [/twitch\.tv/, "Twitch", "fab fa-twitch"],
-  [/youtube\.com|youtu\.be/, "YouTube", "fab fa-youtube"],
-  [/kick\.com/, "Kick", "fas fa-play"],
-  [/sooplive\.com|afreecatv\.com/, "SOOP", "fas fa-play"],
-  [/bilibili\.com/, "Bilibili", "fas fa-play"],
-  [/huya\.com/, "Huya", "fas fa-play"],
-  [/facebook\.com/, "Facebook", "fab fa-facebook"],
-  [/tiktok\.com/, "TikTok", "fab fa-tiktok"],
-];
-
-// The channel in a stream URL: twitch.tv/esl_csgo -> "esl_csgo", youtube.com/@MLBBeSports/live ->
-// "@MLBBeSports", sooplive.com/station/zodiactv -> "zodiactv". A video link (youtube.com/watch?v=…,
-// youtu.be/…) names no channel: null, and the modal shows the stream's language instead.
-function streamChannel(url) {
-  try {
-    const { hostname, pathname } = new URL(url);
-    const parts = pathname.split("/").filter(Boolean);
-    if (/youtu\.be$/.test(hostname) || ["watch", "live", "embed", "shorts"].includes(parts[0])) return null;
-    const index = ["station", "channel", "c", "user"].includes(parts[0]) ? 1 : 0;
-    return parts[index] ? decodeURIComponent(parts[index]) : null;
-  } catch {
-    return null;
-  }
-}
+import { gameArt } from "~/utils/games";
+import { streamPlatform, streamChannel, pickPrimaryStream } from "~/utils/streamInfo";
 
 export function useMatchDetails(matchRef) {
   const match = computed(() => toValue(matchRef));
@@ -99,7 +67,7 @@ export function useMatchDetails(matchRef) {
     name: match.value.videogame?.name,
     slug: match.value.videogame?.slug,
     icon: gameIcon(match.value.videogame?.name),
-    art: GAME_ART[match.value.videogame?.slug] || (findGame(match.value.videogame?.slug) ? `/images/home/games/${match.value.videogame.slug}.webp` : null),
+    art: gameArt(match.value.videogame),
   }));
   const eventTitle = computed(() => [match.value.league?.name, match.value.serie?.full_name || match.value.serie?.name].filter(Boolean).join(" · "));
   const stage = computed(() => match.value.tournament?.name || null);
@@ -129,7 +97,7 @@ export function useMatchDetails(matchRef) {
     (match.value.streams_list || [])
       .filter((stream) => stream.raw_url)
       .map((stream) => {
-        const [, platform, icon] = STREAM_PLATFORMS.find(([pattern]) => pattern.test(stream.raw_url)) || [null, "Stream", "fas fa-play"];
+        const { platform, icon } = streamPlatform(stream.raw_url);
         return {
           url: stream.raw_url,
           channel: streamChannel(stream.raw_url),
@@ -142,18 +110,8 @@ export function useMatchDetails(matchRef) {
         };
       })
   );
-  // The stream to highlight: for a Portuguese visitor, a Portuguese stream when there is one;
-  // otherwise the official one (PandaScore's "main" breaks ties), else the first.
-  const primaryStream = computed(() => {
-    const list = streams.value;
-    const best = (candidates) =>
-      candidates.find((s) => s.official && s.main) || candidates.find((s) => s.official) || candidates.find((s) => s.main) || candidates[0] || null;
-    if (String(locale.value).startsWith("pt")) {
-      const portuguese = best(list.filter((s) => String(s.language || "").toLowerCase().startsWith("pt")));
-      if (portuguese) return portuguese;
-    }
-    return best(list);
-  });
+  // The stream to highlight (utils/streamInfo.js): Portuguese for Portuguese visitors, else the official one.
+  const primaryStream = computed(() => pickPrimaryStream(streams.value, locale.value));
   // The rest, most watched first (streams without a count keep their order, after the counted ones).
   const otherStreams = computed(() =>
     streams.value.filter((s) => s !== primaryStream.value).sort((a, b) => (b.viewers ?? -1) - (a.viewers ?? -1))

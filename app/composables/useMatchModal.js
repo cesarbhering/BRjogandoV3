@@ -2,8 +2,9 @@
 // Rendered once by components/modals/MatchModalHost.vue (default layout and the chat window).
 //
 // The open match lives in the URL as ?match=<id>, so a link opens the page with the modal open
-// and the browser's back button closes it. On a match's own page (/partida/<id>, pages/partida/[id].vue)
-// the modal opens for that match without ?match=, and closing it goes to the home page.
+// and the browser's back button closes it. A match's own page (/partida/<id>, pages/partida/[id].vue)
+// shows the page, not the modal; its "open the full match" button adds ?match= there, and closing
+// returns to the page (owner, 2026-12-11).
 import { useGamesStore } from "~/stores/games";
 
 // "linked" holds matches loaded only because a link pointed at them; the lists win when they have it.
@@ -15,9 +16,8 @@ export function useMatchModal() {
   const router = useRouter();
   const localePath = useLocalePath();
 
-  const onMatchPage = computed(() => String(route.name || "").startsWith("partida-id"));
   const openMatchId = computed(() => {
-    const id = Number(route.query.match ?? (onMatchPage.value ? route.params.id : null));
+    const id = Number(route.query.match);
     return Number.isSafeInteger(id) && id > 0 ? id : null;
   });
 
@@ -59,10 +59,6 @@ export function useMatchModal() {
   // after open()), so back/forward keep working; otherwise just drops ?match from the URL.
   function close() {
     if (openMatchId.value == null) return;
-    if (route.query.match == null && onMatchPage.value) {
-      router.push(localePath("/"));
-      return;
-    }
     const target = withoutMatch();
     const back = import.meta.client ? window.history.state?.back : null;
     if (back && back === router.resolve(target).fullPath) router.back();

@@ -2,9 +2,9 @@
      links and match cards point at.
 
      The server renders a summary for crawlers, AI agents and the first paint: teams, score or start
-     time, the event, where to watch, and one sentence that answers "when and where" on its own. In the
-     browser the full match modal opens over it at once (useMatchModal treats this page's id as the open
-     match), as shared links always did; closing it goes to the home page.
+     time, the event, where to watch, and one sentence that answers "when and where" on its own. Visitors
+     see this page too; "open the full match" opens the modal over it (?match=), and closing it comes
+     back here.
 
      Matches that ended are read from the archive (server/live/archive.js), so the page outlives the
      live lists; it then also shows the lineups the match was played with.
@@ -42,9 +42,10 @@
 
     <p class="summary">{{ summary }}</p>
 
-    <NuxtLinkLocale :to="{ path: '/', query: { match: d.match.value.id } }" class="open-full">
+    <!-- Opens the match modal over this page (?match=); closing it comes back here. -->
+    <button type="button" class="open-full" @click="openModal(d.match.value.id)">
       {{ $t("matchPage.openFull") }}
-    </NuxtLinkLocale>
+    </button>
 
     <section class="block" aria-labelledby="watch-title">
       <h2 id="watch-title">{{ $t(state === "finished" ? "matchPage.broadcastOn" : "matchPage.whereToWatch") }}</h2>
@@ -129,6 +130,7 @@ const { match } = await usePageSeo({ matchId: () => id });
 if (!match.value) throw createError({ statusCode: 404, statusMessage: "Match not found" });
 
 const d = useMatchDetails(match);
+const { open: openModal } = useMatchModal();
 const { opponentImage } = useLogos();
 
 // Lineups, X posts and whether the page is indexed (never a PandaScore request; see the route).
@@ -343,8 +345,21 @@ h1 {
   border-radius: var(--brj-radius-pill);
   background: var(--brj-flag-yellow);
   color: var(--brj-black-piano);
+  font-family: inherit;
+  font-size: var(--brj-text-body);
   font-weight: var(--brj-weight-bold);
   text-decoration: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-flag-blue);
+    outline-offset: 2px;
+  }
 }
 
 .block {
