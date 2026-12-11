@@ -6,21 +6,13 @@ below; the session logs after them are newest first.
 
 ## Where things stand (end of 2026-12-11)
 
-- **Branch `master`.** GitHub has everything up to `00ef025` (the merge of `upgrade/nuxt-4`,
-  pushed). Seven local commits are **not pushed**:
-  - the commit that rewrote this handoff
-  - `57693cf` Vuetify on demand and bookmarks
-  - `9d1bcea` Brazilians-only filter fix and agenda times
-  - `005a6f5` agenda for upcoming matches on phones
-  - `567ac60` phone chat placement and the chat-room fix
-  - `14b9705` simpler home page and modal on phones
-  - `468824c` Cloudflare deploy docs and privacy policy
-
-  If Coolify auto-deploys `master`, pushing puts them all live. The repository asks for pull requests
-  on `master`; the owner's account may bypass it, which it did for `00ef025`.
+- **Branch `master`**, everything pushed to GitHub (the last push included the Vuetify-on-demand,
+  bookmarks, phone layouts, chat fixes, Cloudflare docs and this handoff). If Coolify auto-deploys
+  `master`, production now has all of it; otherwise deploy from Coolify. The repository asks for
+  pull requests on `master`, and the owner's account bypasses that.
 - **Production** runs on a VPS with Coolify, one Docker container, behind Cloudflare through a
-  Cloudflare Tunnel (`DEPLOY_GUIDE.md`). It's live at https://brjogando.com.br with the `00ef025`
-  code.
+  Cloudflare Tunnel (`DEPLOY_GUIDE.md`). It's live at https://brjogando.com.br. The Lighthouse
+  report below was taken before the last push (on the `00ef025` code).
 - **Locally**: `npm run dev` on http://localhost:3000 (phones on the same Wi-Fi:
   http://192.168.0.142:3000; the Mac's address can change). The PandaScore token comes from
   `API_PANDASCORE_TOKEN` in the owner's `~/.zshrc`. `.data/chat.sqlite` holds the owner's own test
@@ -151,8 +143,102 @@ High / medium / low:
 - Mentions in AI answers also come from the wider web (press, Reddit, social, Wikipedia): an editorial
   and community effort, not code.
 
+### Lighthouse (2026-12-11, mobile, Lighthouse 13.5)
+
+Two reports, taken by the owner. The JSON files are in the project root, not in git:
+`127.0.0.1_3000-…json` (dev server) and `brjogando.com.br-…json` (live, on the `00ef025` code, before
+the Vuetify change shipped).
+
+| | Dev server | Live |
+|---|---|---|
+| Performance | 41 (meaningless: unbundled dev build, 26.7 MB) | **65** |
+| Accessibility | 90 | 90 |
+| Best Practices | 73 | 96 |
+| SEO | 100 | 100 (a basic hygiene check; it doesn't see the audit issues above) |
+| Agentic Browsing | 50 | 50 |
+
+Live metrics:
+- **LCP 9.8 s**: the weak one (good is ≤ 2.5 s; poor is > 4 s)
+- FCP 4.1 s, TTI 13.7 s
+- TBT 0 ms and CLS 0.016: excellent
+- server response 340 ms; 3.3 MB downloaded
+
+Core Web Vitals are a mobile ranking signal; LCP is the one to fix.
+
+Why LCP is 9.8 s, biggest first:
+1. **Hero image**: the LCP element on phones is the hero banner, whose background
+   `public/images/home/hero.webp` is the 2,560-px export (349 KB) shown 412 px wide. It's a CSS
+   background (found only after the stylesheet) without `fetchpriority=high`. Fix: phone-sized
+   versions (about 40–60 KB) as an `<img>` with `fetchpriority="high"`, or a preload with
+   `imagesrcset`.
+2. **Fonts, 820 KB, all render-blocking**:
+   - Material Design Icons, 388 KB: the whole font for a few dozen icons
+   - Font Awesome solid + brands, 210 KB: a handful of icons
+   - Poppins as TTF, 221 KB for three weights
+
+   Fix: icons through Iconify (already in the project, inline SVG) instead of both icon fonts;
+   Poppins as WOFF2 subset to Latin.
+3. **Render-blocking CSS**: `entry.css`, 177 KB (about 860 ms), mostly icon-font classes and
+   Vuetify base styles. It shrinks with item 2.
+4. **Oversized images (about 750 KB to save)**:
+   - team logos from PandaScore: 507 KB, 300–600 px "thumbnails" shown at about 24 px, over
+     HTTP/1.1
+   - HLTV news photos at 1,200 px (155 KB) for small cards
+   - the desktop cards' PNG art (`assets/image/*Bg.png`, 383 KB) downloaded on phones too; WebP
+     versions exist in `public/images/home/games/`
+
+   Fix: an image proxy on our server that resizes and caches logos and news photos (Cloudflare caches
+   them). It also removes the third-party cookies below. Point the cards at the WebP art so phones
+   don't download it.
+5. **Short cache**: `/images/**` is cached 4 hours. Give it weeks (versioned URLs when changed).
+6. **Analytics**: Google Analytics is 171 KB, the biggest script after ours; the cookie-consent
+   decision applies. **Cloudflare Web Analytics is on** (its beacon loads): the privacy policy names
+   Cloudflare but not its analytics; mention it or switch it off.
+7. Already done, now pushed: Vuetify on demand (main bundle about 290 KB → 150 KB).
+8. Server response 340 ms: pages are rendered per visit. Once Portuguese has its own address (no
+   cookie-dependent HTML), Cloudflare can cache pages for a few seconds.
+
+Smaller: the upcoming list is 710 KB of JSON (50 KB compressed). Fine on the wire; slimming its
+fields would ease phones later.
+
+Accessibility and agentic findings (both reports):
+- **Dark-mode switch** (Vuetify `v-switch` in the header) has no label. It fails Accessibility
+  ("label") and is the one failure in Agentic Browsing ("accessibility tree"). Name it.
+- **No `<main>` landmark**: wrap the page content in `layouts/default.vue`.
+- **Contrast**: `--brj-fog` (#b3b3b3) for dates and leagues in Recent matches (2.1:1 on white) and the
+  news cards (1.7:1 on light grey); needs 4.5:1 (`--brj-smoke` #666 passes on white).
+- **Spoken labels that don't contain the visible text** (12; WCAG 2.5.3, voice control):
+  - the phone live list rows say "Team Spirit versus LGD Gaming…" while showing "TS"/"LGD" (added
+    on 2026-12-11)
+  - the game picker is spoken as "Game" but shows "Game · All games"
+  - the language button is spoken as "Mudar para português" but shows "PT"
+
+  Labels should start with what's visible, e.g. "TS 0–0 LGD, Team Spirit versus LGD Gaming, live…".
+- Header logo `Logo-Branca.png` is 154×50, low for dense screens: an SVG would be best.
+- Third-party cookies: images embedded from HLTV's CDN set Google ad cookies (`__gads`, `__gpi`,
+  `__eoi`) and Cloudflare's `_cfuvid`; Mais Esports sets `_scor_uid`; PandaScore's CDN sets `_cfuvid`.
+  The live run didn't flag it, but the cookies are set. The privacy policy only says those sites "can
+  see your IP". The image proxy (item 4) fixes it; otherwise update the policy.
+- Agentic Browsing also checks `llms.txt` (planned) and **WebMCP**, a new Chrome API that lets a
+  page offer actions to AI agents: find a team's matches, open a match, bookmark, chat. It's worth
+  adding after `llms.txt`. `ai-catalog.json` (Agentic Resource Discovery) is too early to bother with.
+
 ### Order of work
 
+0. Performance and accessibility first (they help Google, people and agents):
+   - run PageSpeed Insights on the live site now that the Vuetify change is pushed (it also shows
+     real-user data once there is enough traffic)
+   - phone-sized hero with high priority
+   - icons through Iconify instead of the two icon fonts; Poppins as WOFF2
+   - the image proxy with resizing (also removes the third-party cookies); WebP card art not
+     downloaded on phones
+   - long cache for `/images/**`
+   - quick accessibility fixes: switch label, `<main>`, contrast, spoken labels starting with the
+     visible text
+   - decide on analytics: consent, and Cloudflare Web Analytics in the privacy policy
+
+   Estimate (not measured): the hero and fonts alone should bring LCP from 9.8 s to about 3 s, and
+   with the images, under 2.5 s. Re-measure after each step.
 1. Quick wins:
    - titles and descriptions on every page (both languages) and a title template
    - delete `/esports`
@@ -164,7 +250,8 @@ High / medium / low:
 3. Lists rendered on the server; cards as real links; `/partida/<id>` as a real page.
 4. Snapshot archive and indexing rule, after checking PandaScore's terms.
 5. Game hub pages, then team pages.
-6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools.
+6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
+   WebMCP tools.
 
 ## Session of 2026-12-11, at a glance
 
