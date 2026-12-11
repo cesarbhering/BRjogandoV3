@@ -1,0 +1,16 @@
+# Keep the build context small and secrets out of the image.
+node_modules
+.nuxt
+.output
+.nitro
+.cache
+.data
+.git
+.env
+.env.*
+!.env.example
+design
+*.log
+.DS_Store
+.idea
+.fleet

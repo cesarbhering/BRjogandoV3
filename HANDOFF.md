@@ -3,6 +3,29 @@
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`. The newest session comes first.
 
+## Session of 2026-12-11 (later): off Netlify, ready for a VPS with Coolify
+
+- Netlify removed: `netlify.toml`, the empty `netlify/` folder, the `dev:netlify` script, and the unused
+  `@netlify/functions`, `node-fetch` and `axios`. `playwright-core` moved to dev dependencies.
+  `npm run dev` now serves everything on port 3000 (token in the shell or a local `.env`).
+- `.env.example` deleted at the owner's request: the variables live in `DEPLOY_GUIDE.md` (and the
+  tables in `README.md` and `CLAUDE.md`). Production sets them in Coolify.
+- `Dockerfile` (two stages; npm 11 because the lock file is written by npm 11; runtime runs as `node`,
+  health check on `/api/matches`), `.dockerignore`, and `deploy/backup.mjs` (SQLite `VACUUM INTO`
+  from inside the container, for a Coolify Scheduled Task).
+- `DEPLOY_GUIDE.md`: Coolify step by step (Dockerfile build pack, port 3000, no port mapping,
+  persistent storage on `/app/.data`, health check, runtime-only env vars, backups and restore).
+- Tested locally:
+  - the image builds
+  - the container serves pages, the API, share images and the chat WebSocket
+  - it discovers the Brazilian ids, keeps data on the volume, reports healthy, and keeps `/admin`
+    locked without a token
+  - the backup task, and the restore procedure from the guide
+- A compose file with Caddy was built and tested first, then dropped when the owner chose Coolify,
+  whose proxy does that job.
+- The local link to the Netlify site (`.netlify/`) was removed too, so `netlify env:get` no longer
+  finds the token here. Put the token in your shell or a local `.env` to run the dev server.
+
 ## Session of 2026-12-11: live data from PandaScore's free plan
 
 The owner asked which free PandaScore endpoints could add data (the docs contradict themselves, so
@@ -78,7 +101,7 @@ Open from this session:
 - PandaScore sometimes leaves out bracket links (an upper-bracket loss going to the lower bracket)
   and records walkovers as "canceled" with a winner. `useRoad` works around both; odd brackets may
   still show a team as "still standing" for a little too long.
-- `node-fetch` and `@netlify/functions` in `package.json` are no longer used.
+- ~~`node-fetch` and `@netlify/functions` in `package.json` are no longer used.~~ Removed.
 
 ## Session of 2026-12-10
 
@@ -138,9 +161,9 @@ Open from this session:
 
 Decisions for the owner:
 
-- **Where production runs.** The chat, X posts, admin links, the retention job and (since 2026-12-11)
-  the match lists and their polling job need a persistent Node server. Netlify serverless would lose them. Then set `NUXT_ADMIN_TOKEN`, the
-  PandaScore token for Nitro, and `NUXT_CHAT_CLIENT_IP_HEADER` if behind a proxy.
+- ~~**Where production runs.**~~ Decided: a VPS with Coolify, one Docker container
+  (`DEPLOY_GUIDE.md`). Still to do there: the env vars, persistent storage on `/app/.data`, the
+  backup task, DNS, and switching off the Netlify site.
 - **Cookie consent.** Google Analytics loads for every visitor without asking; Brazil's data
   protection authority recommends consent for analytics cookies. A consent banner was offered, not built.
 - **Privacy policy**: create the contato@brjogando.com.br mailbox, and have the text reviewed by
@@ -154,12 +177,11 @@ Engineering follow-ups:
 
 - ~~The Netlify functions call PandaScore on every page load, uncached.~~ Done on 2026-12-11: lists are
   served from memory by Nitro.
-- `playwright-core` is no longer used by the app; agents used it for screenshots during this
-  session. It can be removed from `package.json` or moved to dev dependencies.
+- ~~`playwright-core` in dependencies.~~ Moved to dev dependencies (agents use it for screenshots).
 - Fonts sit in `app/assets/style/assets/fonts/` (a doubled `assets/`); flattening means updating
   the paths in `main.scss`.
-- Nuxt warns that `package.json` should declare `"type": "module"`. Not done: the Netlify functions
-  use `require()` and would break.
+- Nuxt warns that `package.json` should declare `"type": "module"`. The Netlify functions that blocked
+  it are gone, so it can be tried now (check the build and the dev server after).
 - The lineups accordion doesn't remember being folded; storing the choice was offered.
 - Per-player and per-game statistics need a paid PandaScore plan. If the plan changes, the player card and
   the past-match modal are the places to add them.
@@ -168,7 +190,8 @@ Engineering follow-ups:
 
 ## How agents worked here
 
-- The app ran in the background with `npm run dev:netlify` in a restart loop (see `CLAUDE.md`).
+- The app ran in the background with `npm run dev` (until 2026-12-11, `npm run dev:netlify` in a
+  restart loop).
 - UI changes were checked in headless Chrome via `playwright-core` scripts: screenshots on desktop
   (1440 px) and phone (390 px), in light and dark, plus console errors. The owner reviewed the screenshots.
 - Throwaway PandaScore probe routes (`server/api/_probe`) were created to check what the free plan

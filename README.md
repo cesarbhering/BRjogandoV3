@@ -25,9 +25,9 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 | UI | [Vuetify 3](https://vuetifyjs.com), Sass, Material Design Icons, Font Awesome |
 | State | [Pinia](https://pinia.vuejs.org) |
 | i18n | `@nuxtjs/i18n`, English by default with a Portuguese (pt-BR) switch in the header |
-| Backend | [Netlify Functions](https://docs.netlify.com/functions/overview/) on Node.js |
+| Backend | Nitro (Nuxt's server): APIs, Socket.IO chat, SQLite (`node:sqlite`), live match jobs |
 | Data | PandaScore REST API |
-| Hosting | Netlify |
+| Hosting | A VPS with [Coolify](https://coolify.io), one Docker container ([DEPLOY_GUIDE.md](DEPLOY_GUIDE.md)) |
 
 ## How it works
 
@@ -69,8 +69,12 @@ server/
   api/               News, head-to-head, players, match summaries, X posts, links, admin
   chat/              Chat database (SQLite), validation, client info
   news/              News sources and sitemap reader
-  plugins/           Socket.IO chat, news warm-up, data retention
-shared/utils/        Code used by both app and server (country codes)
+  live/              Match lists, Brazilian team discovery, polling (in memory, saved to .data/live/)
+  og/                Share images (Open Graph) for matches
+  plugins/           Socket.IO chat, news warm-up, data retention, live match jobs
+shared/utils/        Code used by both app and server (country codes, round names)
+deploy/backup.mjs    Database backup, run inside the container (Coolify Scheduled Task)
+Dockerfile           Production image
 i18n/                English and Portuguese messages
 public/              Files served as-is (favicons, game images, logos)
 docs/                Design system notes
@@ -83,7 +87,7 @@ design/              Figma files and original artwork (not in git, not served)
 
 - Node.js 22.22.3+ or 24.15+ (required by Nuxt 4.7)
 - A free [PandaScore](https://pandascore.co) API token
-- The [Netlify CLI](https://docs.netlify.com/cli/get-started/), to run the functions locally
+- Docker, only to try the production image
 
 ### Setup
 
@@ -91,43 +95,43 @@ design/              Figma files and original artwork (not in git, not served)
 git clone https://github.com/cesarbhering/BRjogandoV3.git
 cd BRjogandoV3
 npm install
-cp .env.example .env
 ```
 
-Then open `.env` and set `API_PANDASCORE_TOKEN` to your own token.
+Give the server your PandaScore token: export `API_PANDASCORE_TOKEN` in your shell, or put
+`API_PANDASCORE_TOKEN=…` in a local `.env` file (Nuxt reads it in development; it's git-ignored).
 
 ### Run locally
 
 ```bash
-# Full app, including the Netlify functions (http://localhost:8888)
-npm run dev:netlify
-
-# Front end only, without the functions (http://localhost:3000)
-npm run dev
+npm run dev          # http://localhost:3000
 ```
-
-The match data only loads through `dev:netlify`, because the front end depends on the functions.
 
 ### Build
 
 ```bash
 npm run build
-npm run preview
+npm start            # runs .output/server/index.mjs
 ```
+
+Or the production image: see "Running the image without Coolify" in [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md).
 
 ## Environment variables
 
 | Name | Required | Description |
 |---|---|---|
 | `API_PANDASCORE_TOKEN` | Yes | PandaScore API token, read by the Nitro server |
+| `NUXT_ADMIN_TOKEN` | Production | Password for `/admin` (development accepts `admin`) |
+| `NUXT_PUBLIC_SITE_URL` | Production | Public address, for share links and preview images |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | Production | Header with the visitor's IP behind the proxy (`x-forwarded-for` on Coolify) |
+| `NUXT_CHAT_DB_PATH` | No | SQLite file (default `.data/chat.sqlite`; `/app/.data/chat.sqlite` in the image) |
 
-Never commit your `.env` file. It is already listed in `.gitignore`.
+Never commit a `.env` file. It is already listed in `.gitignore`.
 
 ## Deployment
 
-The site needs a persistent Node server: the chat (SQLite), the match lists and their polling job
-all live in the Nitro process, so serverless hosting would lose them. Where production runs is still
-open (see `HANDOFF.md`). Set `API_PANDASCORE_TOKEN` on that server.
+One Docker container on a VPS, built and run by Coolify, with persistent storage on `/app/.data`.
+The site needs a persistent server: the chat (WebSockets, SQLite), the match lists and their polling
+job all live in the Nitro process. Step by step: [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md).
 
 ## Roadmap
 

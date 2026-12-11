@@ -35,14 +35,11 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 
 ## Running it
 
-- `npm run dev:netlify` serves the site on **http://localhost:8888** (proxying Nuxt on port 3000) and
-  injects the linked Netlify site's environment, including the PandaScore token. Plain `npm run dev`
-  works too if `API_PANDASCORE_TOKEN` is in your environment or `.env`.
-- Netlify's dev proxy crashes (`ECONNRESET`) when a request arrives while Nuxt restarts, for example
-  after a `nuxt.config.ts` change. Keep it in a restart loop, e.g.
-  `while true; do npm run dev:netlify; sleep 3; done`.
-- The PandaScore token comes from the linked Netlify site's environment (`API_PANDASCORE_TOKEN`).
-  Nitro routes read it too (`runtimeConfig.pandascoreToken` or `API_PANDASCORE_TOKEN`).
+- `npm run dev` serves everything on **http://localhost:3000**. The server needs
+  `API_PANDASCORE_TOKEN` in the environment or a local, git-ignored `.env` (there's no `.env.example`;
+  the variables are listed in `DEPLOY_GUIDE.md` and the table below).
+- Production: one Docker container (`Dockerfile`) deployed with Coolify; see `DEPLOY_GUIDE.md`.
+  There's no Netlify any more (no functions, no `netlify.toml`).
 - Vite sometimes shows a stale "Compile error" toast when it read a file while it was being written.
   Check the file compiles (`curl localhost:3000/_nuxt/<path>`); restarting the dev server clears the toast.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
@@ -94,6 +91,8 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - No third-party requests we don't disclose: fonts are self-hosted (`@fontsource`), not Google Fonts.
   Google Analytics is the one disclosed third party.
 - Behind a reverse proxy, set `NUXT_CHAT_CLIENT_IP_HEADER`, or every record gets the proxy's IP.
+  On Coolify: `x-forwarded-for` (the last entry is the proxy's view of the visitor); behind
+  Cloudflare: `cf-connecting-ip`. The container must not publish its port, or the header can be faked.
 
 ### Data and storage
 
@@ -103,9 +102,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   stored for a room until someone sends its first message, so unopened rooms cost nothing.
 - Rosters are kept by match id in the Pinia store (`stores/games.js`), not on match objects: a match
   opened by link is first a separate copy, then the copy in its list.
-- SQLite needs a persistent Node server. On Netlify's serverless functions the chat, X posts and
-  links would be lost. The match lists need one too: they live in memory and the poll runs on a
-  timer. Decide where production runs before deploying (see `HANDOFF.md`).
+- SQLite, the in-memory match lists and their polling timer need a persistent server: production is
+  one Docker container on a VPS (Coolify) with persistent storage on `/app/.data`. Never serverless.
+  Database backups: `deploy/backup.mjs` (SQLite `VACUUM INTO`), run as a Coolify Scheduled Task.
 - `.data/live/` keeps the match lists and the Brazilian ids between restarts, so a dev reload doesn't
   spend PandaScore requests rediscovering them. Safe to delete; they are rebuilt.
 
@@ -179,4 +178,4 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 | `NUXT_ADMIN_TOKEN` | Password for `/admin` (required in production) |
 | `NUXT_PUBLIC_SITE_URL` | Base of share links and images, e.g. `https://brjogando.com.br` (production) |
 | `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
-| `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (e.g. `x-real-ip`) |
+| `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (`x-forwarded-for` on Coolify) |

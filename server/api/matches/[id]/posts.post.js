@@ -28,7 +28,8 @@ export default defineEventHandler(async (event) => {
 
   const verified = await checkVerified(parsed.tweetId);
   if (verified == null) throw fail(422, "unreadable");
-  // 422, not 403: Netlify's proxy replaces 403 responses with its own 404 page.
+  // 422, not 403: some proxies and CDNs replace 403 responses with their own error page, which would
+  // hide our message.
   if (!verified) throw fail(422, "notVerified");
 
   // The modal sends the visitor's chat token, when they have a nickname, so the post is tied to it.

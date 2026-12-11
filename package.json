@@ -6,15 +6,16 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev --host",
-    "dev:netlify": "DEV=true netlify dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "start": "node .output/server/index.mjs"
   },
   "devDependencies": {
     "@nuxt/devtools": "latest",
     "@nuxtjs/i18n": "^10.8.0",
     "nuxt": "^4.7.1",
+    "playwright-core": "^1.54.2",
     "sass": "^1.68.0"
   },
   "dependencies": {
@@ -22,15 +23,11 @@
     "@fortawesome/fontawesome-free": "^7.0.0",
     "@iconify/vue": "^5.0.0",
     "@mdi/font": "^7.2.96",
-    "@netlify/functions": "^2.4.1",
     "@pinia/nuxt": "^1.0.3",
     "@resvg/resvg-js": "2.6.2",
-    "axios": "^1.6.2",
     "engine.io": "^6.6.13",
     "geoip-country": "^5.0.202612090753",
-    "node-fetch": "^2.7.0",
     "pinia": "^4.1.0",
-    "playwright-core": "^1.54.2",
     "satori": "0.63.2",
     "simple-icons": "^15.8.0",
     "socket.io": "^4.8.4",
