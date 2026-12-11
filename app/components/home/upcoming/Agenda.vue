@@ -78,7 +78,7 @@ const groups = computed(() => {
     position: absolute;
     top: 8px;
     bottom: 8px;
-    left: 55px;
+    left: 47px; // the centre of the dot column (38px + 10px − half the line)
     width: 2px;
     background: rgb(4 12 45 / 12%);
     content: "";
@@ -88,7 +88,8 @@ const groups = computed(() => {
 .slot {
   position: relative;
   display: grid;
-  grid-template-columns: 44px 24px minmax(0, 1fr);
+  // Time (left-aligned, as narrow as "00:00"), dot, entry.
+  grid-template-columns: 38px 20px minmax(0, 1fr);
   align-items: start;
   padding: 4px 0;
 }
@@ -98,7 +99,7 @@ const groups = computed(() => {
   font-size: 13px;
   font-weight: var(--brj-weight-bold);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: left;
 }
 
 .dot {

@@ -202,7 +202,7 @@ onMounted(() => {
   );
 });
 
-const brazilFilter =(matches) => (showOnlyBrazilian.value ? matches.filter(hasBrazilianConnection) : matches);
+const brazilFilter = (matches) => (showOnlyBrazilian.value ? matches.filter((match) => hasBrazilianConnection(match)) : matches);
 
 const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videogame?.slug === selectedGame.value) : matches);
 
