@@ -60,6 +60,112 @@ Engineering:
 - `ROADMAP.md` lists things that are done; it needs a pass.
 - Per-player and per-game statistics need a paid PandaScore plan (player card, past-match modal).
 
+## SEO and AI visibility (audit and plan, end of 2026-12-11)
+
+Nothing below is built yet. It's the audit of the live site (as Googlebot sees it), the owner's
+decisions, and the plan, in the order to do it.
+
+### Audit findings (live site, `00ef025` code)
+
+Critical:
+- **The matches aren't in the server's HTML.** Live and upcoming lists load in the browser after the
+  page arrives (`onBeforeMount` in `pages/index.vue`); the HTML has 240 visible words and about 100
+  skeleton placeholders. The match modal isn't in the HTML either. So `/partida/<id>` → `/?match=<id>`
+  is the home page with only the title and description changed: a duplicate to Google, and empty to
+  AI crawlers, which don't run JavaScript.
+- **Portuguese is invisible to search.** The language is a cookie on the same address. Crawlers have
+  no cookie, so only English is indexed (`<html lang="en">`), with no hreflang tags.
+- **Pages without a `<title>` or description**: about, games, cronogram, questions, terms, contact,
+  support, profile. Only privacy, admin and chat set one; `app.vue` has no title template.
+- **`/esports/<anything>` answers 500**: `pages/esports/[esport].vue` is a leftover stub (uses `this`
+  in `<script setup>`). Delete it.
+- **`/partida/<id>` declares itself canonical but 301-redirects** to `/?match=<id>`.
+
+High / medium / low:
+- No `sitemap.xml`. robots.txt is only Cloudflare's managed comment block (no rules, no sitemap line);
+  the app ships none.
+- Home title is just "BRjogando"; description is the slogan.
+- No structured data (JSON-LD).
+- `/chat` (detached chat window) is indexable; `/admin` is correctly `noindex`.
+- Match cards are buttons that open a modal, not links: crawlers and AI agents can't follow them to a
+  match page. Cards should be `<a href="/partida/<id>">` that open the modal on click.
+- Games only exist as `/?game=cs-go#…` filters; no landing page per game.
+- No HSTS header: enable in Cloudflare → SSL/TLS → Edge Certificates (max-age 1 month at first,
+  include subdomains on, preload off, no-sniff on). Owner's to do.
+- The 404 page is Nuxt's default ("Page not found | Nuxt").
+- Fine: HTTPS and `http`/`www` redirects, Brotli, viewport, one `<h1>` and a sensible heading order,
+  decorative images with `alt=""`, Open Graph/X tags, real 404 statuses.
+- Not measured: Core Web Vitals (run PageSpeed Insights after pushing; TTFB was 0.72s uncached from
+  here) and Search Console (no access).
+
+### Decisions
+
+- **Languages: Portuguese is the default** (owner, 2026-12-11). `/` serves Portuguese, `/en/…` serves
+  English (`@nuxtjs/i18n` strategy `prefix_except_default`, `defaultLocale: "pt-BR"`), with hreflang
+  alternates and `x-default` → Portuguese.
+  - The header switch moves to the other language's address instead of setting a cookie.
+  - The share links' `?lang=pt-BR` becomes simply the Portuguese address.
+  - `usePageSeo`'s tag-language logic simplifies to the route's locale.
+  - Do this before building new public pages, so they launch at their final addresses.
+- **Match archive ("factory")**: owner's idea, agreed. Every match keeps a permanent page after it
+  leaves the home page, rendered from a snapshot we saved, without calling PandaScore. The
+  snapshot holds the match, final score, games, tournament, streams, the roster captured while it
+  was live, and pointers to its chat and X posts. Plan:
+  - a `match_snapshots` table in the existing SQLite (JSON column), written by the live job when a
+    match leaves the lists; covered by backups
+  - `/partida/<id>` becomes a real page (200, self-canonical, rendered on the server): live data
+    while current, the snapshot afterwards, with `SportsEvent` JSON-LD
+  - the server fetches rosters itself shortly before start for matches we care about (Brazilian, S-tier),
+    within the PandaScore budget; otherwise lineups only exist if a visitor opened the match
+  - snapshot everything, **index only matches with substance** (a Brazilian team, chat activity,
+    X posts, a captured lineup); `noindex` the rest and keep them out of the sitemap. Thin
+    auto-generated pages by the thousand would hurt the whole site.
+  - snapshots never include chat senders' IP, device or browser (those keep their 12-month cleanup);
+    indexed chat needs moderation and a line in the privacy policy
+  - check PandaScore's terms on keeping and showing their data long term, and on attribution, first
+  - then hubs: game pages (`/jogos/cs2`) with live, upcoming, recent and the archive, replacing the
+    `/esports` stub; later team pages (`/times/furia`)
+
+### AI visibility ("agentic navigation", mentions in ChatGPT, Claude, Perplexity)
+
+- AI crawlers aren't blocked: GPTBot, OAI-SearchBot, ClaudeBot, Claude-User and PerplexityBot all got
+  200 (tested from this machine with their user agents). Confirm in Cloudflare → AI Crawl Control /
+  Bots that AI bots are allowed. Optionally set content signals in Cloudflare's managed robots.txt
+  (`search=yes, ai-input=yes`; `ai-train` is the owner's call).
+- Most of the work overlaps with SEO, and the first item matters even more here: AI crawlers read the
+  raw HTML only, so matches rendered on the server, real links, and archive pages are the base.
+- Specific to AI and agents:
+  - `/llms.txt`: a Markdown map of the site (what BRjogando is, key pages, how to find today's
+    Brazilian matches, the public endpoints), generated by Nitro so it can list today's Brazilian
+    matches
+  - a small public read-only JSON endpoint for agents (e.g. today's and upcoming Brazilian matches
+    with times, teams, streams), served from memory and rate-limited, linked from `/llms.txt`; an
+    MCP server could come later
+  - JSON-LD everywhere (`WebSite`, `Organization`, `SportsEvent`, `BreadcrumbList`, `FAQPage`)
+  - self-contained answer sentences on match, team and game pages ("FURIA plays Spirit at 12:00
+    BRT, PGL Major quarterfinal, live on gaules (PT)"), and a real FAQ page in Portuguese ("onde
+    assistir…", "quando joga a FURIA…")
+  - keep the semantic, labelled markup (one spoken label per match, real buttons and links)
+- Register in **Bing Webmaster Tools** as well as Google Search Console (ChatGPT search draws on Bing's
+  index), and submit the sitemap to both.
+- Mentions in AI answers also come from the wider web (press, Reddit, social, Wikipedia): an editorial
+  and community effort, not code.
+
+### Order of work
+
+1. Quick wins:
+   - titles and descriptions on every page (both languages) and a title template
+   - delete `/esports`
+   - `noindex` `/chat`
+   - sitemap and robots.txt
+   - home JSON-LD
+   - HSTS (owner)
+2. Portuguese-default i18n with hreflang.
+3. Lists rendered on the server; cards as real links; `/partida/<id>` as a real page.
+4. Snapshot archive and indexing rule, after checking PandaScore's terms.
+5. Game hub pages, then team pages.
+6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools.
+
 ## Session of 2026-12-11, at a glance
 
 In order: tested the free PandaScore endpoints → Brazilian teams found automatically, live lists
