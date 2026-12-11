@@ -29,6 +29,19 @@ behind them are in `CLAUDE.md`. The newest session comes first.
   - grouped by platform as chips; YouTube video links show their language instead of "watch"
   - highlighted: a Portuguese stream for Portuguese visitors when there is one, otherwise the
     official one
+- Match modal on phones:
+  - the chat sits between the streams and the lineups
+  - its expand button opens the chat in a layer over the modal (8px margin, rounded corners), and
+    the inline spot says where it went
+- Fixed: after closing the phone chat layer, sending from the modal's chat failed ("not_in_room").
+  The layer's chat unmounted after the modal's chat had rejoined, and its "leave" took the socket out
+  of the room. `useChat` now counts the chat components showing each room and leaves only when the
+  last one goes.
+- Fixed: the chat "growing wider" on phones was iOS Safari zooming into a 14px text field. Every text
+  field is now at least 16px on touch screens.
+- EA FC / Call of Duty: Call of Duty matches already come in (46 upcoming on 2026-12-11) but aren't
+  in the featured games (picker, cards) and have no artwork. EA FC is `fifa` in PandaScore: no
+  upcoming or running matches; the latest is from July 2026.
 - Dark theme: dark team logos (FURIA, Spirit) are hard to see on the list's dark rows. A light
   backdrop behind logos in dark mode was not tried yet.
 - The "Não autorizado" toast seen in local screenshots is the Nuxt/Vite DevTools overlay

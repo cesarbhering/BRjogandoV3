@@ -120,7 +120,10 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   every section is visible in one scrolling column, with no tabs: streams, lineups, head-to-head,
   posts from X, road to the title, relevant links. Each section is an accordion, open at first except
   the road to the title. Chevrons point down/up, never sideways (sideways reads as "leave the modal").
-  The live chat stays open beside the column.
+  The live chat stays open beside the column; on phones it sits between the streams and the lineups,
+  and its "detach" opens a layer over the modal (8px margin, rounded) instead of a new window.
+- Touch screens: text fields are at least 16px (`main.scss`), or iOS Safari zooms in on focus and the
+  page ends up wider than the screen.
 - Road to the title ("round by round", chosen on 2026-12-11 over a full bracket and a path view):
   data from `/api/tournaments/<id>/road`, fetched only when the accordion is first opened; reasoning
   in `useRoad` (where a match's teams come from, who is still standing); layout in

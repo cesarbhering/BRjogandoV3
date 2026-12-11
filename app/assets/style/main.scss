@@ -240,3 +240,12 @@ roboto;
     background-color: var(--bg-secondary);
   }
 }
+/* Touch screens: iOS Safari zooms the page in when a text field under 16px gets focus, and stays
+   zoomed after (the chat then looks wider and the page scrolls sideways). 16px stops that. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}

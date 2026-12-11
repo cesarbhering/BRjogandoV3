@@ -7,6 +7,24 @@ export const TOKEN_KEY = "brj-chat-token";
 
 let socket = null;
 
+// How many chat components on the page show each room. The socket leaves a room on the server only
+// when the last one goes: two components can show the same room (the match modal's chat and its
+// phone layer, for one), and the closing one unmounts after the other has mounted. Leaving then
+// would take the socket out of the room the visible chat still sends to ("not_in_room").
+const roomUsers = new Map();
+
+function holdRoom(name) {
+  roomUsers.set(name, (roomUsers.get(name) || 0) + 1);
+}
+
+// True when nothing else on the page shows the room any more.
+function releaseRoom(name) {
+  const left = (roomUsers.get(name) || 1) - 1;
+  if (left > 0) roomUsers.set(name, left);
+  else roomUsers.delete(name);
+  return left <= 0;
+}
+
 export function readToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -104,8 +122,11 @@ export function useChatRoom(room) {
     watch(
       () => toValue(room),
       (name, previous) => {
-        if (previous) request("room:leave", { room: previous });
-        if (name) join(name);
+        if (previous && releaseRoom(previous)) request("room:leave", { room: previous });
+        if (name) {
+          holdRoom(name);
+          join(name);
+        }
       },
       { immediate: true }
     );
@@ -115,7 +136,7 @@ export function useChatRoom(room) {
     if (!socket) return;
     socket.off("message:new", onMessage);
     socket.io.off("reconnect", onReconnect);
-    if (current) request("room:leave", { room: current });
+    if (current && releaseRoom(current)) request("room:leave", { room: current });
     current = null;
   });
 

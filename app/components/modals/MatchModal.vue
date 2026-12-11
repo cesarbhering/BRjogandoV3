@@ -190,12 +190,16 @@
           </details>
         </div>
 
-        <!-- Live chat -->
+        <!-- Live chat. Beside the column on desktop; on phones it sits above the lineups (CSS order) and
+             "detaches" into a layer over the modal instead of a new window. -->
         <aside class="arena-chat" :aria-label="$t('chat.matchTitle')">
           <header class="chat-head">
             <span><span class="live-dot" :class="{ idle: !d.isLive.value }" />{{ $t("matchView.liveChat") }}</span>
             <button v-if="!mobile && !d.chatDetached.value" type="button" class="arena-icon-btn small" :title="$t('chat.detach')" :aria-label="$t('chat.detach')" @click="d.detachChat">
               <v-icon size="16">mdi-open-in-new</v-icon>
+            </button>
+            <button v-if="mobile && !chatOverModal" type="button" class="arena-icon-btn small" :title="$t('chat.expand')" :aria-label="$t('chat.expand')" @click="chatOverModal = true">
+              <v-icon size="16">mdi-arrow-expand</v-icon>
             </button>
           </header>
           <div v-if="d.chatDetached.value" class="chat-away">
@@ -203,10 +207,30 @@
             <p>{{ $t("chat.detachedHere") }}</p>
             <button type="button" @click="d.bringChatBack">{{ $t("chat.bringBack") }}</button>
           </div>
+          <!-- One chat at a time: while the layer is open, this spot only says where the chat went. -->
+          <div v-else-if="chatOverModal" class="chat-away">
+            <v-icon size="28">mdi-arrow-expand</v-icon>
+            <p>{{ $t("chat.overModal") }}</p>
+            <button type="button" @click="chatOverModal = false">{{ $t("chat.bringBack") }}</button>
+          </div>
           <ChatRoom v-else :room="d.chatRoom.value" :match="d.match.value" :fit="mobile" class="arena-chat-room" />
         </aside>
       </div>
     </div>
+
+    <!-- Phones: the chat over the match modal, nearly full screen. The small margin and rounded corners
+         show it's a layer on top, which closes back to the match. -->
+    <v-dialog v-if="mobile" v-model="chatOverModal" class="chat-layer-dialog" :scrim="true" transition="dialog-bottom-transition">
+      <section class="arena chat-layer" :class="{ 'is-live': d.isLive.value }" :aria-label="$t('chat.matchTitle')">
+        <header class="chat-head">
+          <span><span class="live-dot" :class="{ idle: !d.isLive.value }" />{{ $t("matchView.liveChat") }}</span>
+          <button type="button" class="arena-icon-btn small" :title="$t('chat.close')" :aria-label="$t('chat.close')" @click="chatOverModal = false">
+            <v-icon size="18">mdi-close</v-icon>
+          </button>
+        </header>
+        <ChatRoom :room="d.chatRoom.value" :match="d.match.value" class="chat-layer-room" />
+      </section>
+    </v-dialog>
 
     <v-dialog
       :model-value="d.selectedPlayer.value != null"
@@ -245,6 +269,9 @@ const { t } = useI18n();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
 const d = useMatchDetails(() => props.matchInfo);
+// Phones: the chat opened as a layer over the modal (the "detach" of small screens).
+const chatOverModal = ref(false);
+
 // The road to the title loads on its first opening.
 const roadOpened = ref(false);
 
@@ -1223,6 +1250,51 @@ details:not([open]) > .block-title.is-toggle {
 }
 
 .arena-chat-room {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Phones: one column where the chat comes right after the streams, above the lineups. The main
+   column "dissolves" (display: contents) so its sections and the chat share one ordered list. */
+.mobile .arena-body {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  align-items: stretch; // full width (the desktop grid's "start" would shrink the chat to its content)
+}
+
+.mobile .arena-main {
+  display: contents;
+
+  > * {
+    order: 3;
+  }
+
+  > :first-child {
+    order: 1;
+  }
+}
+
+.mobile .arena-chat {
+  order: 2;
+}
+
+/* The chat layer over the modal: 8px from every edge, rounded, so the match shows it's underneath. */
+.chat-layer-dialog :deep(.v-overlay__content) {
+  width: calc(100vw - 16px) !important;
+  max-width: none !important;
+  height: calc(100dvh - 16px) !important;
+  max-height: none !important;
+  margin: 8px !important;
+}
+
+.chat-layer {
+  height: 100%;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%), 0 0 0 1px var(--a-line);
+}
+
+.chat-layer-room {
   flex: 1;
   min-height: 0;
 }

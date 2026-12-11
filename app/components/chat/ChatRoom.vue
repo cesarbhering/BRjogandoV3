@@ -532,6 +532,17 @@ function errorText(code) {
   }
 }
 
+/* Touch screens scroll the messages by swiping: no scrollbar taking the chat's width. */
+@media (pointer: coarse) {
+  .chat-messages {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
 [data-theme="dark"] .chat-room {
   --chat-border: #2f2f2f;
   --chat-muted: #9ca3af;
