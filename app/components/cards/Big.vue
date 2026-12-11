@@ -1,7 +1,11 @@
 <template>
-  <!-- Upcoming match card ("Próximas partidas"). -->
-  <button type="button" class="big-card" @click="open(matchInfo.id)">
-    <div class="card-header">
+  <!-- Upcoming match card ("Próximas partidas"). A button can't hold another button, so the card is a
+       box with two: one covering it that opens the match (with a single spoken label for the whole
+       card) and the bookmark toggle on top. What the card shows is hidden from screen readers. -->
+  <div class="big-card">
+    <button type="button" class="card-hit" :aria-label="cardLabel" @click="open(matchInfo.id)" />
+    <BookmarkButton :match="matchInfo" variant="card" class="card-bookmark" />
+    <div class="card-header" aria-hidden="true">
       <img class="game-image" :src="videoGameImage(matchInfo.videogame.name)" :alt="matchInfo.videogame.name" />
       <div class="header-tags">
         <img v-if="national" class="national-flag" src="~/assets/image/br-flag.svg" :alt="$t('cards.national')" :title="$t('cards.national')" />
@@ -20,7 +24,7 @@
       </span>
     </div>
 
-    <div class="card-body">
+    <div class="card-body" aria-hidden="true">
       <div class="match-info">
         <p class="match-league">
           {{ matchInfo.league.name }}
@@ -46,7 +50,7 @@
         <span class="versus" aria-hidden="true">x</span>
       </div>
     </div>
-  </button>
+  </div>
 </template>
 
 <script setup>
@@ -63,6 +67,9 @@ const { open } = useMatchModal();
 const { t } = useI18n();
 
 const national = computed(() => hasBrazilianConnection(props.matchInfo));
+// One spoken label for the card: teams, game, league, date, stage (utils/upcomingMatch.js).
+const upcomingView = useUpcomingView();
+const cardLabel = computed(() => upcomingView(props.matchInfo).label);
 const movedFrom = computed(() => rescheduledFrom(props.matchInfo));
 
 // Playoff stage, shown in the yellow band ("Grande final" in the design).
@@ -128,6 +135,7 @@ function videoGameImage(videogameName) {
 
 <style lang="scss" scoped>
 .big-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -141,17 +149,39 @@ function videoGameImage(videogameName) {
   box-shadow: var(--brj-shadow-md);
   font-family: var(--brj-font);
   text-align: center;
-  cursor: pointer;
   transition: box-shadow 0.15s;
 
   &:hover {
     box-shadow: var(--brj-shadow);
   }
 
-  &:focus-visible {
+  // The keyboard ring shows on the whole card when its open button has focus.
+  &:has(.card-hit:focus-visible) {
     outline: 2px solid var(--brj-flag-blue);
     outline-offset: 2px;
   }
+}
+
+// Covers the card and opens the match; the bookmark sits above it.
+.card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none; // drawn on the card instead
+  }
+}
+
+.card-bookmark {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  z-index: 2;
 }
 
 .card-header {
@@ -299,7 +329,7 @@ function videoGameImage(videogameName) {
 .live-indicator {
   position: absolute;
   top: 8px;
-  right: 8px;
+  right: 36px; // left of the bookmark
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -387,7 +417,7 @@ function videoGameImage(videogameName) {
 
   .live-indicator {
     top: 6px;
-    right: 6px;
+    right: 34px;
     padding: 1px 6px;
     font-size: 11px;
   }

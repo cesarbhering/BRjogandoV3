@@ -48,6 +48,21 @@ behind them are in `CLAUDE.md`. The newest session comes first.
   its own line of tags: the stage (outlined), "★ S-Tier" and the Brazilian flag. The cards stay on
   larger screens. Minimal, brutalist, ticket and thumbnail layouts were compared and deleted. A test
   with the game art as the card's background was tried and reverted.
+- Vuetify on demand (`vite-plugin-vuetify` 2.1.3): client JavaScript went from 352 KB to 252 KB
+  gzipped (the main chunk from 279 to 143 KB), and CSS from 171 KB to 146 KB. Every Vuetify
+  component the site uses was checked on a production build. The biggest CSS left is the icon fonts
+  (Material Design Icons and Font Awesome, both complete); trimming them is a possible next step.
+- The filter chips ("Brazilians only", "Bookmarked", clear game) moved above the live matches, since
+  they filter both lists.
+- **Bookmarks:**
+  - a bookmark button on every match: desktop live and upcoming cards, the phone live list, the
+    phone agenda, and the match modal's top bar
+  - the "Bookmarked" chip filters both lists; it's disabled, with a hint, until something is saved
+  - kept in `localStorage` only, loaded after hydration (`onNuxtReady`), and matches that are no
+    longer live or upcoming are dropped automatically
+  - the desktop cards are now a box with two buttons, a full-size "open" button with one spoken
+    label plus the bookmark, since a button can't contain another
+  - the privacy policy's "Preferences" mentions bookmarks
 - Dark theme: dark team logos (FURIA, Spirit) are hard to see on the list's dark rows. A light
   backdrop behind logos in dark mode was not tried yet.
 - The "Não autorizado" toast seen in local screenshots is the Nuxt/Vite DevTools overlay

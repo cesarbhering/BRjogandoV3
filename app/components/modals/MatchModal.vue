@@ -10,6 +10,7 @@
         <span class="arena-event">{{ d.eventTitle.value }}</span>
       </span>
       <span class="arena-actions">
+        <BookmarkButton :match="d.match.value" variant="bar" class="arena-icon-btn" />
         <button type="button" class="arena-icon-btn" :title="$t('match.share')" :aria-label="$t('match.share')" @click="d.share">
           <v-icon size="20">mdi-share-variant</v-icon>
         </button>

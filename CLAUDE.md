@@ -8,6 +8,9 @@ latest working session and the open items.
 ## Stack and layout
 
 - **Nuxt 4** with **server-side rendering** (`ssr: true`), Vue 3, Vuetify 3, Pinia, `@nuxtjs/i18n`.
+  Vuetify loads on demand (`vite-plugin-vuetify`, set up in `nuxt.config.ts`): only the `<v-…>`
+  components the templates use, and their CSS, reach the browser. Don't go back to registering all
+  of `vuetify/components`; that put about 100 KB more JavaScript (gzipped) in every page.
 - **Nitro server** (`server/`) runs the chat (Socket.IO), the APIs and the data jobs, with **SQLite**
   through Node's built-in `node:sqlite` (`.data/chat.sqlite`, not in git).
 - **Match data** comes from PandaScore through Nitro only. `server/live/` keeps the running,
@@ -87,6 +90,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - The privacy policy (`app/pages/institutional/privacy.vue`, English and Portuguese) must match what
   the code collects. **When you add or change anything that collects, stores or shares personal
   data, update the policy and its `UPDATED_AT` date in the same change.**
+- Bookmarked matches live only in the visitor's browser (`localStorage`, `useBookmarks` and
+  `plugins/bookmarks.client.js`), never on the server; the policy's "Preferences" item says so.
+  Bookmarks of matches no longer live or upcoming are removed automatically.
 - Chat messages and X posts store the sender's IP, User-Agent, browser, OS and device to trace bad
   actors. Visitors never get these back from any API; only the admin API returns them.
   `server/plugins/retention.js` clears them after **12 months**. The messages stay.

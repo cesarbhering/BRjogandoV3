@@ -1,15 +1,19 @@
 <template>
-  <!-- Compact match card ("Partidas em alta"): live matches. -->
-  <button type="button" class="medium-card" @click="open(matchInfo.id)">
+  <!-- Compact match card ("Partidas em alta"): live matches. Like the upcoming card: a button covering
+       the card opens the match (one spoken label with the score), the bookmark sits on top, and the
+       visible content is hidden from screen readers. -->
+  <div class="medium-card">
+    <button type="button" class="card-hit" :aria-label="cardLabel" @click="open(matchInfo.id)" />
+    <BookmarkButton :match="matchInfo" class="card-bookmark" />
     <span class="game-bar" :style="{ background: gameColor(matchInfo.videogame) }" aria-hidden="true" />
-    <CardsTierTag :match-info="matchInfo" class="medium-tier" />
+    <CardsTierTag :match-info="matchInfo" class="medium-tier" aria-hidden="true" />
 
-    <div class="match-infos">
+    <div class="match-infos" aria-hidden="true">
       <p>{{ matchInfo.videogame.name }}</p>
       <p class="match-league">{{ matchInfo.league.name }} - {{ formatDate(matchInfo.begin_at) }}</p>
     </div>
 
-    <div class="opponents">
+    <div class="opponents" aria-hidden="true">
       <div v-for="(opponent, index) in matchInfo.opponents" :key="index" class="opponent-line">
         <span class="team-logo">
           <img
@@ -23,23 +27,35 @@
       </div>
     </div>
 
-    <span v-if="matchInfo.status === 'running'" class="live-indicator">
+    <span v-if="matchInfo.status === 'running'" class="live-indicator" aria-hidden="true">
       <span class="live-dot" aria-hidden="true" />{{ $t("cards.live") }}
     </span>
-  </button>
+  </div>
 </template>
 
 <script setup>
 import { scoreOf } from "~/utils/schedule";
 import { gameColor } from "~/utils/games";
 
-defineProps({
+const props = defineProps({
   matchInfo: { type: Object, required: true },
 });
 
 const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
 const { open } = useMatchModal();
+
+// "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major. Open match"
+const { t } = useI18n();
+const cardLabel = computed(() => {
+  const m = props.matchInfo;
+  const names = (m.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
+  const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : m.name;
+  const score = `${scoreOf(m, 0)} – ${scoreOf(m, 1)}`;
+  const live = m.status === "running" ? t("cards.live") : null;
+  const tier = String(m.tournament?.tier || "").toLowerCase() === "s" ? t("cards.sTier") : null;
+  return `${[teams, score, live].filter(Boolean).join(", ")}. ${[m.videogame?.name, m.league?.name, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
+});
 </script>
 
 <style lang="scss" scoped>
@@ -58,14 +74,13 @@ const { open } = useMatchModal();
   background: var(--brj-white);
   font-family: var(--brj-font);
   text-align: left;
-  cursor: pointer;
   transition: box-shadow 0.15s;
 
   &:hover {
     box-shadow: var(--brj-shadow-md);
   }
 
-  &:focus-visible {
+  &:has(.card-hit:focus-visible) {
     outline: 2px solid var(--brj-flag-blue);
     outline-offset: 2px;
   }
@@ -144,10 +159,33 @@ const { open } = useMatchModal();
   font-variant-numeric: tabular-nums;
 }
 
+// Top left: the top right is the bookmark's, and the centred game name sits between them.
 .medium-tier {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 12px;
+}
+
+// Covers the card and opens the match; the bookmark hangs from the top-right corner.
+.card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.card-bookmark {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  z-index: 2;
 }
 
 .live-indicator {

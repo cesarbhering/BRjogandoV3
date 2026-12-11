@@ -58,6 +58,7 @@ export function upcomingView(match, { t, locale, opponentImage, formatDate }) {
 
   return {
     id: match.id,
+    match, // the original, for components that need it (the bookmark button)
     teams,
     when,
     dayKey: dayKey(when),

@@ -32,13 +32,47 @@
     </v-snackbar>
 
     <!-- PARTIDAS EM ALTA (live matches) -->
+    <!-- Filters for both lists (live and upcoming), so they sit above the first one. -->
+    <div class="filter-chips home-container" role="group" :aria-label="$t('home.filtersLabel')">
+      <button
+        type="button"
+        class="filter-chip"
+        :class="{ 'is-active': showOnlyBrazilian }"
+        :aria-pressed="showOnlyBrazilian"
+        @click="showOnlyBrazilian = !showOnlyBrazilian"
+      >
+        <img src="~/assets/image/br-flag.svg" alt="" class="chip-flag" />
+        {{ $t("home.onlyBrazilian") }}
+      </button>
+      <!-- Bookmarked matches only. Disabled until something is bookmarked; the hint says how. -->
+      <button
+        type="button"
+        class="filter-chip"
+        :class="{ 'is-active': showOnlyBookmarked, 'is-disabled': !bookmarkCount }"
+        :aria-pressed="showOnlyBookmarked"
+        :aria-disabled="!bookmarkCount || undefined"
+        :title="bookmarkCount ? undefined : $t('bookmarks.hint')"
+        @click="bookmarkCount && (showOnlyBookmarked = !showOnlyBookmarked)"
+      >
+        <v-icon size="16" aria-hidden="true">{{ showOnlyBookmarked ? "mdi-bookmark" : "mdi-bookmark-outline" }}</v-icon>
+        {{ $t("bookmarks.filter") }}
+        <span v-if="bookmarkCount" class="chip-count">{{ bookmarkCount }}</span>
+      </button>
+      <button v-if="selectedGameInfo" type="button" class="filter-chip" @click="toggleGame(selectedGame)">
+        <i class="fa-solid fa-gamepad" aria-hidden="true" />
+        {{ $t("home.clearGameFilter") }}
+      </button>
+    </div>
+
     <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
       <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
       <!-- The carousel spans the whole window (not the content width), so big screens show more cards. -->
       <div v-if="!gamesStore.loaded.running" class="live-wide live-row">
         <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
       </div>
-      <p v-else-if="!liveMatches.length" class="home-container section-empty">{{ $t("home.noLiveMatches") }}</p>
+      <p v-else-if="!liveMatches.length" class="home-container section-empty">
+        {{ showOnlyBookmarked ? $t("bookmarks.noneLive") : $t("home.noLiveMatches") }}
+      </p>
       <template v-else>
       <!-- Phones: a compact scoreboard list; larger screens: the carousel. -->
       <div class="live-mobile">
@@ -60,22 +94,6 @@
     <section id="proximas-partidas" class="home-section home-container" aria-labelledby="upcoming-title">
       <h2 id="upcoming-title" class="section-title">{{ $t("home.upcomingMatches") }}</h2>
 
-      <div class="filter-chips" role="group" :aria-label="$t('home.filtersLabel')">
-        <button
-          type="button"
-          class="filter-chip"
-          :class="{ 'is-active': showOnlyBrazilian }"
-          :aria-pressed="showOnlyBrazilian"
-          @click="showOnlyBrazilian = !showOnlyBrazilian"
-        >
-          <img src="~/assets/image/br-flag.svg" alt="" class="chip-flag" />
-          {{ $t("home.onlyBrazilian") }}
-        </button>
-        <button v-if="selectedGameInfo" type="button" class="filter-chip" @click="toggleGame(selectedGame)">
-          <i class="fa-solid fa-gamepad" aria-hidden="true" />
-          {{ $t("home.clearGameFilter") }}
-        </button>
-      </div>
 
       <!-- The sidebar (chat + recent matches) sits in the right column; match cards fill the rest. -->
       <div ref="upcomingGrid" class="upcoming-grid">
@@ -91,7 +109,9 @@
         <template v-if="!gamesStore.loaded.upcoming">
           <v-skeleton-loader v-for="n in 6" :key="`s${n}`" class="upcoming-skeleton" type="image, article" />
         </template>
-        <p v-else-if="!upcomingMatches.length" class="section-empty upcoming-empty">{{ $t("home.noUpcomingMatches") }}</p>
+        <p v-else-if="!upcomingMatches.length" class="section-empty upcoming-empty">
+          {{ showOnlyBookmarked ? $t("bookmarks.noneUpcoming") : $t("home.noUpcomingMatches") }}
+        </p>
         <!-- Phones: an agenda (matches by day on a timeline) instead of the cards. -->
         <div v-else-if="phone" class="phone-upcoming">
           <HomeUpcomingAgenda :matches="visibleUpcoming" />
@@ -174,6 +194,12 @@ onBeforeUnmount(() => stopLiveUpdates?.());
 
 const showOnlyBrazilian = ref(false);
 
+// Bookmarked matches only (useBookmarks: kept in this browser). Switches itself off when the last
+// bookmark goes (removed, or the match ended), so the lists don't stay empty for no visible reason.
+const { isBookmarked, count: bookmarkCount } = useBookmarks();
+const showOnlyBookmarked = ref(false);
+watch(bookmarkCount, (n) => !n && (showOnlyBookmarked.value = false));
+
 // The game filter lives in the URL (?game=slug), so the header menu can link to it.
 const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
 const selectedGameInfo = computed(() => findGame(selectedGame.value));
@@ -202,7 +228,11 @@ onMounted(() => {
   );
 });
 
-const brazilFilter = (matches) => (showOnlyBrazilian.value ? matches.filter((match) => hasBrazilianConnection(match)) : matches);
+const brazilFilter = (matches) => {
+  let list = showOnlyBrazilian.value ? matches.filter((match) => hasBrazilianConnection(match)) : matches;
+  if (showOnlyBookmarked.value) list = list.filter((match) => isBookmarked(match.id));
+  return list;
+};
 
 const byGame = (matches) => (selectedGame.value ? matches.filter((m) => m.videogame?.slug === selectedGame.value) : matches);
 
@@ -234,7 +264,7 @@ const upcomingLimit = computed(() => initialUpcoming.value + extraBatches.value 
 const visibleUpcoming = computed(() => upcomingMatches.value.slice(0, upcomingLimit.value));
 const hiddenUpcomingCount = computed(() => upcomingMatches.value.length - visibleUpcoming.value.length);
 // A new filter starts from the first batch again.
-watch([selectedGame, showOnlyBrazilian], () => {
+watch([selectedGame, showOnlyBrazilian, showOnlyBookmarked], () => {
   extraBatches.value = 0;
   revealedFrom.value = Infinity;
 });
@@ -438,12 +468,14 @@ $gap: 24px;
 }
 
 /* ---- Filter chips (design: chip, Component 156) ---- */
+// Above the live matches (they filter both lists); the live section's own top margin follows.
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 13px;
-  margin-bottom: $gap;
+  margin-top: 40px;
+  margin-bottom: -16px;
 }
 
 .filter-chip {
@@ -469,10 +501,28 @@ $gap: 24px;
     color: var(--brj-white);
   }
 
+  // Nothing bookmarked yet: visible (so people learn it exists) but inert.
+  &.is-disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   &:focus-visible {
     outline: 2px solid var(--brj-flag-blue);
     outline-offset: 2px;
   }
+}
+
+.chip-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brj-flag-green);
+  color: var(--brj-white);
+  font-size: 11px;
+  font-weight: var(--brj-weight-bold);
+  line-height: 18px;
+  text-align: center;
 }
 
 .chip-flag {

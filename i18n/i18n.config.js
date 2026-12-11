@@ -96,6 +96,14 @@ export default defineI18nConfig(() => ({
         noNickname: 'no nickname',
         on: 'on',
       },
+      bookmarks: {
+        add: 'Bookmark {match}',
+        remove: 'Remove {match} from bookmarks',
+        filter: 'Bookmarked',
+        hint: 'Tap the bookmark on a match to save it here',
+        noneLive: 'None of your bookmarked matches is live right now.',
+        noneUpcoming: 'No upcoming bookmarked matches.',
+      },
       road: {
         title: 'Road to the title',
         stages: 'Stages of the event',
@@ -384,6 +392,14 @@ export default defineI18nConfig(() => ({
         invalidLink: 'Preencha um texto e um link completo (https://…).',
         noNickname: 'sem apelido',
         on: 'no',
+      },
+      bookmarks: {
+        add: 'Salvar {match}',
+        remove: 'Remover {match} dos salvos',
+        filter: 'Salvos',
+        hint: 'Toque no marcador de uma partida para salvá-la aqui',
+        noneLive: 'Nenhuma das suas partidas salvas está ao vivo agora.',
+        noneUpcoming: 'Nenhuma partida salva por vir.',
       },
       road: {
         title: 'Caminho até o título',

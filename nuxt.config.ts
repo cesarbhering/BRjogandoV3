@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
+
 export default defineNuxtConfig({
   // Every route scroll (hash links, the game filter) animates.
   router: { options: { scrollBehaviorType: "smooth" } },
@@ -26,7 +28,25 @@ export default defineNuxtConfig({
     }
   },
 
-  modules: ["@nuxtjs/i18n", "@pinia/nuxt"],
+  modules: [
+    "@nuxtjs/i18n",
+    "@pinia/nuxt",
+    // Vuetify on demand: each <v-…> component (and its CSS) is imported where a template uses it,
+    // instead of registering the whole library (app/plugins/vuetify.js).
+    (_options, nuxt) => {
+      nuxt.hooks.hook("vite:extendConfig", (config) => {
+        config.plugins ||= [];
+        config.plugins.push(vuetify({ autoImport: true }));
+      });
+    },
+  ],
+
+  vite: {
+    vue: {
+      // Lets Vuetify components take asset paths (e.g. <v-img src="~/assets/…">) like plain tags.
+      template: { transformAssetUrls },
+    },
+  },
 
   i18n: {
     vueI18n: "./i18n.config.js", // resolved from the i18n/ folder

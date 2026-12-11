@@ -9,6 +9,8 @@
         <li v-for="v in group.items" :key="v.id" class="slot" :style="{ '--game': v.color }">
           <span class="time" aria-hidden="true">{{ v.time }}</span>
           <span class="dot" aria-hidden="true" />
+          <!-- The entry opens the match (one spoken label); the bookmark sits on its top right. -->
+          <div class="entry-wrap">
           <button type="button" class="entry" :aria-label="v.label" @click="open(v.id)">
             <span class="teams">
               <span class="team"><span class="logo"><img v-if="v.teams[0].image" :src="v.teams[0].image" alt="" /></span>{{ v.teams[0].short }}</span>
@@ -23,6 +25,8 @@
               <img v-if="v.brazilian" src="~/assets/image/br-flag.svg" alt="" class="flag" />
             </span>
           </button>
+            <BookmarkButton :match="v.match" class="entry-bookmark" />
+          </div>
         </li>
       </ol>
     </section>
@@ -115,8 +119,22 @@ const groups = computed(() => {
   z-index: 1;
 }
 
+.entry-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+// Hangs from the entry's top-right corner.
+.entry-bookmark {
+  position: absolute;
+  top: 0;
+  right: 6px;
+}
+
 .entry {
   display: flex;
+  box-sizing: border-box;
+  width: 100%;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
@@ -135,6 +153,7 @@ const groups = computed(() => {
   gap: 8px;
   align-items: center;
   min-width: 0;
+  padding-right: 22px; // room for the bookmark
   font-size: 16px;
   font-weight: var(--brj-weight-bold);
 }

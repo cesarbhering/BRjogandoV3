@@ -78,7 +78,7 @@ const POLICY = {
           },
           {
             label: "Preferences",
-            text: "Your language choice is kept in a cookie (brjogando-locale) and your light/dark mode choice in your browser's storage. Both stay on your device and only serve to show the site the way you chose.",
+            text: "Your language choice is kept in a cookie (brjogando-locale); your light/dark mode choice and the matches you bookmark are kept in your browser's storage. They stay on your device, are never sent to us, and only serve to show the site the way you chose. Bookmarks of matches that have ended are removed automatically.",
           },
           {
             label: "Analytics",
@@ -186,7 +186,7 @@ const POLICY = {
           },
           {
             label: "Preferências",
-            text: "Sua escolha de idioma fica em um cookie (brjogando-locale) e a de modo claro/escuro no armazenamento do seu navegador. As duas ficam no seu aparelho e só servem para mostrar o site do jeito que você escolheu.",
+            text: "Sua escolha de idioma fica em um cookie (brjogando-locale); a de modo claro/escuro e as partidas que você salva ficam no armazenamento do seu navegador. Elas ficam no seu aparelho, nunca são enviadas para nós e só servem para mostrar o site do jeito que você escolheu. Partidas salvas que já terminaram são removidas automaticamente.",
           },
           {
             label: "Estatísticas",

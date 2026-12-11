@@ -3,7 +3,9 @@
        match like a sports ticker, the first LIMIT shown and the rest behind "Show all". Chosen on
        2026-12-11 over swipe cards and a featured card. -->
   <div class="live-list">
-    <button v-for="match in shown" :key="match.id" type="button" class="row" :style="{ '--game': view(match).color }" @click="open(match.id)">
+    <!-- Each row: the button that opens the match (one spoken label) and the bookmark beside it. -->
+    <div v-for="match in shown" :key="match.id" class="row-wrap">
+    <button type="button" class="row" :style="{ '--game': view(match).color }" :aria-label="rowLabel(match)" @click="open(match.id)">
       <span class="row-teams">
         <span class="row-side" :class="{ lead: view(match).lead === 0 }">
           <span class="row-logo"><img v-if="view(match).sides[0].image" :src="view(match).sides[0].image" alt="" /></span>
@@ -28,6 +30,8 @@
         <span class="row-league">{{ view(match).game }} · {{ view(match).league }}</span>
       </span>
     </button>
+    <BookmarkButton :match="match" class="row-bookmark" />
+    </div>
     <button v-if="matches.length > LIMIT" type="button" class="row-more" @click="expanded = !expanded">
       {{ expanded ? $t("home.showLess") : $t("home.showAllLive", { n: matches.length }) }}
       <v-icon size="18">{{ expanded ? "mdi-chevron-up" : "mdi-chevron-down" }}</v-icon>
@@ -45,6 +49,16 @@ const shown = computed(() => (expanded.value ? props.matches : props.matches.sli
 const { opponentImage } = useLogos();
 const { open } = useMatchModal();
 const view = (match) => liveView(match, opponentImage);
+
+// "FURIA versus Spirit, 1 – 0, Live. Counter-Strike, PGL Major, S-Tier. Open match"
+const { t } = useI18n();
+function rowLabel(match) {
+  const v = view(match);
+  const names = (match.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
+  const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : match.name;
+  const tier = String(match.tournament?.tier || "").toLowerCase() === "s" ? t("cards.sTier") : null;
+  return `${teams}, ${v.sides[0].score} – ${v.sides[1].score}, ${t("cards.live")}. ${[v.game, v.league, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
+}
 </script>
 
 <style lang="scss" scoped>
@@ -59,10 +73,27 @@ const view = (match) => liveView(match, opponentImage);
   color: var(--brj-alt-blue);
 }
 
+.row-wrap {
+  position: relative;
+
+  & + & {
+    border-top: 1px solid var(--brj-cold-gray);
+  }
+}
+
+// Hangs from the row's top-right corner.
+.row-bookmark {
+  position: absolute;
+  top: 0;
+  right: 4px;
+}
+
 .row {
   display: flex;
+  box-sizing: border-box;
   flex-direction: column;
   gap: 4px;
+  width: 100%;
   padding: 12px 14px 10px;
   border: 0;
   border-left: 4px solid var(--game);
@@ -70,13 +101,10 @@ const view = (match) => liveView(match, opponentImage);
   color: inherit;
   font: inherit;
   text-align: left;
-
-  & + & {
-    border-top: 1px solid var(--brj-cold-gray);
-  }
 }
 
 .row-teams {
+  padding-right: 18px; // room for the bookmark
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 10px;
@@ -202,7 +230,7 @@ const view = (match) => liveView(match, opponentImage);
     color: #eef2ff;
   }
 
-  .row + .row,
+  .row-wrap + .row-wrap,
   .row-more {
     border-top-color: rgb(255 255 255 / 8%);
   }
