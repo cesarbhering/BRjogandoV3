@@ -1,7 +1,73 @@
 # Handoff: sessions of 2026-12-10 and 2026-12-11
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
-behind them are in `CLAUDE.md`. The newest session comes first.
+behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the two sections
+below; the session logs after them are newest first.
+
+## Where things stand (end of 2026-12-11)
+
+- **Branch `master`.** GitHub has everything up to `00ef025` (the merge of `upgrade/nuxt-4`,
+  pushed). Seven local commits are **not pushed**:
+  - the commit that rewrote this handoff
+  - `57693cf` Vuetify on demand and bookmarks
+  - `9d1bcea` Brazilians-only filter fix and agenda times
+  - `005a6f5` agenda for upcoming matches on phones
+  - `567ac60` phone chat placement and the chat-room fix
+  - `14b9705` simpler home page and modal on phones
+  - `468824c` Cloudflare deploy docs and privacy policy
+
+  If Coolify auto-deploys `master`, pushing puts them all live. The repository asks for pull requests
+  on `master`; the owner's account may bypass it, which it did for `00ef025`.
+- **Production** runs on a VPS with Coolify, one Docker container, behind Cloudflare through a
+  Cloudflare Tunnel (`DEPLOY_GUIDE.md`). It's live at https://brjogando.com.br with the `00ef025`
+  code.
+- **Locally**: `npm run dev` on http://localhost:3000 (phones on the same Wi-Fi:
+  http://192.168.0.142:3000; the Mac's address can change). The PandaScore token comes from
+  `API_PANDASCORE_TOKEN` in the owner's `~/.zshrc`. `.data/chat.sqlite` holds the owner's own test
+  data; agents' test users and messages were deleted after each test.
+
+## Open items (all sessions)
+
+To check or decide:
+
+- **On the server: `NUXT_CHAT_CLIENT_IP_HEADER` must be `cf-connecting-ip`** (the owner wasn't sure).
+  Without it, every chat message and X post records the tunnel's address, flags are wrong, and rate
+  limits treat everyone as one visitor. `DEPLOY_GUIDE.md` section 5 shows how to verify.
+- **Cookie consent**: Google Analytics loads without asking; Brazil's data protection authority
+  recommends consent for analytics cookies. A banner was offered, not built.
+- **Privacy policy**: create the contato@brjogando.com.br mailbox, and have the text reviewed by
+  someone with legal background. It now also covers Cloudflare and bookmarks; agents wrote that text.
+- **"Brazilian" is broad**: one Brazilian player makes a team Brazilian (G2 Valorant shows a flag).
+  "Mostly Brazilian" would need roster counts in `server/live/brazil.js`.
+- **Call of Duty** matches come in but aren't a featured game (no card, no picker entry, no art).
+  EA FC (`fifa`) has no current matches on PandaScore.
+- **Dust2 images** come from HLTV's CDN behind a Cloudflare bot check; whether real visitors are
+  blocked was never confirmed.
+- **Bottom banner** image is low resolution; left for later by the owner.
+
+Engineering:
+
+- Dark theme: black team logos (FURIA, Spirit…) are hard to see on dark rows (live list, agenda,
+  ticket-like surfaces). A light backdrop behind logos in dark mode hasn't been tried.
+- CSS is still 146 KB gzipped, mostly the two complete icon fonts (Material Design Icons and Font
+  Awesome). Trimming them to the icons used is the next size win.
+- PandaScore sometimes leaves out bracket links and records walkovers as "canceled" with a winner;
+  `useRoad` works around both, but odd brackets can show a team as "still standing" too long.
+- Nuxt wants `"type": "module"` in `package.json`; nothing blocks it any more (check build and dev).
+- Fonts sit in `app/assets/style/assets/fonts/` (doubled `assets/`); flattening means updating
+  `main.scss`.
+- The lineups accordion doesn't remember being folded.
+- `ROADMAP.md` lists things that are done; it needs a pass.
+- Per-player and per-game statistics need a paid PandaScore plan (player card, past-match modal).
+
+## Session of 2026-12-11, at a glance
+
+In order: tested the free PandaScore endpoints → Brazilian teams found automatically, live lists
+served by Nitro with polling → road to the title → share previews (Open Graph) with generated
+images → Netlify removed, Docker image, deployed by the owner on Coolify behind a Cloudflare Tunnel
+→ phone redesign of the home page (game picker, live list, agenda) and the match modal (chat
+placement, chat layer, grouped streams) → chat fixes (iOS zoom, shared rooms) → Vuetify on demand →
+bookmarks. Details below.
 
 ## Session of 2026-12-11 (after deploy): mobile layout
 
@@ -63,6 +129,9 @@ behind them are in `CLAUDE.md`. The newest session comes first.
   - the desktop cards are now a box with two buttons, a full-size "open" button with one spoken
     label plus the bookmark, since a button can't contain another
   - the privacy policy's "Preferences" mentions bookmarks
+  - looks: a small ribbon (16px) hanging from each match's top-right corner, no background; outlined
+    when off, filled green (yellow over game art) when on. The modal's bar keeps a round button like
+    share and close. On the desktop live cards the S-Tier tag moved to the top left to make room.
 - Dark theme: dark team logos (FURIA, Spirit) are hard to see on the list's dark rows. A light
   backdrop behind logos in dark mode was not tried yet.
 - The "Não autorizado" toast seen in local screenshots is the Nuxt/Vite DevTools overlay
@@ -187,9 +256,10 @@ Open from this session:
 
 ## Session of 2026-12-10
 
-## State
+## State at the end of that session (historical; see "Where things stand" above)
 
-- Branch `upgrade/nuxt-4`, two commits on top of `21608e7`, **not pushed**:
+- Branch `upgrade/nuxt-4`, two commits on top of `21608e7`, **not pushed** (merged into `master` and
+  pushed on 2026-12-11):
   - `4647e52` enable ssr, add news from external sites, x posts, admin panel, player and past match
     modals, and move to the nuxt 4 app/ layout
   - `649702a` redesign the match modal as a broadcast scoreboard with every detail on one page
@@ -239,7 +309,7 @@ Open from this session:
 
     Arena replaced the old modal; the rest was deleted.
 
-## Open items
+## Open items from that session (the current list is at the top)
 
 Decisions for the owner:
 
