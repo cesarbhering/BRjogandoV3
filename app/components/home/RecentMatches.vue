@@ -1,7 +1,7 @@
 <template>
   <!-- "Últimas partidas": finished matches, one panel with a game-color bar per match. -->
-  <section class="recent-matches" :aria-labelledby="`recent-title-${uid}`">
-    <h2 :id="`recent-title-${uid}`" class="recent-title">{{ $t("home.pastMatches") }}</h2>
+  <section class="recent-matches" :class="{ 'is-natural': natural }" :aria-labelledby="`recent-title-${uid}`">
+    <h2 :id="`recent-title-${uid}`" class="recent-title">{{ title || $t("home.pastMatches") }}</h2>
 
     <div v-if="!shown.length" class="recent-empty">
       <v-progress-circular v-if="loading" size="24" width="2" indeterminate />
@@ -40,15 +40,20 @@ import { gameColor } from "~/utils/games";
 const props = defineProps({
   matches: { type: Array, required: true },
   loading: { type: Boolean, default: false },
+  // How many results fit (the home page's panel: 5; a game page shows more) and the panel's heading.
+  rows: { type: Number, default: 5 },
+  title: { type: String, default: "" },
+  // Rows at their own height, the panel as tall as they need (a game page), instead of sharing the
+  // height the home page's grid gives the panel.
+  natural: { type: Boolean, default: false },
 });
 
-// The panel fits ROWS results. The server sends recent Brazilian results plus the newest of anyone
+// The panel fits `rows` results. The server sends recent Brazilian results plus the newest of anyone
 // (server/live/matches.js); Brazilian ones take the rows first, newest on top.
-const ROWS = 5;
 const endOf = (match) => match.end_at || match.begin_at || match.scheduled_at || "";
 const shown = computed(() => {
-  const brazilian = props.matches.filter((match) => match.brazilian).slice(0, ROWS);
-  const others = props.matches.filter((match) => !match.brazilian).slice(0, ROWS - brazilian.length);
+  const brazilian = props.matches.filter((match) => match.brazilian).slice(0, props.rows);
+  const others = props.matches.filter((match) => !match.brazilian).slice(0, props.rows - brazilian.length);
   return [...brazilian, ...others].sort((a, b) => String(endOf(b)).localeCompare(String(endOf(a))));
 });
 
@@ -107,6 +112,23 @@ const { matchPath, openFromLink } = useMatchModal();
   display: flex;
   flex: 1 1 0;
   min-height: 0;
+}
+
+.recent-matches.is-natural {
+  height: auto;
+
+  .recent-list {
+    flex: none;
+  }
+
+  .recent-row {
+    flex: none;
+  }
+
+  .recent-item {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
 }
 
 .recent-item {

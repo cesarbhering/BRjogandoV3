@@ -14,6 +14,8 @@
 const BRT = "America/Sao_Paulo";
 
 // options.matchId: a getter for the match's id; defaults to ?match= in the URL.
+import { gamePagePath } from "#shared/utils/games";
+
 export function usePageSeo(options = {}) {
   const { t, locale } = useI18n();
   const route = useRoute();
@@ -106,7 +108,7 @@ export function usePageSeo(options = {}) {
   useHead({
     script: computed(() =>
       match.value
-        ? [{ key: "ld-match", type: "application/ld+json", innerHTML: JSON.stringify(matchJsonLd(match.value, { origin, url: url.value, image: image.value, description: description.value, home: origin + localePath("/"), homeName: t("nav.home"), locale: locale.value })) }]
+        ? [{ key: "ld-match", type: "application/ld+json", innerHTML: JSON.stringify(matchJsonLd(match.value, { origin, url: url.value, image: image.value, description: description.value, home: origin + localePath("/"), homeName: t("nav.home"), locale: locale.value, gamePage: gamePagePath(match.value.videogame?.slug) && origin + localePath(gamePagePath(match.value.videogame?.slug)) })) }]
         : [
             {
               key: "ld-home",
@@ -146,7 +148,8 @@ export function usePageSeo(options = {}) {
 
 // schema.org SportsEvent for a PandaScore match. Online events get a VirtualLocation (the main stream,
 // or our page); LAN events the host country, the only place PandaScore gives (no city or venue).
-function matchJsonLd(m, { origin, url, image, description, home, homeName, locale }) {
+// gamePage: the absolute address of the match's game page (pages/jogos/[game].vue), when it has one.
+function matchJsonLd(m, { origin, url, image, description, home, homeName, locale, gamePage }) {
   const teams = (m.opponents || []).map((o) => o?.opponent).filter(Boolean);
   const stream = (m.streams_list || []).find((s) => s.main) || (m.streams_list || [])[0];
   const online = !m.tournament?.type || m.tournament.type === "online";
@@ -182,7 +185,8 @@ function matchJsonLd(m, { origin, url, image, description, home, homeName, local
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: homeName, item: home },
-      { "@type": "ListItem", position: 2, name, item: url },
+      ...(gamePage ? [{ "@type": "ListItem", position: 2, name: m.videogame?.name, item: gamePage }] : []),
+      { "@type": "ListItem", position: gamePage ? 3 : 2, name, item: url },
     ],
   };
   return { "@context": "https://schema.org", "@graph": [event, breadcrumbs] };

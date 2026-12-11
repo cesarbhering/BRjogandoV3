@@ -11,17 +11,18 @@
 
         <v-menu v-model="gamesOpen" location="bottom start" offset="16">
           <template #activator="{ props }">
-            <button type="button" class="nav-item nav-games" :class="{ 'is-open': gamesOpen }" v-bind="props">
+            <button type="button" class="nav-item nav-games" :class="{ 'is-open': gamesOpen, 'is-active': onGamePages }" v-bind="props">
               {{ $t("nav.games") }}
               <i class="fa-solid" :class="gamesOpen ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true" />
             </button>
           </template>
           <div class="games-menu">
             <span class="games-menu-arrow" aria-hidden="true" />
+            <NuxtLinkLocale to="/jogos" class="games-menu-item is-all" @click="gamesOpen = false">{{ $t("nav.allGames") }}</NuxtLinkLocale>
             <NuxtLinkLocale
               v-for="game in FEATURED_GAMES"
               :key="game.slug"
-              :to="gameLink(game.slug)"
+              :to="`/jogos/${game.page}`"
               class="games-menu-item"
               @click="gamesOpen = false"
             >
@@ -87,11 +88,11 @@
   <v-navigation-drawer v-if="mobile" v-model="drawer" temporary location="right" class="mobile-nav">
     <nav class="mobile-nav-list" :aria-label="$t('nav.label')">
       <NuxtLinkLocale to="/" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.home") }}</NuxtLinkLocale>
-      <p class="mobile-nav-heading">{{ $t("nav.games") }}</p>
+      <NuxtLinkLocale to="/jogos" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.games") }}</NuxtLinkLocale>
       <NuxtLinkLocale
         v-for="game in FEATURED_GAMES"
         :key="game.slug"
-        :to="gameLink(game.slug)"
+        :to="`/jogos/${game.page}`"
         class="mobile-nav-item is-sub"
         @click="drawer = false"
       >
@@ -109,8 +110,7 @@
 <script setup>
 import { useDisplay } from "vuetify";
 import { useDarkMode } from "~/composables/useDarkMode";
-import { FEATURED_GAMES, gameSectionHash } from "~/utils/games";
-import { useGamesStore } from "~/stores/games";
+import { FEATURED_GAMES } from "#shared/utils/games";
 
 const { mobile } = useDisplay();
 const { isDarkMode, toggleDarkMode } = useDarkMode();
@@ -118,18 +118,10 @@ const { nextLocaleLabel, nextLocalePath, rememberLocale } = useLocaleSwitch();
 
 const gamesOpen = ref(false);
 const drawer = ref(false);
-
-// The home page filters its match lists by ?game= and scrolls to the game's live or upcoming matches.
-// The header renders before the home page has loaded its lists on the server, so until hydration the
-// links point at the upcoming matches (as the server rendered them); the home page retargets the
-// scroll to the live ones once it knows (pages/index.vue).
-const gamesStore = useGamesStore();
-const hydrated = useHydrated();
-const gameLink = (slug) => ({
-  path: "/",
-  query: { game: slug },
-  hash: hydrated.value ? gameSectionHash(slug, gamesStore.runningMatches) : "#proximas-partidas",
-});
+// "Jogos" leads to the game pages (/jogos and /jogos/<game>); the home page's own game filter
+// (?game=) stays on its game cards and picker.
+const route = useRoute();
+const onGamePages = computed(() => /^(\/en)?\/jogos(\/|$)/.test(route.path));
 
 </script>
 
@@ -244,6 +236,14 @@ const gameLink = (slug) => ({
 
 .games-menu-item {
   color: var(--brj-black-piano);
+
+  /* "All games" heads the list, set apart from the games below it. */
+  &.is-all {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--brj-cold-gray);
+    font-weight: var(--brj-weight-bold);
+  }
+
   font-size: var(--brj-text-body);
   text-decoration: none;
 

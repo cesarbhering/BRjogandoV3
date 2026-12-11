@@ -17,7 +17,7 @@
     <nav class="crumbs" :aria-label="$t('matchPage.breadcrumb')">
       <NuxtLinkLocale to="/">{{ $t("nav.home") }}</NuxtLinkLocale>
       <span aria-hidden="true">›</span>
-      <NuxtLinkLocale v-if="featured" :to="{ path: '/', query: { game: d.game.value.slug } }">{{ d.game.value.name }}</NuxtLinkLocale>
+      <NuxtLinkLocale v-if="featured" :to="gamePagePath(d.game.value.slug)">{{ d.game.value.name }}</NuxtLinkLocale>
       <span v-else>{{ d.game.value.name }}</span>
     </nav>
 
@@ -109,7 +109,7 @@
 <script setup>
 import { translateRound } from "#shared/utils/rounds";
 import { BRT } from "~/composables/useClientTime";
-import { findGame } from "~/utils/games";
+import { findGame, gamePagePath } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
 
 const route = useRoute();

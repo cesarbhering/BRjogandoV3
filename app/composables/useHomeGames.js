@@ -2,7 +2,8 @@
 // Used by the mobile game picker (components/home/GamePickerDropdown.vue), which replaces the big
 // game cards on phones (chosen on 2026-12-11 over a picker inside the header menu).
 import { useGamesStore } from "~/stores/games";
-import { FEATURED_GAMES, findGame, gameImage, gameSectionHash } from "~/utils/games";
+import { gameImage, gameSectionHash } from "~/utils/games";
+import { FEATURED_GAMES, findGame } from "#shared/utils/games";
 
 export function useHomeGames() {
   const gamesStore = useGamesStore();

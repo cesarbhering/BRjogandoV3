@@ -1125,7 +1125,7 @@ details:not([open]) > .block-title.is-toggle {
   color: var(--a-muted);
 }
 
-// Viewer counts: the live red, so they read as "live now" at a glance.
+/* Viewer counts: the live red, so they read as "live now" at a glance. */
 .stream-viewers,
 .viewers-total {
   display: inline-flex;

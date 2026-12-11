@@ -166,7 +166,7 @@ const cardLabel = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 
-// Top left: the top right is the bookmark's, and the centred game name sits between them.
+/* Top left: the top right is the bookmark's, and the centred game name sits between them. */
 .medium-tier {
   position: absolute;
   top: 10px;

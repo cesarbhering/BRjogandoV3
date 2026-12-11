@@ -8,6 +8,12 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   ssr: true,
 
+  // The old "Coming soon" games placeholder became the game pages (pages/jogos/).
+  routeRules: {
+    "/institutional/games": { redirect: { to: "/jogos", statusCode: 301 } },
+    "/en/institutional/games": { redirect: { to: "/en/jogos", statusCode: 301 } },
+  },
+
   runtimeConfig: {
     // SQLite file for the chat. Override with NUXT_CHAT_DB_PATH on the server.
     chatDbPath: ".data/chat.sqlite",

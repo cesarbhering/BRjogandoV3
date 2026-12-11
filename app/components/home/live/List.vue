@@ -91,7 +91,7 @@ function rowLabel(match) {
   }
 }
 
-// Hangs from the row's top-right corner.
+/* Hangs from the row's top-right corner. */
 .row-bookmark {
   position: absolute;
   top: 0;

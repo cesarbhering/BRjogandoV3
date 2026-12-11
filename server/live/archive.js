@@ -102,3 +102,22 @@ export function listIndexableArchive(limit) {
     return [];
   }
 }
+
+/** The newest finished matches of one game (PandaScore slug), newest first, shaped like getArchivedMatch. */
+export function listArchivedByGame(videogame, limit) {
+  try {
+    return db()
+      .prepare(
+        `SELECT data, brazilian FROM match_snapshots
+         WHERE videogame = ? AND status = 'finished' ORDER BY begin_at DESC LIMIT ?`
+      )
+      .all(videogame, limit)
+      .map((row) => {
+        const { match } = JSON.parse(inflateSync(row.data).toString("utf8"));
+        return { ...match, brazilian: !!row.brazilian || isBrazilianMatch(match) };
+      });
+  } catch (error) {
+    console.warn(`[archive] could not list ${videogame}: ${error.message}`);
+    return [];
+  }
+}

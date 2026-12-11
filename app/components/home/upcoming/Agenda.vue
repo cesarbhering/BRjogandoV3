@@ -92,7 +92,7 @@ const groups = computed(() => {
 .slot {
   position: relative;
   display: grid;
-  // Time (left-aligned, as narrow as "00:00"), dot, entry.
+  /* Time (left-aligned, as narrow as "00:00"), dot, entry. */
   grid-template-columns: 38px 20px minmax(0, 1fr);
   align-items: start;
   padding: 4px 0;
@@ -124,7 +124,7 @@ const groups = computed(() => {
   min-width: 0;
 }
 
-// Hangs from the entry's top-right corner.
+/* Hangs from the entry's top-right corner. */
 .entry-bookmark {
   position: absolute;
   top: 0;
@@ -221,7 +221,7 @@ const groups = computed(() => {
   line-height: 1.5;
 }
 
-// The stage: navy outline; S-Tier: the site's yellow badge.
+/* The stage: navy outline; S-Tier: the site's yellow badge. */
 .stage {
   box-shadow: inset 0 0 0 1px rgb(4 12 45 / 25%);
   color: var(--brj-alt-blue);

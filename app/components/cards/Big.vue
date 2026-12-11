@@ -414,7 +414,7 @@ function videoGameImage(videogameName) {
     white-space: nowrap;
   }
 
-  // "Waiting to start" doesn't fit beside the stage at this width; the countdown digits do.
+  /* "Waiting to start" doesn't fit beside the stage at this width; the countdown digits do. */
   .stage-countdown.is-waiting {
     display: none;
   }

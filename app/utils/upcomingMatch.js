@@ -1,7 +1,8 @@
 // What the phone layouts of upcoming matches (components/home/upcoming/*) show of a match, and the one
 // spoken label each match button gets (screen readers read it instead of the pieces).
 import { translateRound } from "#shared/utils/rounds";
-import { findGame, gameColor, gameImage } from "~/utils/games";
+import { gameColor, gameImage } from "~/utils/games";
+import { findGame } from "#shared/utils/games";
 import { rescheduledFrom } from "~/utils/schedule";
 import { hasBrazilianConnection } from "~/utils/brazil";
 

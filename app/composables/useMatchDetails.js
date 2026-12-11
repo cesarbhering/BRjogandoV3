@@ -1,7 +1,7 @@
 // Everything the match modal (components/modals/MatchModal.vue) needs that isn't layout: teams,
 // score, state, countdown, streams, rosters, chat window, player selection and sharing.
 import { useGamesStore } from "~/stores/games";
-import { findGame } from "~/utils/games";
+import { findGame } from "#shared/utils/games";
 
 // Big artwork for the hero, by PandaScore videogame.slug (public/).
 const GAME_ART = {

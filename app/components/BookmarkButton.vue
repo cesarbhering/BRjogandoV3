@@ -110,7 +110,7 @@ function toggleWithToast() {
   }
 }
 
-// The modal's top bar: size and look come from the bar's own button class (arena-icon-btn).
+/* The modal's top bar: size and look come from the bar's own button class (arena-icon-btn). */
 .bookmark.is-bar {
   color: var(--a-text, inherit);
 

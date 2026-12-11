@@ -167,7 +167,8 @@
 <script setup>
 import { useDisplay } from "vuetify";
 import { useGamesStore } from "~/stores/games";
-import { FEATURED_GAMES, findGame, gameSectionHash } from "~/utils/games";
+import { gameSectionHash } from "~/utils/games";
+import { FEATURED_GAMES, findGame } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
 import newsData from "~/data/news.json";
 
@@ -482,7 +483,7 @@ $gap: 24px;
 }
 
 /* ---- Filter chips (design: chip, Component 156) ---- */
-// Above the live matches (they filter both lists); the live section's own top margin follows.
+/* Above the live matches (they filter both lists); the live section's own top margin follows. */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -547,8 +548,8 @@ $gap: 24px;
 /* ---- Próximas partidas: cards fill the space under the sidebar ---- */
 .upcoming-grid {
   display: grid;
-  // Three cards per row beside the sidebar on desktop. Rows take their content's height: cards are
-  // $card-height each, and "Load more" (also in the grid) only its own.
+  /* Three cards per row beside the sidebar on desktop. Rows take their content's height: cards are */
+  /* $card-height each, and "Load more" (also in the grid) only its own. */
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $gap;
 
@@ -586,7 +587,7 @@ $gap: 24px;
   grid-row: 1 / span 6;
   min-height: 0;
 
-  // One column (phones): after every card and "Load more", so the page reads live matches, upcoming
+  /* One column (phones): after every card and "Load more", so the page reads live matches, upcoming */
   // matches, chat, recent results, news.
   @media (max-width: 700px) {
     grid-column: 1 / -1;
@@ -636,7 +637,7 @@ $gap: 24px;
   margin-top: 8px;
 }
 
-// Cards revealed by "Load more" fade up as the grid expands.
+/* Cards revealed by "Load more" fade up as the grid expands. */
 .upcoming-grid > .is-revealed {
   animation: reveal-card 0.5s ease both;
 }

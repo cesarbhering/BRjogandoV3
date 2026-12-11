@@ -11,11 +11,14 @@
 // well under it.
 import { getList } from "../live/matches";
 import { listIndexableArchive } from "../live/archive";
+import { FEATURED_GAMES } from "#shared/utils/games";
 
 const ARCHIVE_MAX = 5000;
 
 const PAGES = [
   { path: "/", changefreq: "always", priority: "1.0" },
+  { path: "/jogos", changefreq: "daily", priority: "0.7" },
+  ...FEATURED_GAMES.map((game) => ({ path: `/jogos/${game.page}`, changefreq: "hourly", priority: "0.8" })),
   { path: "/institutional/privacy", changefreq: "yearly", priority: "0.2" },
 ];
 
