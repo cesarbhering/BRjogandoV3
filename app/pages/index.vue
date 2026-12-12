@@ -15,7 +15,7 @@
     <div class="home-container game-row-wrap hide-on-mobile">
       <div class="game-row" role="group" :aria-label="$t('home.gamesLabel')">
         <HomeGameCard
-          v-for="game in FEATURED_GAMES"
+          v-for="game in HERO_GAMES"
           :key="game.slug"
           :game="game"
           :count="upcomingCountBySlug[game.slug] || 0"
@@ -163,7 +163,7 @@
 import { useDisplay } from "vuetify";
 import { useGamesStore } from "~/stores/games";
 import { gameSectionHash } from "~/utils/games";
-import { FEATURED_GAMES, findGame } from "#shared/utils/games";
+import { HERO_GAMES, findGame } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
 import { isSTier } from "~/utils/liveMatch";
 import newsData from "~/data/news.json";

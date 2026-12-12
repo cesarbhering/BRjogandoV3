@@ -1,15 +1,20 @@
 // The games featured on the site, shared by the app (header menu, game cards, the colour bar on match
 // cards, game pages) and the server (/api/games, the sitemap).
+// hero: false keeps a game's page and menu entry but leaves it out of the home page's game cards.
 // slug: PandaScore's videogame.slug. page: the game page's address, /jogos/<page> (pages/jogos/[game].vue).
 export const FEATURED_GAMES = [
   { slug: "league-of-legends", page: "league-of-legends", name: "League of Legends", color: "var(--brj-flag-blue)" },
   { slug: "cs-go", page: "counter-strike", name: "Counter-Strike", color: "var(--brj-alt-green)" },
   { slug: "valorant", page: "valorant", name: "Valorant", color: "var(--brj-error)" },
-  { slug: "ow", page: "overwatch-2", name: "Overwatch 2", color: "var(--brj-alt-yellow)" },
+  { slug: "rl", page: "rocket-league", name: "Rocket League", color: "#1e9bff" },
   // Orange is used for Dota 2 in the home design; it is not one of the named palette colors.
   { slug: "dota-2", page: "dota-2", name: "Dota 2", color: "#ff9a04" },
   { slug: "r6-siege", page: "rainbow-six-siege", name: "Rainbow Six", color: "var(--brj-flag-green)" },
+  { slug: "ow", page: "overwatch-2", name: "Overwatch 2", color: "var(--brj-alt-yellow)", hero: false },
 ];
+
+/** The games of the home page's hero: the cards, and the picker that replaces them on phones. */
+export const HERO_GAMES = FEATURED_GAMES.filter((game) => game.hero !== false);
 
 const BY_SLUG = new Map(FEATURED_GAMES.map((game) => [game.slug, game]));
 const BY_PAGE = new Map(FEATURED_GAMES.map((game) => [game.page, game]));

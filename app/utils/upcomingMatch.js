@@ -1,17 +1,9 @@
 // What the phone layouts of upcoming matches (components/home/upcoming/*) show of a match, and the one
 // spoken label each match button gets (screen readers read it instead of the pieces).
 import { translateRound } from "#shared/utils/rounds";
-import { gameColor, gameImage } from "~/utils/games";
-import { findGame } from "#shared/utils/games";
+import { gameArt, gameColor } from "~/utils/games";
 import { rescheduledFrom } from "~/utils/schedule";
 import { hasBrazilianConnection } from "~/utils/brazil";
-
-// Artwork for games outside the featured six (the same files the match modal uses).
-const EXTRA_ART = {
-  rl: "/images/games/rl.webp",
-  kog: "/images/games/kog.webp",
-  "starcraft-2": "/images/games/starcraft-2.webp",
-};
 
 import { dayKeyIn } from "~/composables/useClientTime";
 
@@ -74,7 +66,7 @@ export function upcomingView(match, { t, locale, opponentImage, formatDate, time
     serie: match.serie?.full_name || match.serie?.name || "",
     game,
     color: gameColor(match.videogame),
-    art: findGame(match.videogame?.slug) ? gameImage(match.videogame.slug) : EXTRA_ART[match.videogame?.slug] || null,
+    art: gameArt(match.videogame),
     stage,
     sTier,
     brazilian,

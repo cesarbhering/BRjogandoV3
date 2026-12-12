@@ -296,7 +296,7 @@ export default defineI18nConfig(() => ({
       },
       gamesPage: {
         title: 'Games',
-        description: 'The esports BRjogando follows: live matches, schedules and results of League of Legends, Counter-Strike, Valorant, Overwatch 2, Dota 2 and Rainbow Six.',
+        description: 'The esports BRjogando follows: live matches, schedules and results of League of Legends, Counter-Strike, Valorant, Rocket League, Dota 2, Rainbow Six and Overwatch 2.',
         heading: 'Games',
         lede: 'Pick a game for its live matches, schedule and results.',
         live: 'No live matches | 1 live | {n} live',
@@ -668,7 +668,7 @@ export default defineI18nConfig(() => ({
       },
       gamesPage: {
         title: 'Jogos',
-        description: 'Os esports que o BRjogando acompanha: partidas ao vivo, agenda e resultados de League of Legends, Counter-Strike, Valorant, Overwatch 2, Dota 2 e Rainbow Six.',
+        description: 'Os esports que o BRjogando acompanha: partidas ao vivo, agenda e resultados de League of Legends, Counter-Strike, Valorant, Rocket League, Dota 2, Rainbow Six e Overwatch 2.',
         heading: 'Jogos',
         lede: 'Escolha um jogo para ver as partidas ao vivo, a agenda e os resultados.',
         live: 'Nenhuma ao vivo | 1 ao vivo | {n} ao vivo',

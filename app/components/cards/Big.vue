@@ -5,8 +5,8 @@
   <div class="big-card">
     <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel" @click="openFromLink($event, matchInfo.id)" />
     <BookmarkButton :match="matchInfo" variant="card" class="card-bookmark" />
-    <div class="card-header" aria-hidden="true">
-      <img v-if="gameArt" class="game-image" :src="gameArt" :alt="matchInfo.videogame.name" />
+    <div class="card-header" :class="{ 'has-band': specialMatchName }" aria-hidden="true">
+      <img v-if="gameArt" class="game-image" :class="{ 'is-lol': matchInfo.videogame.name === 'LoL' }" :src="gameArt" :alt="matchInfo.videogame.name" />
       <!-- No artwork for this game yet: a plain black strip, so missing ones are easy to spot. -->
       <span v-else class="game-image is-blank" />
       <div class="header-tags">
@@ -110,7 +110,7 @@ const countdown = computed(() => {
 const gameArt = computed(() => videoGameImage(props.matchInfo.videogame?.name));
 
 /**
- * Image at the top of the card for each game, or null when we have none (the card shows a black strip).
+ * Image at the top of the card for each game (its white logo is part of the image), or null when we have none (the card shows a black strip).
  * @param {String} videogameName
  * @returns {URL|String|null} URL of the locally hosted image.
  */
@@ -127,11 +127,27 @@ function videoGameImage(videogameName) {
     case "Rainbow 6 Siege":
       return new URL("~/assets/image/rb6Bg.png", import.meta.url);
     case "Rocket League":
-      return "/images/games/rl.webp";
+      return new URL("~/assets/image/rocketLeagueBg.webp", import.meta.url);
     case "StarCraft 2":
-      return "/images/games/starcraft-2.webp";
+      return new URL("~/assets/image/starcraft2Bg.webp", import.meta.url);
     case "King of Glory":
-      return "/images/games/kog.webp";
+      return new URL("~/assets/image/kingOfGloryBg.webp", import.meta.url);
+    case "Arena of Valor":
+      return new URL("~/assets/image/arenaOfValorBg.webp", import.meta.url);
+    case "Overwatch":
+      return new URL("~/assets/image/overwatchBg.webp", import.meta.url);
+    case "Call of Duty":
+      return new URL("~/assets/image/callOfDutyBg.webp", import.meta.url);
+    case "EA Sports FC":
+      return new URL("~/assets/image/eaFcBg.webp", import.meta.url);
+    case "PUBG":
+      return new URL("~/assets/image/pubgBg.webp", import.meta.url);
+    case "Mobile Legends: Bang Bang":
+      return new URL("~/assets/image/mobileLegendsBg.webp", import.meta.url);
+    case "LoL Wild Rift":
+      return new URL("~/assets/image/wildRiftBg.webp", import.meta.url);
+    case "StarCraft Brood War":
+      return new URL("~/assets/image/broodWarBg.webp", import.meta.url);
     default:
       return null;
   }
@@ -190,6 +206,8 @@ function videoGameImage(videogameName) {
 }
 
 .card-header {
+  --band-height: 30px;
+
   position: relative;
   flex-shrink: 0;
   height: 88px;
@@ -205,6 +223,16 @@ function videoGameImage(videogameName) {
   &.is-blank {
     background: var(--brj-black-piano);
   }
+
+  /* The game's logo is part of the art, in its middle; only LoL's sits higher. */
+  &.is-lol {
+    object-position: 50% 25%;
+  }
+}
+
+/* The art takes only the space above the stage band, or the band would cover the game's logo. */
+.has-band .game-image {
+  height: calc(100% - var(--band-height));
 }
 
 .header-tags {
@@ -231,7 +259,7 @@ function videoGameImage(videogameName) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 30px;
+  height: var(--band-height);
   padding: 0 12px;
   background: var(--brj-flag-yellow);
 }
@@ -393,10 +421,20 @@ function videoGameImage(videogameName) {
   vertical-align: 1px;
 }
 
+/* One column beside the sidebar: the widest cards (up to 475px), so the art is scaled up the most. A
+   taller header keeps the whole game logo in view above the stage band. */
+@media (min-width: 701px) and (max-width: 999px) {
+  .card-header {
+    height: 100px;
+  }
+}
+
 /* Phones: two cards per row (about 170px wide each). Smaller header and text, and the two teams one
    per line, centered, with a small "x" between them (side by side the names wouldn't fit). */
 @media (max-width: 700px) {
   .card-header {
+    --band-height: 22px;
+
     height: 62px;
   }
 
@@ -407,7 +445,6 @@ function videoGameImage(videogameName) {
 
   .stage-band {
     gap: 6px;
-    height: 22px;
     padding: 0 8px;
   }
 

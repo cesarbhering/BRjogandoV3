@@ -12,8 +12,6 @@
     :aria-disabled="disabled || undefined"
     @click="disabled ? $emit('unavailable', game) : $emit('select', game.slug)"
   >
-    <!-- The art fits the card height; narrower art sits on a blurred copy of itself. -->
-    <span class="game-art-backdrop" :style="{ backgroundImage: `url(${gameImage(game.slug)})` }" aria-hidden="true" />
     <img class="game-art" :src="gameImage(game.slug)" alt="" loading="lazy" />
     <span class="game-overlay">
       <span class="game-name">{{ game.name }}</span>
@@ -90,27 +88,16 @@ const disabled = computed(() => !props.count && !props.liveCount);
   }
 }
 
-.game-art-backdrop {
-  position: absolute;
-  inset: -16px;
-  background: center / cover no-repeat;
-  filter: blur(12px) brightness(0.8);
-}
-
-.game-card.is-disabled .game-art-backdrop {
-  filter: blur(12px) grayscale(1) brightness(0.6);
-}
-
-// Full card height, centered; wider art is cropped at the sides.
+/* Fills the card from the top: wider art is cropped at the sides, taller art at the bottom (under the
+   dark overlay). */
 .game-art {
   position: absolute;
-  top: 0;
-  left: 50%;
+  inset: 0;
   display: block;
-  width: auto;
-  max-width: none;
+  width: 100%;
   height: 100%;
-  transform: translateX(-50%);
+  object-fit: cover;
+  object-position: center top;
 }
 
 /* Lower half: transparent to 90% black, so the white text stays readable. */

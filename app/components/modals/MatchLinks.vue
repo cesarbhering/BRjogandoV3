@@ -36,6 +36,7 @@ const LIQUIPEDIA_WIKIS = {
   rl: "rocketleague",
   ow: "overwatch",
   kog: "honorofkings",
+  aov: "arenaofvalor", // our slug (server/live/game.js)
   "starcraft-2": "starcraft2",
   "starcraft-brood-war": "starcraft",
   pubg: "pubg",

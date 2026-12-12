@@ -6,6 +6,7 @@
 // archived one (server/live/archive.js) costs no request at all.
 import { parseId } from "../../../match-posts";
 import { getArchivedMatch } from "../../../live/archive";
+import { withGame } from "../../../live/game";
 
 const FINISHED_CACHE_MS = 24 * 60 * 60 * 1000;
 const OTHER_CACHE_MS = 5 * 60 * 1000;
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 502, statusMessage: `PandaScore: ${error.message}` });
   });
 
-  const data = toSummary(match);
+  const data = toSummary(withGame(match));
   cache.set(id, { at: Date.now(), ttl: data.status === "finished" ? FINISHED_CACHE_MS : OTHER_CACHE_MS, data });
   if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value);
   return { match: data };
