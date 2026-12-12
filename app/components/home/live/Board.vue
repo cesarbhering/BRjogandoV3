@@ -4,7 +4,7 @@
        audience; the page orders them) gets a spotlight over its game's art with a "watch" button,
        the rest are tiles beside and below it. No carousel: everything live is visible at once, up to
        three rows; the rest grow in under "Show all" (Vuetify's expand transition). -->
-  <div class="live-board" :style="{ '--cols': columns }">
+  <div class="live-board" :style="{ '--cols': columns, '--used': usedColumns }">
     <div class="board-grid">
       <div class="hero" :style="{ '--game': hero.view.color }">
         <img v-if="hero.view.art" class="hero-art" :src="hero.view.art" alt="" />
@@ -53,10 +53,9 @@
       </div>
 
       <HomeLiveTile
-        v-for="(tile, index) in firstTiles"
+        v-for="tile in firstTiles"
         :key="tile.match.id"
         v-bind="tile"
-        :class="{ tall: index === tallIndex }"
       />
     </div>
 
@@ -94,28 +93,22 @@ const items = computed(() =>
 const hero = computed(() => items.value[0]);
 const tiles = computed(() => items.value.slice(1));
 
-// Columns follow the window (the section spans it): 3, 4 or 5. The spotlight takes two columns and
-// two rows. Up to three rows show at first: the tiles beside the spotlight, then one full row.
+// Columns follow the window only (the section spans it): 3, 4 or 5, never the number of matches, so
+// cards keep their size when there are few; the group is then centered (owner, 2026-12-11).
+// The spotlight takes two columns and two rows. Up to three rows show at first: the tiles beside
+// the spotlight, then one full row.
 // Vuetify's width is guessed from the User-Agent on the server (plugins/vuetify.js), so the server and
 // the first browser render agree.
 const { width } = useDisplay();
-const baseColumns = computed(() => (width.value > 1679 ? 5 : width.value > 1279 ? 4 : 3));
-const besideHero = computed(() => (baseColumns.value - 2) * 2);
-// Few matches: only as many columns as they fill, so no row is left half empty.
-const columns = computed(() => {
-  const count = tiles.value.length;
-  if (count === 0) return 2;
-  if (count <= besideHero.value) return 2 + Math.ceil(count / 2);
-  return baseColumns.value;
-});
-const firstCount = computed(() => besideHero.value + baseColumns.value);
+const columns = computed(() => (width.value > 1679 ? 5 : width.value > 1279 ? 4 : 3));
+const besideHero = computed(() => (columns.value - 2) * 2);
+// Columns that hold something: few tiles stack two by two beside the spotlight.
+const usedColumns = computed(() =>
+  tiles.value.length <= besideHero.value ? 2 + Math.ceil(tiles.value.length / 2) : columns.value
+);
+const firstCount = computed(() => besideHero.value + columns.value);
 const firstTiles = computed(() => tiles.value.slice(0, firstCount.value));
 const moreTiles = computed(() => tiles.value.slice(firstCount.value));
-// An odd number of tiles beside the spotlight: the last one takes both rows of its column.
-const tallIndex = computed(() => {
-  const count = tiles.value.length;
-  return count <= besideHero.value && count % 2 === 1 ? count - 1 : -1;
-});
 const expanded = ref(false);
 
 const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t, locale: locale.value });
@@ -129,8 +122,10 @@ const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t,
 .board-grid {
   display: grid;
   grid-auto-rows: 136px;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  /* Each column is always 1/--cols of the board, even when only --used of them are there. */
+  grid-template-columns: repeat(var(--used), calc((100% - (var(--cols) - 1) * 16px) / var(--cols)));
   gap: 16px;
+  justify-content: center;
 }
 
 .board-more {
@@ -156,6 +151,7 @@ const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t,
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top; /* faces are at the top of the art; the excess is cropped below */
   opacity: 0.3;
   transition: opacity 0.2s, transform 0.4s;
 }
@@ -314,12 +310,6 @@ const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t,
   font-weight: var(--brj-weight-bold);
   opacity: 0.75;
   text-overflow: ellipsis;
-}
-
-/* ---- Tiles (Tile.vue) ---- */
-/* An odd number of tiles beside the spotlight: the last takes both rows of its column. */
-.board-grid > .tall {
-  grid-row: span 2;
 }
 
 /* ---- Shared bits ---- */

@@ -45,7 +45,7 @@ const label = computed(() => liveLabel(props.match, props.view, props.viewers, {
 .tile {
   position: relative;
   min-width: 0;
-  border-left: 4px solid var(--game);
+  border-bottom: 4px solid var(--game); /* like the spotlight (owner, 2026-12-11) */
   border-radius: var(--brj-radius-md);
   background: var(--brj-white);
   box-shadow: 0 4px 14px rgb(4 12 45 / 7%);
