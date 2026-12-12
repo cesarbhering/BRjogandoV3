@@ -1,6 +1,16 @@
 <template>
   <div>
     <h1 class="app-title">{{ $t("app.settings") }}</h1>
+    <template v-if="supported">
+      <h2 class="group-title">{{ $t("push.title") }}</h2>
+      <div class="group">
+        <label v-for="event in PUSH_EVENTS" :key="event" class="item">
+          <span>{{ $t(`push.${event}`) }}</span>
+          <input type="checkbox" role="switch" class="switch" :checked="prefs[event] && !denied" @change="toggle(event, $event.target)" />
+        </label>
+      </div>
+      <p class="group-hint" role="status">{{ $t(denied ? "push.denied" : anyOn && failed ? "push.failed" : "push.hint") }}</p>
+    </template>
     <div class="group">
       <label class="item">
         <span>{{ $t("app.darkTheme") }}</span>
@@ -24,6 +34,15 @@
 <script setup>
 import { APP_LOCALE_KEY } from "~/plugins/app-locale.client";
 
+import { PUSH_EVENTS, usePush } from "../push";
+
+const { prefs, supported, denied, anyOn, failed, set } = usePush();
+async function toggle(event, input) {
+  const wanted = input.checked;
+  // Not allowed by the phone: the switch goes back, and the line below says where to allow it.
+  if (!(await set([event], wanted))) input.checked = false;
+}
+
 const { isDarkMode, toggleDarkMode } = useDarkMode();
 const { locale, setLocale } = useI18n();
 async function chooseLocale(code) {
@@ -42,6 +61,20 @@ async function chooseLocale(code) {
   overflow: hidden;
   border-radius: 14px;
   background: var(--brj-white);
+}
+
+.group-title {
+  margin: 0 4px 8px;
+  color: var(--brj-smoke);
+  font-size: 14px;
+  font-weight: var(--brj-weight-bold);
+}
+
+.group-hint {
+  margin: -12px 4px 24px;
+  color: var(--brj-smoke);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .item {
@@ -101,6 +134,11 @@ async function chooseLocale(code) {
 }
 
 [data-theme="dark"] {
+  .group-title,
+  .group-hint {
+    color: #9aa3bd;
+  }
+
   .group {
     background: #0b1022;
   }

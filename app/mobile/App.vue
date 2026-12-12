@@ -24,6 +24,7 @@
 
 <script setup>
 import { useGamesStore } from "~/stores/games";
+import { startPush } from "./push";
 import "./style.scss";
 
 const TABS = [
@@ -37,6 +38,17 @@ const route = useRoute();
 const { locale } = useI18n();
 useHead({ title: "BRjogando", htmlAttrs: { lang: locale } });
 useDarkMode(); // applies the saved theme, or the phone's
+
+// Notifications. One that arrives with the app open shows as a toast (Android; the iPhone shows its own).
+const { show } = useToast();
+const { open } = useMatchModal();
+const { t } = useI18n();
+startPush({
+  onForeground({ title, body, data }) {
+    const id = Number(data?.match);
+    show([title, body].filter(Boolean).join(" · "), { icon: "mdi-bell-ring-outline", action: id > 0 ? { label: t("push.open"), run: () => open(id) } : undefined });
+  },
+});
 
 // The lists belong to the whole app: every tab and the match modal use them. They refresh while the app is
 // on screen, and at once when it comes back to it (stores/games.js).

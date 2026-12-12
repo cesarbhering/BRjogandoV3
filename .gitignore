@@ -42,3 +42,6 @@ logs
 google-services.json
 GoogleService-Info.plist
 *firebase-adminsdk*.json
+
+# Links to this machine's node_modules, made again by "cap sync"
+/ios/App/CapApp-SPM/symlinks/

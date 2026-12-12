@@ -1,6 +1,9 @@
 <template>
   <div>
     <h1 class="app-title">{{ $t("app.saved") }}</h1>
+    <v-expand-transition>
+      <div v-if="supported && !anyOn"><PushCard class="saved-push" /></div>
+    </v-expand-transition>
     <!-- Followed teams: their matches below are there without being saved one by one. -->
     <v-expand-transition>
       <div v-if="followCount"><HomeFollowedTeams class="saved-teams" /></div>
@@ -19,15 +22,22 @@
 import { useMatchLists } from "../useMatchLists";
 import Empty from "../components/Empty.vue";
 import LoadFailed from "../components/LoadFailed.vue";
+import PushCard from "../components/PushCard.vue";
+import { usePush } from "../push";
 
 const { loading, failed, live, upcoming } = useMatchLists();
 const { isBookmarked } = useBookmarks();
 const { count: followCount } = useFollows();
+const { supported, anyOn } = usePush();
 const savedLive = computed(() => live.value.filter(isBookmarked));
 const savedUpcoming = computed(() => upcoming.value.filter(isBookmarked));
 </script>
 
 <style scoped>
+.saved-push {
+  margin-bottom: 24px;
+}
+
 .saved-teams {
   padding-bottom: 24px;
 }

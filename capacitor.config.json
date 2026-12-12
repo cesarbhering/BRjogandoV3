@@ -2,5 +2,24 @@
   "appId": "br.com.brjogando.app",
   "appName": "BRjogando",
   "webDir": ".output-app/public",
-  "backgroundColor": "#040c2d"
+  "backgroundColor": "#040c2d",
+  "plugins": {
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "sound"
+      ]
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/messaging": {
+            "symlink": true
+          }
+        }
+      }
+    }
+  }
 }

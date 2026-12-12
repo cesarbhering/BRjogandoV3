@@ -40,13 +40,18 @@ Everything goes through Firebase Cloud Messaging, for Android and iPhone; our se
 (`server/push/`, rules in `CLAUDE.md`). The app sends its state with `PUT /api/push/device` whenever
 something changes and when it opens, and `DELETE` when notifications are turned off.
 
+In the app, `app/mobile/push.js` does it all; screens use `usePush()`. Firebase gives the phone an address only
+after the person turns something on (automatic creation is off in `AndroidManifest.xml` and `Info.plist`).
+In a browser with `npm run app:dev` a stand-in replaces the plugin, so the screens and the server can be tried: run
+the server of this branch on another port and point `BRJ_APP_API` at it.
+
 The plugin is `@capacitor-firebase/messaging` 8.x (works with Capacitor 8; 9.x isn't on npm yet).
+Only its native part is used (`app/mobile/messaging.js`), so Firebase's web library isn't needed.
 The Android notification channel has to be called `matches`.
 
 ### Firebase, step by step
 
-Steps 1 to 3 are done (project `brjogando-def70`); step 5 waits for Apple. In Xcode, the plist still has to be
-added to the App target.
+Steps 1 to 3 are done (project `brjogando-def70`); step 5 waits for Apple. The plist is already in the Xcode project.
 
 1. https://console.firebase.google.com → create a project, "BRjogando", without Google Analytics.
 2. Android icon → package `br.com.brjogando.app` → Register app → download `google-services.json` into
@@ -63,10 +68,10 @@ No Firebase database, and no other Firebase product.
 
 ## To do
 
-1. In the app: the three switches in Settings, asking for permission, sending the state, opening the match when a
-   notification is tapped.
-2. App icon and splash screen (both are still Capacitor's), and the small white notification icon for Android.
+1. Deploy the server part (only on this branch): merge, and `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify.
+2. App icon and splash screen (both are still Capacitor's).
 3. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
 4. First run on real phones (Android Studio, Xcode): notifications, back button, notch, share sheet.
-5. Deploy the server part (it's only on this branch).
+5. iPhone, after Apple approves: in Xcode, Signing & Capabilities → add Push Notifications (not added yet, because an
+   unapproved account can't sign an app with it), and the `.p8` key in Firebase.
 6. Before the stores: replace the EA Sports FC art and the StarCraft II logo; screenshots and forms.

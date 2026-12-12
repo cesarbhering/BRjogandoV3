@@ -14,6 +14,19 @@ export default defineI18nConfig(() => ({
       header: {
         switchLanguage: 'Mudar para português',
       },
+      push: {
+        title: 'Notifications',
+        soon: '10 minutes before',
+        live: 'When it starts',
+        result: 'Final result',
+        hint: 'For the matches you saved and every match of the teams you follow.',
+        denied: "Notifications for BRjogando are blocked on this phone. Allow them in the phone's settings.",
+        failed: "Couldn't turn them on yet. We'll try again when there's a connection.",
+        offer: 'Get told 10 minutes before, when it starts and how it ended.',
+        turnOn: 'Turn on notifications',
+        open: 'Open',
+        channel: 'Matches',
+      },
       app: {
         matches: 'Matches',
         results: 'Results',
@@ -416,6 +429,19 @@ export default defineI18nConfig(() => ({
       },
       header: {
         switchLanguage: 'Switch to English',
+      },
+      push: {
+        title: 'Notificações',
+        soon: '10 minutos antes',
+        live: 'Quando começar',
+        result: 'Resultado final',
+        hint: 'Das partidas que você salvou e de todas as partidas dos times que você segue.',
+        denied: 'As notificações do BRjogando estão bloqueadas neste celular. Permita nas configurações do celular.',
+        failed: 'Ainda não foi possível ativar. Vamos tentar de novo quando houver conexão.',
+        offer: 'Saiba 10 minutos antes, quando começar e como terminou.',
+        turnOn: 'Ativar notificações',
+        open: 'Abrir',
+        channel: 'Partidas',
       },
       app: {
         matches: 'Partidas',

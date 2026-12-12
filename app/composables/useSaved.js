@@ -40,6 +40,7 @@ export function useSaved() {
   const bookmarks = useState("bookmarks", () => []);
   const follows = useState("follows", () => []);
   const exceptions = useState("bookmark-exceptions", () => []);
+  const ready = useState("saved-ready", () => false); // the lists were read from the browser
 
   const followed = computed(() => new Set(follows.value.map(followKey)));
   const followsMatch = (match) => sidesOf(match).some((side) => followed.value.has(side));
@@ -50,5 +51,5 @@ export function useSaved() {
     return () => ([bookmarks.value, follows.value, exceptions.value] = before);
   }
 
-  return { bookmarks, follows, exceptions, followed, followsMatch, snapshot };
+  return { bookmarks, follows, exceptions, ready, followed, followsMatch, snapshot };
 }
