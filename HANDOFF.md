@@ -33,9 +33,9 @@ To check or decide:
   someone with legal background. It now also covers Cloudflare and bookmarks; agents wrote that text.
 - **"Brazilian" is broad**: one Brazilian player makes a team Brazilian (G2 Valorant shows a flag).
   "Mostly Brazilian" would need roster counts in `server/live/brazil.js`.
-- **Call of Duty** matches come in but aren't a featured game (no card, no picker entry, no art).
-  Upcoming cards of games without art now show a black strip on purpose, so the missing art is easy
-  to list. EA FC is PandaScore's `fifa` ("EA Sports FC"): no upcoming matches (latest 26 July 2026);
+- **Call of Duty** matches come in but aren't a featured game (no game card, no picker entry). Every
+  game PandaScore lists has card art now; the sources are in `design/source-images/` (not in git).
+  EA FC is PandaScore's `fifa` ("EA Sports FC"): no upcoming matches (latest 26 July 2026);
   they'll appear by themselves when scheduled.
 - **The upcoming grid and the live matches** use different card styles now (Big cards vs the new
   board); worth a look at whether the upcoming section should follow.
@@ -306,6 +306,24 @@ Accessibility and agentic findings (both reports):
    pages" in `CLAUDE.md`). Next: team pages.
 6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
    WebMCP tools.
+
+## Session of 2026-12-11 (late night): live cards, game art, Arena of Valor
+
+Committed, not pushed.
+
+- **Live board**: cards keep their size whatever the number of matches, few are centered; the game's
+  colour strip is at the bottom of the tiles; the spotlight's art is anchored to the top. The owner
+  dislikes colour strips on the left of cards; the phone list, recent results and game pages keep
+  theirs (owner's choice).
+- **Upcoming cards**: the stage band no longer covers the game's logo; every game PandaScore lists has
+  art with a white logo.
+- **Arena of Valor** is told apart from Honor of Kings by league (`server/live/game.js`).
+- **Hero**: Rocket League replaced Overwatch 2 in the game cards and got a game page; Overwatch 2
+  keeps its page and menu entry (`hero: false`).
+- **To decide**: rights to the art. Images come from Steam, Google Play and Blizzard's site, logos
+  mostly from Wikimedia; publishers' terms weren't checked. The StarCraft II vector (VectorSeek) is
+  marked non-commercial, and the EA Sports FC art shows real players and club shirts. Also open:
+  whether the site should say "Honor of Kings" instead of PandaScore's "King of Glory".
 
 ## Session of 2026-12-11 (night): viewers, game pages, live matches redesign
 

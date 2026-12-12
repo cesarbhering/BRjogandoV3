@@ -89,6 +89,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - **"Brazilian"** means a team with a Brazilian player (`nationality` BR) or location BR, or a
   Brazilian player in a one-on-one game (`server/live/brazil.js`). So an international team with one
   Brazilian player counts (G2 Valorant, for example).
+- **Arena of Valor** comes from PandaScore as "King of Glory" (`kog`, Honor of Kings): `server/live/game.js`
+  tells them apart by league when a match is served and gives it our own slug, `aov`. A new league
+  showing the wrong game is fixed there.
 - **News comes from sitemaps** (`server/news/sources.js`, which documents each site's HTML), read on
   the server because of CORS, cached and refreshed every 20 minutes. Pages never wait for it: the API
   answers from memory. News links are followed links (`rel="noopener"`, no `nofollow`) in a new tab.
@@ -238,8 +241,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 
 - Desktop (`home/live/Board.vue`): the first match gets a spotlight (two columns, two rows) over its
   game's art, with a "watch" button to the stream the modal would highlight; the others are tiles
-  (`Tile.vue`) beside and below it. 3, 4 or 5 columns by window width, fewer when there are few
-  matches; up to three rows, the rest under "Show all" (expand transition). No carousel.
+  (`Tile.vue`) beside and below it. 3, 4 or 5 columns by window width only:
+  cards keep their size however few matches there are, and few are centered (owner, 2026-12-11).
+  Up to three rows, the rest under "Show all" (expand transition). No carousel.
 - Phones and game pages (`home/live/List.vue`): a live board, one row per match (game, flag, tier,
   audience; teams around a score pill; event and a direct watch link), four rows then "Show all".
 - Order (`pages/index.vue`, `pages/jogos/[game].vue`): S-tier first, then most watched.
@@ -247,7 +251,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   `pickPrimaryStream` (`utils/streamInfo.js`), shared with the modal. A link can't hold another link
   or a button: the watch link and the bookmark are siblings of the match link, never inside it.
 - A game without artwork gets a plain black strip on upcoming cards (`cards/Big.vue`), never another
-  game's image, so missing art is easy to spot.
+  game's image, so missing art is easy to spot. Every game PandaScore lists has art now: cards use
+  `app/assets/image/*Bg.*` (392×136 shape, white logo in the middle of the right side, at most 54 tall
+  so the stage band fits under it); everything else uses `gameArt` (`utils/games.js`), without a logo.
 
 ### Viewer counts (2026-12-11)
 
@@ -265,7 +271,7 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 ### Game pages (2026-12-11)
 
 - `/jogos` lists the featured games (`FEATURED_GAMES` in `shared/utils/games.js`, each with a `page`
-  slug); `/jogos/<page>` shows its live, upcoming and recent matches (the recent ones join the lists
+  slug; `hero: false` leaves one out of the home page's cards, like Overwatch 2); `/jogos/<page>` shows its live, upcoming and recent matches (the recent ones join the lists
   with the archive), server-rendered, with answer sentences and JSON-LD. The header's "Jogos" menu
   leads there; the logo goes to `/`. The old `/institutional/games` 301-redirects to `/jogos`.
 - `/api/games/<page>` slims the match objects (the page was ~140 KB before); keep new fields lean.
