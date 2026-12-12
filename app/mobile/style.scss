@@ -12,6 +12,17 @@
     overscroll-behavior-y: none;
   }
 
+  /* Always navy behind the clock and battery, whose icons are always white: over the modals too. */
+  body::after {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9999;
+    height: var(--safe-top);
+    background: var(--brj-alt-blue);
+    content: "";
+    pointer-events: none;
+  }
+
   /* An app isn't a document: buttons, tabs and titles don't get selected by a long press. */
   .shell,
   .arena {

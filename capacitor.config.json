@@ -9,6 +9,10 @@
         "alert",
         "sound"
       ]
+    },
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
     }
   },
   "experimental": {
