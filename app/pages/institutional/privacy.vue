@@ -26,7 +26,7 @@
 
 <script setup>
 const CONTACT_EMAIL = "contato@brjogando.com.br";
-const UPDATED_AT = "2026-12-11";
+const UPDATED_AT = "2026-12-12";
 // Matches the cleanup in server/plugins/retention.js.
 const RETENTION_MONTHS = 12;
 
@@ -78,7 +78,7 @@ const POLICY = {
           },
           {
             label: "Preferences",
-            text: "Your language choice is kept in a cookie (brjogando-locale); your light/dark mode choice and the matches you bookmark are kept in your browser's storage. They stay on your device, are never sent to us, and only serve to show the site the way you chose. Bookmarks of matches that have ended are removed automatically.",
+            text: "Your language choice is kept in a cookie (brjogando-locale); your light/dark mode choice, the matches you bookmark, the teams or players you follow (their matches are bookmarked automatically) and the automatic bookmarks you remove are kept in your browser's storage. They stay on your device, are never sent to us, and only serve to show the site the way you chose. Matches that have ended are removed from these lists automatically; teams and players stay until you stop following them.",
           },
           {
             label: "Analytics",
@@ -186,7 +186,7 @@ const POLICY = {
           },
           {
             label: "Preferências",
-            text: "Sua escolha de idioma fica em um cookie (brjogando-locale); a de modo claro/escuro e as partidas que você salva ficam no armazenamento do seu navegador. Elas ficam no seu aparelho, nunca são enviadas para nós e só servem para mostrar o site do jeito que você escolheu. Partidas salvas que já terminaram são removidas automaticamente.",
+            text: "Sua escolha de idioma fica em um cookie (brjogando-locale); a de modo claro/escuro, as partidas que você salva, os times ou jogadores que você segue (as partidas deles são salvas automaticamente) e as partidas automáticas que você remove ficam no armazenamento do seu navegador. Elas ficam no seu aparelho, nunca são enviadas para nós e só servem para mostrar o site do jeito que você escolheu. Partidas que já terminaram saem dessas listas automaticamente; times e jogadores ficam até você deixar de segui-los.",
           },
           {
             label: "Estatísticas",

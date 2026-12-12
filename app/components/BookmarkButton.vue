@@ -22,9 +22,9 @@ const props = defineProps({
   variant: { type: String, default: "plain" },
 });
 const { t } = useI18n();
-const { isBookmarked, toggle } = useBookmarks();
+const { isBookmarked, toggle, snapshot } = useBookmarks();
 const { show } = useToast();
-const on = computed(() => isBookmarked(props.match.id));
+const on = computed(() => isBookmarked(props.match));
 const matchName = computed(() => {
   const names = (props.match.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
   return names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : props.match.name;
@@ -32,12 +32,12 @@ const matchName = computed(() => {
 
 // Says what happened (the icon is small and easy to tap by accident), with an undo.
 function toggleWithToast() {
-  const id = props.match.id;
-  toggle(id);
-  const added = isBookmarked(id);
+  const undo = snapshot();
+  toggle(props.match);
+  const added = isBookmarked(props.match);
   show(t(added ? "bookmarks.added" : "bookmarks.removed", { match: matchName.value }), {
     icon: added ? "mdi-bookmark-check" : "mdi-bookmark-remove-outline",
-    action: { label: t("bookmarks.undo"), run: () => toggle(id) },
+    action: { label: t("bookmarks.undo"), run: undo },
   });
 }
 </script>

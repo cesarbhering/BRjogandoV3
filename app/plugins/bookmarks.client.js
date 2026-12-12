@@ -1,42 +1,62 @@
-// Bookmarked matches: read from localStorage once the page has fully hydrated (reading earlier makes
-// the first render differ from the server's; "app:mounted" is too early, the home page hydrates
-// after it because of its async setup), saved on every change, and pruned when a match is over.
-import { BOOKMARKS_KEY } from "~/composables/useBookmarks";
+// Bookmarks, followed teams and exceptions (useSaved): read from localStorage once the page has fully
+// hydrated (reading earlier makes the first render differ from the server's; "app:mounted" is too early, the
+// home page hydrates after it because of its async setup), saved on every change, kept in step with other
+// tabs, and cleaned of matches that are over. Followed teams are never cleaned: they play again.
 import { useGamesStore } from "~/stores/games";
 
+const CHECK_AGAIN_MS = 30_000;
+
 export default defineNuxtPlugin(() => {
-  const { ids } = useBookmarks();
+  const { bookmarks, follows, exceptions } = useSaved();
+  const lists = { bookmarks, follows, exceptions };
   const gamesStore = useGamesStore();
 
   onNuxtReady(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
-      if (Array.isArray(saved)) ids.value = saved.filter((id) => Number.isSafeInteger(id) && id > 0);
-    } catch {
-      // Storage blocked or corrupted: start empty.
+    for (const [name, list] of Object.entries(lists)) {
+      const key = SAVED_KEYS[name];
+      try {
+        list.value = parseSaved(name, localStorage.getItem(key));
+      } catch {
+        // Storage blocked: start empty.
+      }
+      watch(list, (value) => {
+        try {
+          const json = JSON.stringify(value);
+          if (json !== localStorage.getItem(key)) localStorage.setItem(key, json);
+        } catch {
+          // Private mode: kept until the tab closes.
+        }
+      });
     }
 
-    watch(
-      ids,
-      (value) => {
-        try {
-          localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(value));
-        } catch {
-          // Private mode: bookmarks last until the tab closes.
-        }
-      },
-      { deep: true }
-    );
+    // Another tab changed something: take it, or this tab's next change would write over it.
+    window.addEventListener("storage", (event) => {
+      for (const [name, list] of Object.entries(lists))
+        if (event.key === SAVED_KEYS[name] || event.key === null) list.value = parseSaved(name, event.newValue);
+    });
 
-    // A bookmarked match that is neither live nor upcoming is over: unmark it. Only once both lists have
-    // loaded, or every bookmark would be dropped while they're still on their way.
+    // A match that is neither live nor upcoming is over: its bookmark or exception goes. Only with both
+    // whole lists (the server's page has just the first upcoming matches, and a failed request leaves a list
+    // empty), and only if it's still missing a while later: the two lists arrive separately, so a match
+    // going live can be in neither for a moment.
+    const missing = () => {
+      if (!gamesStore.hasFullLists) return new Set();
+      const listed = new Set([...gamesStore.runningMatches, ...gamesStore.upcomingMatches].map((m) => m.id));
+      return new Set([...bookmarks.value, ...exceptions.value.map((e) => e.id)].filter((id) => !listed.has(id)));
+    };
+    let timer = null;
     watch(
-      () => [gamesStore.loaded.running && gamesStore.loaded.upcoming, gamesStore.runningMatches, gamesStore.upcomingMatches],
-      ([ready, running, upcoming]) => {
-        if (!ready || !ids.value.length) return;
-        const listed = new Set([...running, ...upcoming].map((m) => m.id));
-        const kept = ids.value.filter((id) => listed.has(id));
-        if (kept.length !== ids.value.length) ids.value = kept;
+      () => [gamesStore.hasFullLists, gamesStore.runningMatches, gamesStore.upcomingMatches],
+      () => {
+        if (timer) return;
+        const before = missing();
+        if (!before.size) return;
+        timer = setTimeout(() => {
+          timer = null;
+          const over = new Set([...missing()].filter((id) => before.has(id)));
+          if (bookmarks.value.some((id) => over.has(id))) bookmarks.value = bookmarks.value.filter((id) => !over.has(id));
+          if (exceptions.value.some((e) => over.has(e.id))) exceptions.value = exceptions.value.filter((e) => !over.has(e.id));
+        }, CHECK_AGAIN_MS);
       },
       { immediate: true }
     );

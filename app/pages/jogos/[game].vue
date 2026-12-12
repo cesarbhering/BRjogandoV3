@@ -24,13 +24,15 @@
 
     <div class="body">
       <div class="main">
-        <section class="block" aria-labelledby="game-live">
-          <h2 id="game-live" class="block-title"><span class="live-dot" aria-hidden="true" />{{ $t("gamePage.live") }}</h2>
-          <HomeLiveList v-if="data.running.length" :matches="running" class="game-live" />
-          <p v-else class="empty">{{ $t("gamePage.noLive", { game: game.name }) }}</p>
-        </section>
+        <!-- Only while something is live; the sentence above says when nothing is. -->
+        <v-expand-transition>
+          <section v-if="data.running.length" class="is-live" aria-labelledby="game-live">
+            <h2 id="game-live" class="block-title"><span class="live-dot" aria-hidden="true" />{{ $t("gamePage.live") }}</h2>
+            <HomeLiveList :matches="running" class="game-live" />
+          </section>
+        </v-expand-transition>
 
-        <section class="block" aria-labelledby="game-upcoming">
+        <section aria-labelledby="game-upcoming">
           <h2 id="game-upcoming" class="block-title">{{ $t("gamePage.upcoming") }}</h2>
           <HomeUpcomingAgenda v-if="data.upcoming.length" :matches="data.upcoming" />
           <p v-else class="empty">{{ $t("gamePage.noUpcoming", { game: game.name }) }}</p>
@@ -230,7 +232,7 @@ h1 {
   line-height: 1.5;
 }
 
-// ---- Body: matches on the left, results and other games on the right ----
+/* ---- Body: matches on the left, results and other games on the right ---- */
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -240,8 +242,8 @@ h1 {
   padding: 32px var(--brj-gutter, 16px) 48px;
 }
 
-.block + .block {
-  margin-top: 32px;
+.is-live {
+  padding-bottom: 32px;
 }
 
 .block-title {

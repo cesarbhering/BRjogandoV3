@@ -50,6 +50,7 @@
               :title="$t('matchView.mapAdvantage')"
               :aria-label="$t('matchView.mapAdvantage')"
             >+1</span>
+            <FollowButton :match="d.match.value" :index="index" class="side-follow" />
           </div>
         </div>
 
@@ -665,6 +666,19 @@ const countdownUnits = computed(() => {
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
+
+  .side-1 & {
+    align-self: flex-start;
+  }
+
+  .mobile & {
+    align-self: center;
+  }
+}
+
+.side-follow {
+  align-self: flex-end;
+  margin: 8px 0 10px; /* the tournament strip starts right below */
 
   .side-1 & {
     align-self: flex-start;

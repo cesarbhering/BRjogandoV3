@@ -307,6 +307,21 @@ Accessibility and agentic findings (both reports):
 6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
    WebMCP tools.
 
+## Follow teams (2026-12-12), step 1 of the app plan
+
+Built, not committed. "Follow" under each side in the match modal and on `/partida/<id>`
+(`FollowButton.vue`). Following saves every match of the team automatically (see `CLAUDE.md`,
+Privacy); removing one match's bookmark sticks and doesn't unfollow. The followed teams are listed under
+the home page's filters while "Salvos" is on, each with a remove button (`home/FollowedTeams.vue`).
+Browser only, no account, no server part.
+
+Fixed on the way: bookmarks could be cleaned up against the server's partial upcoming list or an empty one
+after a failed request; now only against whole lists (`hasFullLists`), checked twice 30 s apart.
+
+The app plan agreed with the owner: 2) notifications from the server, by device and without accounts (10
+minutes before, live, final result, each with its own switch); 3) an app for Android and iPhone
+(Capacitor recommended; not finally decided), first version without chat; 4) the stores.
+
 ## Session of 2026-12-12: phone motion, filters, logos
 
 Committed and pushed, with the session below.
@@ -320,6 +335,10 @@ Committed and pushed, with the session below.
 - **Match modal**: the league's logo in the strip, between the tier and the stage (PandaScore has it for
   about two thirds of the matches, and none for organisers); long channel names end in an ellipsis.
 - **Teams without a logo**: a flag from their players' nationality, else initials (see `CLAUDE.md`).
+- **Nothing live**: the live section isn't shown, on the home page and on game pages.
+- **Game icons** are bundled; the site used to fetch them from Iconify, which the privacy policy didn't
+  mention. Overwatch has no icon in any set, so it shows the generic controller.
+- **Phone app** started on the branch `mobile-app` (worktree `../BRjogandoV3-app`): see `MOBILE.md` there.
 
 ## Session of 2026-12-11 (late night): live cards, game art, Arena of Valor
 
