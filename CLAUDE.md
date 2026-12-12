@@ -64,6 +64,30 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
   none). Unregister it in DevTools → Application.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
 
+## Phone app: where it stands (2026-12-12)
+
+Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. It's on the branch
+`mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`; neither the app nor its server part is
+merged into `master`, pushed or deployed. Read `MOBILE.md` there first: how it works, decisions, to-do.
+
+- **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
+  no adding X posts in the first version. One set of screens for both phones, so not React Native.
+- **Done**: the app's screens (matches, results, saved, news, settings); following teams; the notifications
+  server (`server/push/`, tested with a fake sender, never yet with Firebase).
+- **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
+  config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
+  Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
+- **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
+  (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
+- **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` (base64 of the service account file), to be set in Coolify
+  when the server part is deployed. The owner keeps the file; never read it, print it or put it in git.
+- **Not installed on the Mac yet**: Android Studio (needed first) and Xcode (after Apple's approval).
+- **Next**: the app's side of notifications (switches in Settings, permission, sending its state, opening the
+  match on a tap), then a first run on an Android phone.
+- **Before the stores**: replace the EA Sports FC art and the StarCraft II logo, app icon and splash screen,
+  screenshots and store texts, a working contato@brjogando.com.br mailbox.
+
 ## Rules we live by
 
 ### Data sources and their terms

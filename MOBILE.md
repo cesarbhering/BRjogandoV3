@@ -45,6 +45,9 @@ The Android notification channel has to be called `matches`.
 
 ### Firebase, step by step
 
+Steps 1 to 3 are done (project `brjogando-def70`); step 5 waits for Apple. In Xcode, the plist still has to be
+added to the App target.
+
 1. https://console.firebase.google.com → create a project, "BRjogando", without Google Analytics.
 2. Android icon → package `br.com.brjogando.app` → Register app → download `google-services.json` into
    `android/app/`. Skip the rest of its steps.
