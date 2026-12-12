@@ -85,9 +85,9 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
   (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
 - **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
-- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file). Whether the owner has
-  set it isn't confirmed; without it nothing is sent, and the log says nothing. The owner keeps the file; never
-  read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file). Set by
+  the owner (2026-12-12); a variable only counts from the next deploy or restart. No real notification has been sent
+  yet, so it isn't proven to work. The owner keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
 - **Next**: what `MOBILE.md` lists under "To do"; publishing on Google Play first, as fast as possible (owner).

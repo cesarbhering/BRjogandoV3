@@ -19,7 +19,8 @@ The day ended with the Android app in **internal testing** on Google Play (build
    cancels the running one. `master` has the same notes in its folder, uncommitted. `mobile-app` is ahead of `master` with
    app-only changes (status bar, Back button, the check); the site doesn't need them.
 4. **The first real notification**: an Android phone with the internal testing version, following a team that plays that
-   day. Needs `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (ask the owner; not confirmed).
+   day. `NUXT_FIREBASE_SERVICE_ACCOUNT` is in Coolify (owner, 2026-12-12); if it was added after the last deploy, the app
+   has to be redeployed or restarted there. Each sending leaves a `[push] … sent` line in Coolify's log.
 5. **Then production** on Google Play. Texts, images and form answers are in `store/`.
 
 Waiting on others: Apple's review of the developer account. With the owner: the contato@brjogando.com.br mailbox, the keys

@@ -80,8 +80,8 @@ it opens the app on a virtual phone, with screenshots in the run's `virtual-phon
 ## To do
 
 1. Publish build 4 or later (build 2, in internal testing, has the Back button bug), then production. Steps in
-   `HANDOFF.md`, "Start here". The owner: confirm `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify; a working
-   contato@brjogando.com.br.
+   `HANDOFF.md`, "Start here". The owner: a working contato@brjogando.com.br
+   (`NUXT_FIREBASE_SERVICE_ACCOUNT` is already in Coolify).
 2. Match links opening the app: `assetlinks.json` (needs the signing certificate from the Play Console) and
    `apple-app-site-association` on the site.
 3. Nobody has used it on a real phone yet: notifications, back button, notch, share sheet.
