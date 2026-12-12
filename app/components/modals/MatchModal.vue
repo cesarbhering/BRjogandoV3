@@ -31,7 +31,7 @@
         >
           <div class="crest" :class="{ 'is-player': team.isPlayer && team.imageUrl }">
             <img v-if="team.imageUrl || team.country" :src="teamLogoThumb(team.imageUrl, team.country)" alt="" />
-            <span v-else class="crest-initials">{{ team.acronym.slice(0, 3) }}</span>
+            <span v-else class="crest-initials">{{ teamInitials(team.name) }}</span>
             <!-- The organisation's country (a player's nationality in one-on-one games). -->
             <img
               v-if="team.country && team.imageUrl"
@@ -84,7 +84,7 @@
       <!-- Lower third: the tournament -->
       <div class="lower-third">
         <span v-if="d.tier.value" class="lt-tier" :class="`tier-${d.tier.value.toLowerCase()}`">{{ $t("match.tier", { tier: d.tier.value }) }}</span>
-        <ModalsTournamentInfo :match-info="{ tournament: { ...d.match.value.tournament, tier: null } }" class="lt-facts" />
+        <ModalsTournamentInfo :match-info="{ tournament: { ...d.match.value.tournament, tier: null }, league: d.match.value.league }" class="lt-facts" />
       </div>
 
       <div class="arena-body">
@@ -93,15 +93,14 @@
         <div class="arena-main">
           <!-- Watch: streams grouped by platform, as compact chips; the highlighted one (a Portuguese stream
                for Portuguese visitors, else the official one; see useMatchDetails) first, with an accent. -->
-          <details class="block" open>
-            <summary class="block-title is-toggle">
+          <ModalsMatchSection class="block">
+            <template #title>
               <span>{{ d.isLive.value ? $t("matchView.liveOn") : $t("matchView.willStreamOn") }}</span>
               <!-- Everyone watching on the streams we count (Twitch and Kick). -->
               <span v-if="d.totalViewers.value != null" class="viewers-total">
                 <v-icon size="14" aria-hidden="true">mdi-eye</v-icon>{{ $t("match.viewers", { n: formatViewers(d.totalViewers.value, locale) }) }}
               </span>
-              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
-            </summary>
+            </template>
             <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
             <div v-else class="stream-groups">
               <div v-for="group in d.streamGroups.value" :key="group.platform" class="stream-group">
@@ -129,14 +128,10 @@
                 </ul>
               </div>
             </div>
-          </details>
+          </ModalsMatchSection>
 
           <!-- Lineups -->
-          <details class="block lineups-block" open>
-            <summary class="block-title is-toggle">
-              <span>{{ $t("matchView.tabLineups") }}</span>
-              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
-            </summary>
+          <ModalsMatchSection class="block lineups-block" :title="$t('matchView.tabLineups')">
             <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
             <div v-else class="lineups">
               <div v-for="index in [0, 1]" :key="index" class="lineup">
@@ -161,41 +156,25 @@
                 </button>
               </div>
             </div>
-          </details>
+          </ModalsMatchSection>
 
-          <details class="block" open>
-            <summary class="block-title is-toggle">
-              <span>{{ $t("match.headToHead") }}</span>
-              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
-            </summary>
+          <ModalsMatchSection class="block" :title="$t('match.headToHead')">
             <ModalsHeadToHead :match-info="d.match.value" :mobile="mobile" />
-          </details>
+          </ModalsMatchSection>
 
-          <details class="block" open>
-            <summary class="block-title is-toggle">
-              <span>{{ $t("match.peopleSaying") }}</span>
-              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
-            </summary>
+          <ModalsMatchSection class="block" :title="$t('match.peopleSaying')">
             <ModalsMatchPosts :match-id="d.match.value.id" :mobile="mobile" />
-          </details>
+          </ModalsMatchSection>
 
           <!-- Road to the title: an accordion, closed at first. The tournament is only fetched the
                first time it's opened (and stays mounted after), which spares PandaScore requests. -->
-          <details v-if="d.match.value.tournament_id" class="block road-block" @toggle="(e) => e.target.open && (roadOpened = true)">
-            <summary class="block-title is-toggle">
-              <span>{{ $t("road.title") }}</span>
-              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
-            </summary>
+          <ModalsMatchSection v-if="d.match.value.tournament_id" :start-open="false" @open="roadOpened = true" class="block road-block" :title="$t('road.title')">
             <ModalsRoadToTitle v-if="roadOpened" :match-info="d.match.value" />
-          </details>
+          </ModalsMatchSection>
 
-          <details class="block" open>
-            <summary class="block-title is-toggle">
-              <span>{{ $t("match.relevantLinks") }}</span>
-              <v-icon class="toggle-chevron" size="18" aria-hidden="true">mdi-chevron-down</v-icon>
-            </summary>
+          <ModalsMatchSection class="block" :title="$t('match.relevantLinks')">
             <ModalsMatchLinks :match-info="d.match.value" :mobile="mobile" />
-          </details>
+          </ModalsMatchSection>
         </div>
 
         <!-- Live chat. Beside the column on desktop; on phones it sits above the lineups (CSS order) and
@@ -244,6 +223,7 @@
       :model-value="d.selectedPlayer.value != null"
       :max-width="mobile ? undefined : 640"
       :fullscreen="mobile"
+      :transition="mobile ? 'dialog-bottom-transition' : undefined"
       scrollable
       @update:model-value="(open) => !open && (d.selectedPlayer.value = null)"
       @after-leave="settlePlayer"
@@ -918,13 +898,14 @@ const countdownUnits = computed(() => {
     overflow-x: visible;
   }
 
-  :deep(.badge) {
+  /* (:not(.is-tier) outweighs the badges' own dark theme box.) */
+  :deep(.badge:not(.is-tier)) {
     border: 0;
     background: none;
     color: var(--a-muted);
   }
 
-  :deep(.badge + .badge) {
+  :deep(.badge:not(.is-tier) + .badge:not(.is-tier)) {
     border-left: 1px solid var(--a-line);
     border-radius: 0;
   }
@@ -964,60 +945,6 @@ const countdownUnits = computed(() => {
   :deep(.links-section) {
     margin-bottom: 0;
   }
-}
-
-.block-title {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin: 0 0 12px;
-  font-family: var(--a-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-
-  &::after {
-    flex: 1;
-    height: 1px;
-    background: var(--a-line);
-    content: "";
-  }
-}
-
-/* Accordion header: the block title with a chevron that turns when folded. */
-.block-title.is-toggle {
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  /* Rule between the label and the chevron. */
-  &::after {
-    order: 1;
-  }
-
-  .toggle-chevron {
-    order: 2;
-    color: var(--a-muted);
-    transition: transform 0.2s;
-  }
-
-  &:hover .toggle-chevron {
-    color: var(--a-text);
-  }
-}
-
-/* The chevron points down to unfold and up to fold: never sideways, which reads as "go elsewhere". */
-details[open] > .block-title.is-toggle .toggle-chevron {
-  transform: rotate(180deg);
-}
-
-details:not([open]) > .block-title.is-toggle {
-  margin-bottom: 0;
 }
 
 .block-loading {
@@ -1072,6 +999,12 @@ details:not([open]) > .block-title.is-toggle {
   margin: 0;
   padding: 0;
   list-style: none;
+
+  /* Without a limit here the chip grows with its channel's name, past the screen, and never cuts it. */
+  li {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 .stream-chip {
@@ -1119,6 +1052,11 @@ details:not([open]) > .block-title.is-toggle {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chip-play,
+.chip-go {
+  flex-shrink: 0;
 }
 
 .chip-go {
@@ -1352,6 +1290,27 @@ details:not([open]) > .block-title.is-toggle {
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+}
+
+/* Phones: the modal slides in as one piece. Blurs and movements inside it would be redrawn at every frame
+   of the slide, and there's nothing behind a full-screen modal worth blurring. */
+.arena.mobile {
+  .arena-icon-btn,
+  .crest {
+    backdrop-filter: none;
+  }
+
+  .arena-bar.solid {
+    background: var(--a-bg);
+    backdrop-filter: none;
+  }
+
+  .scoreboard::before,
+  .side,
+  .center,
+  .player-tile {
+    animation: none;
   }
 }
 

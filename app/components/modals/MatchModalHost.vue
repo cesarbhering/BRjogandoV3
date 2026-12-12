@@ -4,6 +4,7 @@
   <v-dialog
     :model-value="!!current"
     :fullscreen="mobile"
+    :transition="mobile ? 'dialog-bottom-transition' : undefined"
     :max-width="mobile ? undefined : 1240"
     @update:model-value="(open) => !open && close()"
     @after-leave="shown = current"

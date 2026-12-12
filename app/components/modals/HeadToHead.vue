@@ -36,6 +36,7 @@
       :model-value="pastMatchId != null"
       :max-width="mobile ? undefined : 560"
       :fullscreen="mobile"
+      :transition="mobile ? 'dialog-bottom-transition' : undefined"
       scrollable
       @update:model-value="(open) => !open && (pastMatchId = null)"
       @after-leave="settlePastMatch"

@@ -183,8 +183,10 @@ roboto;
     color: var(--text-primary) !important;
   }
   
-  .v-overlay {
-    background-color: rgba(0, 0, 0, 0.8) !important;
+  /* Modals darken the page more than in the light theme. Through the scrim, which fades in and out; a
+     background on .v-overlay itself appears at once, and also covers the page behind toasts and menus. */
+  .v-dialog {
+    --v-overlay-opacity: 0.8;
   }
   
   /* Text content - enhanced contrast */
@@ -221,25 +223,11 @@ roboto;
     background-color: var(--bg-tertiary) !important;
   }
   
-  /* Scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-    background-color: var(--bg-tertiary);
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    background-color: #555;
-    border-radius: 4px;
-    
-    &:hover {
-      background-color: #777;
-    }
-  }
-  
-  ::-webkit-scrollbar-track {
-    background-color: var(--bg-secondary);
-  }
+  /* Scrollbar: colours only. A width of its own (::-webkit-scrollbar) makes the page wider or narrower
+     than in the light theme, and everything moves sideways when the theme is switched. */
+  scrollbar-color: #555 var(--bg-secondary);
 }
+
 /* Touch screens: iOS Safari zooms the page in when a text field under 16px gets focus, and stays
    zoomed after (the chat then looks wider and the page scrolls sideways). 16px stops that. */
 @media (pointer: coarse) {
@@ -247,5 +235,24 @@ roboto;
   textarea,
   select {
     font-size: max(16px, 1em) !important;
+  }
+}
+
+/* Modals that slide up from the bottom (full screen on phones, and the chat layer): the distance is the
+   whole screen, too far for Vuetify's 225/125 ms to look smooth. */
+@media (prefers-reduced-motion: no-preference) {
+  .v-dialog > .v-overlay__content.dialog-bottom-transition-enter-active,
+  .v-dialog > .v-overlay__content.dialog-bottom-transition-leave-active {
+    will-change: transform;
+  }
+
+  .v-dialog > .v-overlay__content.dialog-bottom-transition-enter-active {
+    transition-duration: 380ms !important;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+  }
+
+  .v-dialog > .v-overlay__content.dialog-bottom-transition-leave-active {
+    transition-duration: 280ms !important;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.7, 0.6) !important;
   }
 }

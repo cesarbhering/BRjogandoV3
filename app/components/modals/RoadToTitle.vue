@@ -4,9 +4,13 @@
        reasoning in useRoad. -->
   <div class="road">
     <div v-if="r.loading.value" class="road-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
-    <p v-else-if="r.failed.value" class="road-note">{{ $t("road.failed") }}</p>
-    <p v-else-if="isEmpty" class="road-note">{{ $t("road.empty") }}</p>
-    <ModalsRoadLadder v-else :r="r" />
+    <v-expand-transition>
+      <div v-if="!r.loading.value">
+        <p v-if="r.failed.value" class="road-note">{{ $t("road.failed") }}</p>
+        <p v-else-if="isEmpty" class="road-note">{{ $t("road.empty") }}</p>
+        <ModalsRoadLadder v-else :r="r" />
+      </div>
+    </v-expand-transition>
   </div>
 </template>
 
