@@ -1,4 +1,4 @@
-// Iconify icon name for a PandaScore videogame name.
+// Icon name for a PandaScore videogame name. Each one has to be registered in app/plugins/iconify.js.
 export function gameIcon(videogameName) {
   if (!videogameName) {
     return 'mdi:gamepad-variant';
@@ -24,19 +24,15 @@ export function gameIcon(videogameName) {
       return 'mdi:fire';
     case 'rocket league':
       return 'brj:rocket-league'; // app/assets/icons/rocket-league.svg, registered in app/plugins/iconify.js
-    case 'overwatch':
-    case 'overwatch 2':
-      return 'simple-icons:overwatch';
     case 'fortnite':
       return 'simple-icons:epicgames';
-    case 'apex legends':
-      return 'simple-icons:apexlegends';
     case 'call of duty':
     case 'cod':
       return 'simple-icons:activision';
     case 'fifa':
+    case 'ea sports fc':
       return 'simple-icons:ea';
     default:
-      return 'mdi:gamepad-variant'; // Generic gaming icon
+      return 'mdi:gamepad-variant'; // Generic (no icon set has Overwatch's)
   }
 }
