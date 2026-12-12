@@ -21,13 +21,13 @@
           </span>
           <span class="row-teams">
             <span class="row-side" :class="{ dim: item.view.lead === 1 }">
-              <span class="row-logo"><img v-if="item.view.sides[0].image" :src="item.view.sides[0].image" alt="" /></span>
+              <span class="row-logo"><img v-if="item.view.sides[0].image" :src="item.view.sides[0].image" alt="" /><TeamInitials v-else :name="item.view.sides[0].name" /></span>
               <span class="row-name">{{ item.view.sides[0].short }}</span>
             </span>
             <span class="row-score">{{ item.view.sides[0].score }} – {{ item.view.sides[1].score }}</span>
             <span class="row-side is-right" :class="{ dim: item.view.lead === 0 }">
               <span class="row-name">{{ item.view.sides[1].short }}</span>
-              <span class="row-logo"><img v-if="item.view.sides[1].image" :src="item.view.sides[1].image" alt="" /></span>
+              <span class="row-logo"><img v-if="item.view.sides[1].image" :src="item.view.sides[1].image" alt="" /><TeamInitials v-else :name="item.view.sides[1].name" /></span>
             </span>
           </span>
           <span class="row-event" :class="{ 'has-watch': item.view.stream }">

@@ -14,7 +14,7 @@
         <span v-else class="tile-live"><span class="tile-pulse" aria-hidden="true" />{{ $t("cards.live") }}</span>
       </span>
       <span v-for="(side, i) in view.sides" :key="i" class="tile-line" :class="{ dim: view.lead === 1 - i }">
-        <span class="tile-logo"><img v-if="side.image" :src="side.image" alt="" /></span>
+        <span class="tile-logo"><img v-if="side.image" :src="side.image" alt="" /><TeamInitials v-else :name="side.name" /></span>
         <span class="tile-name">{{ side.name }}</span>
         <span class="tile-score">{{ side.score }}</span>
       </span>

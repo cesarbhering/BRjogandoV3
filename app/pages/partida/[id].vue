@@ -28,7 +28,7 @@
       <div v-for="(team, index) in d.teams.value" :key="index" class="side" :class="[`side-${index}`, { winner: d.winnerIndex.value === index }]">
         <span class="crest">
           <img v-if="logos[index]" :src="logos[index]" alt="" width="56" height="56" />
-          <span v-else class="initials">{{ team.acronym.slice(0, 3) }}</span>
+          <span v-else class="initials">{{ teamInitials(team.name) }}</span>
         </span>
         <span class="side-name">{{ team.acronym }}</span>
       </div>
@@ -53,7 +53,7 @@
         <li v-for="stream in d.streams.value" :key="stream.url">
           <a :href="stream.url" target="_blank" rel="noopener">
             <strong>{{ stream.platform }}</strong>
-            <span v-if="stream.channel">{{ stream.channel }}</span>
+            <span v-if="stream.channel" class="channel">{{ stream.channel }}</span>
             <span v-if="stream.language" class="tag">{{ stream.language.toUpperCase() }}</span>
             <span v-if="stream.official" class="tag">{{ $t("matchPage.official") }}</span>
             <span v-if="stream.viewers != null" class="viewers">{{ $t("match.viewers", { n: formatViewers(stream.viewers, locale) }) }}</span>
@@ -378,11 +378,19 @@ h1 {
   padding: 0;
   list-style: none;
 
+  li {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   a {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 8px 12px;
+    white-space: nowrap;
     border: 1px solid var(--brj-cold-gray);
     border-radius: var(--brj-radius-md);
     color: inherit;
@@ -392,6 +400,13 @@ h1 {
       border-color: var(--brj-flag-blue);
     }
   }
+}
+
+/* A long channel name is cut, so the tags after it stay on the screen. */
+.channel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 // Live viewer count (Twitch and Kick), loaded in the browser after the page renders.

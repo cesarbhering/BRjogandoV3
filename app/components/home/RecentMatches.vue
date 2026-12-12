@@ -23,6 +23,7 @@
                 :src="opponentImage(opponent)"
                 alt=""
               />
+              <TeamInitials v-else :name="opponent.opponent.name" />
             </span>
             <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
             <span class="score">{{ match.forfeit && match.winner_id === opponent.opponent.id ? $t("cards.forfeit") : scoreOf(match, index) }}</span>
@@ -200,6 +201,11 @@ const { matchPath, openFromLink } = useMatchModal();
     max-width: 37px;
     max-height: 24px;
     object-fit: contain;
+  }
+
+  .team-initials {
+    width: 24px;
+    height: 24px;
   }
 }
 

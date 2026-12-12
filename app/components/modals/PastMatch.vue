@@ -22,6 +22,7 @@
       <div class="past-score">
         <div v-for="(team, index) in teams" :key="team.id" class="past-team" :class="[`side-${index}`, { won: team.id === match.winnerId }]">
           <img v-if="team.imageUrl || team.location" :src="teamLogoThumb(team.imageUrl, team.location)" alt="" class="past-logo" />
+          <TeamInitials v-else class="past-logo" :name="team.name" />
           <span class="past-name">{{ team.name }}</span>
         </div>
         <div class="past-result">

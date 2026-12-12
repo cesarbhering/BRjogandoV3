@@ -11,6 +11,7 @@ import { deflateSync, inflateSync } from "node:zlib";
 import { openChatDb } from "../chat/db";
 import { isBrazilianMatch } from "./brazil";
 import { withGame } from "./game";
+import { withCountries } from "./countries";
 import { peekRosters } from "./rosters";
 
 const ENDED = new Set(["finished", "canceled"]);
@@ -73,7 +74,7 @@ export function getArchivedMatch(id) {
     const snapshot = readSnapshot(id);
     if (!snapshot) return null;
     const { match, lineups, brazilian } = snapshot;
-    return { ...withGame(match), brazilian: brazilian || isBrazilianMatch(match), ...(lineups ? { lineups } : {}) };
+    return { ...withCountries(withGame(match)), brazilian: brazilian || isBrazilianMatch(match), ...(lineups ? { lineups } : {}) };
   } catch (error) {
     console.warn(`[archive] could not read match ${id}: ${error.message}`);
     return null;
@@ -115,7 +116,7 @@ export function listArchivedByGame(videogame, limit) {
       .all(videogame, limit)
       .map((row) => {
         const { match } = JSON.parse(inflateSync(row.data).toString("utf8"));
-        return { ...withGame(match), brazilian: !!row.brazilian || isBrazilianMatch(match) };
+        return { ...withCountries(withGame(match)), brazilian: !!row.brazilian || isBrazilianMatch(match) };
       });
   } catch (error) {
     console.warn(`[archive] could not list ${videogame}: ${error.message}`);

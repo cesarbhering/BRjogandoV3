@@ -15,6 +15,7 @@
 // Every match seen ending goes to the archive (server/live/archive.js), so its page outlives the lists.
 import { ensureBrazilianIds, isBrazilianMatch } from "./brazil";
 import { withGame } from "./game";
+import { findTeamCountries, withCountries } from "./countries";
 import { readJson, writeJson } from "./store";
 import { archiveMatch } from "./archive";
 import { getRosters, peekRosters, rosterKeyOf } from "./rosters";
@@ -44,7 +45,7 @@ const timeOf = (match) => Date.parse(match.begin_at || match.scheduled_at || 0) 
 const endOf = (match) => Date.parse(match.end_at || match.begin_at || match.scheduled_at || 0) || 0;
 
 // The flag is computed when served, so a rediscovery of Brazilian ids applies at once.
-const withFlag = (match) => ({ ...withGame(match), brazilian: isBrazilianMatch(match) });
+const withFlag = (match) => ({ ...withCountries(withGame(match)), brazilian: isBrazilianMatch(match) });
 
 export function getList(occurrence) {
   const values = [...lists[occurrence].values()];
@@ -174,6 +175,10 @@ export async function refresh() {
     if (replace("past", past.filter((m) => m.status === "finished"))) changed.add("past");
     running.forEach(loadLineupsOf);
     past.forEach(archiveMatch);
+    // Not awaited either; the lists get a new version if it finds something.
+    findTeamCountries([...running, ...upcoming, ...lists.past.values()]).then(
+      (found) => found && bump(new Set(["running", "upcoming", "past"]))
+    );
     refreshedAt = Date.now();
     const newest = [...running, ...upcoming, ...past].map((m) => m.modified_at).filter(Boolean).sort().pop();
     if (newest && (!lastModified || newest > lastModified)) lastModified = newest;

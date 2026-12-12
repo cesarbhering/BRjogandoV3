@@ -22,7 +22,7 @@
             <span v-for="(side, i) in hero.view.sides" :key="i" class="hero-side" :class="{ lead: hero.view.lead === i }">
               <span class="hero-crest">
                 <img v-if="side.image" :src="side.image" alt="" />
-                <b v-else>{{ side.short.slice(0, 3) }}</b>
+                <TeamInitials v-else :name="side.name" />
               </span>
               <span class="hero-name">{{ side.name }}</span>
             </span>
@@ -235,9 +235,9 @@ const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t,
   border-radius: 16px;
   background: var(--brj-white);
   color: var(--brj-black-piano);
-  font-size: 20px;
 
-  img {
+  img,
+  .team-initials {
     width: 58px;
     height: 58px;
     object-fit: contain;

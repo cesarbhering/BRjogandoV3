@@ -13,9 +13,15 @@
           <div class="entry-wrap">
           <a class="entry" :href="matchPath(v.id)" :aria-label="v.label" @click="openFromLink($event, v.id)">
             <span class="teams">
-              <span class="team"><span class="logo"><img v-if="v.teams[0].image" :src="v.teams[0].image" alt="" /></span>{{ v.teams[0].short }}</span>
+              <span class="team" :class="{ 'is-short': v.teams[0].short.length <= SHORT }">
+                <span class="logo"><img v-if="v.teams[0].image" :src="v.teams[0].image" alt="" /><TeamInitials v-else :name="v.teams[0].name" /></span>
+                <span class="team-name">{{ v.teams[0].short }}</span>
+              </span>
               <span class="vs">x</span>
-              <span class="team"><span class="logo"><img v-if="v.teams[1].image" :src="v.teams[1].image" alt="" /></span>{{ v.teams[1].short }}</span>
+              <span class="team" :class="{ 'is-short': v.teams[1].short.length <= SHORT }">
+                <span class="logo"><img v-if="v.teams[1].image" :src="v.teams[1].image" alt="" /><TeamInitials v-else :name="v.teams[1].name" /></span>
+                <span class="team-name">{{ v.teams[1].short }}</span>
+              </span>
             </span>
             <span class="meta"><span class="game">{{ v.game }}</span> · {{ v.league }}</span>
             <!-- The stage (playoffs, brackets) and the S-Tier mark get a line of their own. -->
@@ -37,6 +43,10 @@
 const props = defineProps({ matches: { type: Array, required: true } });
 const view = useUpcomingView();
 const { matchPath, openFromLink } = useMatchModal();
+
+// Slugs up to this long are always shown whole; a longer name (often a team without a slug, shown by its
+// full name) gives up the space and ends in an ellipsis.
+const SHORT = 7;
 
 // The matches arrive sorted by time; consecutive ones on the same day share a heading.
 const groups = computed(() => {
@@ -164,7 +174,16 @@ const groups = computed(() => {
   gap: 6px;
   align-items: center;
   min-width: 0;
+
+  &.is-short {
+    flex-shrink: 0;
+  }
+}
+
+.team-name {
+  min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

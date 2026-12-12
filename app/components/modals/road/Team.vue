@@ -3,6 +3,7 @@
   <span class="road-team" :class="{ dim }">
     <span class="road-crest" :style="{ '--size': `${size}px` }">
       <img v-if="team?.imageUrl || team?.location" :src="teamLogoThumb(team.imageUrl, team.location)" alt="" />
+      <TeamInitials v-else-if="team?.name" :name="team.name" />
       <span v-else class="road-crest-empty" aria-hidden="true" />
     </span>
     <span v-if="!hideName" class="road-team-name">{{ label || team?.acronym || $t("road.tbd") }}</span>

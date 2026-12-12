@@ -39,7 +39,7 @@
         </p>
       </div>
 
-      <div v-if="matchInfo.opponents.length === 2" class="opponents">
+      <div v-if="matchInfo.opponents.length === 2" class="opponents" :style="{ '--chars': slugLength }">
         <span v-for="(opponent, index) in matchInfo.opponents" :key="index" class="team" :class="`team-${index}`">
           <img
             v-if="opponentImage(opponent)"
@@ -47,6 +47,7 @@
             :src="opponentImage(opponent)"
             alt=""
           />
+          <TeamInitials v-else class="team-logo" :name="opponent.opponent.name" />
           <span class="acronym">{{ opponent.opponent.acronym || opponent.opponent.name }}</span>
         </span>
         <span class="versus" aria-hidden="true">x</span>
@@ -73,6 +74,12 @@ const national = computed(() => hasBrazilianConnection(props.matchInfo));
 const upcomingView = useUpcomingView();
 const cardLabel = computed(() => upcomingView(props.matchInfo).label);
 const movedFrom = computed(() => rescheduledFrom(props.matchInfo));
+
+// Letters of the longer team slug: the slugs are as big as it allows (see .acronym).
+const slugLength = computed(() => {
+  const lengths = props.matchInfo.opponents.map(({ opponent }) => (opponent.acronym || opponent.name || "").length);
+  return Math.min(6, Math.max(3, ...lengths));
+});
 
 // Playoff stage, shown in the yellow band ("Grande final" in the design).
 const specialMatchName = computed(() => {
@@ -287,10 +294,10 @@ function videoGameImage(videogameName) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   flex: 1;
   min-height: 0;
-  padding: 10px 12px;
+  padding: 8px 12px;
 }
 
 .match-info {
@@ -311,10 +318,12 @@ function videoGameImage(videogameName) {
 .opponents {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
-  margin: auto 0;
+  min-height: 0;
+  container-type: inline-size;
 }
 
 .team {
@@ -336,19 +345,20 @@ function videoGameImage(videogameName) {
 
 .team-logo {
   flex-shrink: 0;
-  max-width: 28px;
-  max-height: 22px;
+  width: 40px;
+  height: 44px;
   object-fit: contain;
 }
 
-// Subtitle size: three cards per row leave about 80px per team name.
+/* As big as the longer slug allows: half the row, less the logo, gaps and half the "x" (58px), shared by
+   its letters (about 0.74em each in Poppins Bold). Never under 20px: what still doesn't fit is cut. */
 .acronym {
   min-width: 0;
   overflow: hidden;
   color: var(--brj-black-piano);
-  font-size: var(--brj-text-subtitle);
+  font-size: clamp(20px, (50cqi - 58px) / (var(--chars) * 0.74), 28px);
   font-weight: var(--brj-weight-bold);
-  line-height: 1.3;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -496,6 +506,7 @@ function videoGameImage(videogameName) {
 
   .opponents {
     grid-template-columns: minmax(0, 1fr);
+    flex: none;
     gap: 1px;
     margin: auto 0 0;
   }
@@ -515,8 +526,8 @@ function videoGameImage(videogameName) {
   }
 
   .team-logo {
-    max-width: 22px;
-    max-height: 18px;
+    width: 22px;
+    height: 18px;
   }
 
   .acronym {
