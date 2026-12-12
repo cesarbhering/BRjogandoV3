@@ -6,9 +6,15 @@ export default defineNuxtPlugin(async () => {
   const { App } = await import("@capacitor/app");
   const router = useRouter();
 
-  // Back closes the match modal (it's in the address, ?match=) or returns to the previous tab; with
-  // nothing to go back to, it leaves the app.
-  App.addListener("backButton", ({ canGoBack }) => (canGoBack ? router.back() : App.exitApp()));
+  // Back closes what is on top (the match is in the address, ?match=), then returns to the first tab, then leaves
+  // the app. Decided by the router's own history: Android's "canGoBack" ignores pages opened without a tap in
+  // the app, such as a match opened by a notification, and Back would leave the app.
+  App.addListener("backButton", () => {
+    const { path, query } = router.currentRoute.value;
+    if (window.history.state?.back) router.back();
+    else if (path !== "/" || query.match) router.replace("/");
+    else App.exitApp();
+  });
 
   // https://brjogando.com.br/partida/123 (or /en/…, or ?match=123).
   const openMatch = (value) => {

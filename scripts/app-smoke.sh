@@ -41,7 +41,9 @@ start; sleep 10; shot 2-matches
 
 ID=$(curl -s 'https://brjogando.com.br/api/matches?occurrence=upcoming' | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])')
 start -a android.intent.action.VIEW -d "https://brjogando.com.br/partida/$ID"; shot 3-match
-adb shell input keyevent BACK; sleep 3; shot 4-back
+adb shell input keyevent BACK; sleep 4; shot 4-back
+# Back closes the match, not the app.
+adb shell dumpsys activity activities | grep -E "(topResumed|mResumed)Activity" | grep -q "$APP" || { echo "::error::Back left the app instead of closing the match"; exit 1; }
 
 if [ "${WITH_FIREBASE:-}" = true ]; then
   tap "Settings"; sleep 3
