@@ -28,6 +28,9 @@ start() {
 finish() { adb logcat -d > smoke/log.txt || true; }
 trap finish EXIT
 
+# The virtual phone is slow: "Pixel Launcher isn't responding" would cover the app and take the taps.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null || true
 adb install -r app-debug.apk
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 sleep 60 # the phone's own updates
