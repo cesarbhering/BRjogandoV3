@@ -1,6 +1,6 @@
 // Route scrolling: wraps Nuxt's scrollBehavior (nuxt.config sets scrollBehaviorType: "smooth")
 // so animated scrolls run at our own speed (utils/smoothScroll.js), and so opening or closing
-// the match modal (?match=<id>) never moves the page.
+// the match modal (?match=<id>), or resetting the filters, never moves the page.
 import { smoothScrollToElement } from "~/utils/smoothScroll";
 // Nuxt's router re-reads scrollBehavior from this object after the first navigation, so the
 // wrapper has to live here as well as on router.options.
@@ -20,6 +20,9 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   const scrollBehavior = async (to, from, savedPosition) => {
     if (onlyMatchChanged(to, from) && to.query.match !== from.query.match) return false;
+
+    // Asked for by the navigation itself (router.replace({ state: { keepScroll: true } })).
+    if (!savedPosition && window.history.state?.keepScroll) return false;
 
     const position = await nuxtScrollBehavior(to, from, savedPosition);
     if (position?.el && position.behavior === "smooth") {

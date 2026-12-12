@@ -58,10 +58,13 @@
         {{ $t("bookmarks.filter") }}
         <span v-if="bookmarkCount" class="chip-count">{{ bookmarkCount }}</span>
       </button>
-      <button v-if="selectedGameInfo" type="button" class="filter-chip" @click="toggleGame(selectedGame)">
-        <i class="fa-solid fa-gamepad" aria-hidden="true" />
-        {{ $t("home.clearGameFilter") }}
-      </button>
+      <!-- Only while something is filtered (these two or the game): clears everything at once. -->
+      <v-expand-x-transition>
+        <button v-if="hasFilters" type="button" class="filter-chip filter-reset" @click="resetFilters">
+          <v-icon size="16" aria-hidden="true">mdi-close</v-icon>
+          {{ $t("home.resetFilters") }}
+        </button>
+      </v-expand-x-transition>
     </div>
 
     <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
@@ -166,6 +169,7 @@ import { gameSectionHash } from "~/utils/games";
 import { HERO_GAMES, findGame } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
 import { isSTier } from "~/utils/liveMatch";
+import { cancelSmoothScroll } from "~/utils/smoothScroll";
 import newsData from "~/data/news.json";
 
 const gamesStore = useGamesStore();
@@ -206,7 +210,6 @@ watch(bookmarkCount, (n) => !n && (showOnlyBookmarked.value = false));
 
 // The game filter lives in the URL (?game=slug), so the header menu can link to it.
 const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
-const selectedGameInfo = computed(() => findGame(selectedGame.value));
 
 // Filtering scrolls to the game's live matches when it has some, to its upcoming matches otherwise.
 function toggleGame(slug) {
@@ -214,6 +217,16 @@ function toggleGame(slug) {
   if (selectedGame.value === slug) delete query.game;
   else query.game = slug;
   router.replace({ query, hash: query.game ? gameSectionHash(query.game, brazilFilter(gamesStore.runningMatches)) : "#proximas-partidas" });
+}
+
+const hasFilters = computed(() => showOnlyBrazilian.value || showOnlyBookmarked.value || !!selectedGame.value);
+function resetFilters() {
+  cancelSmoothScroll(); // choosing a game holds the page on its section for a while; let go before the lists grow
+  showOnlyBrazilian.value = false;
+  showOnlyBookmarked.value = false;
+  if (!selectedGame.value) return;
+  const { game, ...query } = route.query;
+  router.replace({ query, state: { keepScroll: true } }); // plugins/scroll.client.js: the page stays put
 }
 
 // Arriving with ?game= from another page (the header menu there can't know what is live): once the
@@ -503,6 +516,11 @@ $gap: 24px;
   &.is-active {
     background: var(--brj-alt-blue);
     color: var(--brj-white);
+  }
+
+  &.filter-reset {
+    border-style: dashed;
+    white-space: nowrap;
   }
 
   /* Nothing bookmarked yet: visible (so people learn it exists) but inert. */

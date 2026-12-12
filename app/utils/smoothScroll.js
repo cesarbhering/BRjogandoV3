@@ -64,6 +64,9 @@ function animateScroll(getTarget) {
   frame = requestAnimationFrame(step);
 }
 
+// Stops a running scroll, and its holding on to the target afterwards (SETTLE_TIME).
+export const cancelSmoothScroll = () => cancelCurrent?.();
+
 export const smoothScrollTo = (top) => animateScroll(() => top);
 
 // Scrolls so the element sits `offset` px below the top (sections use scroll-margin-top to clear the header).
