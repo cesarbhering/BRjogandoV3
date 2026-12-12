@@ -309,7 +309,7 @@ Accessibility and agentic findings (both reports):
 
 ## Follow teams (2026-12-12), step 1 of the app plan
 
-Built, not committed. "Follow" under each side in the match modal and on `/partida/<id>`
+Committed and pushed. "Follow" under each side in the match modal and on `/partida/<id>`
 (`FollowButton.vue`). Following saves every match of the team automatically (see `CLAUDE.md`,
 Privacy); removing one match's bookmark sticks and doesn't unfollow. The followed teams are listed under
 the home page's filters while "Salvos" is on, each with a remove button (`home/FollowedTeams.vue`).
@@ -320,7 +320,7 @@ after a failed request; now only against whole lists (`hasFullLists`), checked t
 
 The app plan agreed with the owner: 2) notifications from the server, by device and without accounts (10
 minutes before, live, final result, each with its own switch); 3) an app for Android and iPhone
-(Capacitor recommended; not finally decided), first version without chat; 4) the stores.
+(Capacitor, branch `mobile-app`), first version without chat; 4) the stores.
 
 ## Session of 2026-12-12: phone motion, filters, logos
 
