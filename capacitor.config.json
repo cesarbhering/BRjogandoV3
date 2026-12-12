@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.brjogando.app",
+  "appName": "BRjogando",
+  "webDir": ".output-app/public",
+  "backgroundColor": "#040c2d"
+}

@@ -1,0 +1,45 @@
+# The phone app (Android and iPhone)
+
+One Capacitor 8 app for both stores, ID `br.com.brjogando.app`. Lives on the `mobile-app` branch for now.
+
+## How it works
+
+- It's this same project built another way. `BRJ_APP=1` makes `nuxt.config.ts` (`mobileConfig`) use the
+  screens in `app/mobile/`, render only in the browser, and leave the server out. Without it, the site's
+  build is unchanged.
+- The screens are files inside the app; the data comes from `https://brjogando.com.br/api/…`
+  (`plugins/00.app-api.client.js`). The site allows the app's two origins, for reading only
+  (`server/middleware/app-cors.js`). **That file has to be deployed before the app works on a phone.**
+- `isApp` (`utils/platform.js`) is for what differs inside shared components. Use `__BRJ_APP__` itself around
+  imports of `@capacitor/…`, so the site's build drops them.
+- Site changes reach the app only in a new app version. Data changes are immediate. Don't change the
+  shape of an API answer in a way that breaks the versions already on people's phones.
+
+## Decisions (owner, 2026-12-12)
+
+- Notifications are the main goal: 10 minutes before, live, final result, each with its own switch.
+- No accounts: what someone saves or follows stays on the device.
+- First version without chat and without adding X posts: the stores require moderation tools for
+  visitors' content. Neither is in the app's build. No Google Analytics either.
+- Capacitor rather than React Native or NativeScript-Vue: one set of screens to maintain.
+
+## Commands
+
+| | |
+|---|---|
+| `npm run app:dev` | The app in a browser, http://localhost:3200, with the live site's data (`BRJ_APP_API=http://localhost:3000` for a local server) |
+| `npm run app:build` | Builds the screens into `.output-app/public` |
+| `npm run app:sync` | Builds and copies them into `android/` and `ios/` |
+| `npx cap open android` / `ios` | Opens Android Studio / Xcode |
+
+Capacitor 9 needs Node 24; stay on 8 while the project uses Node 22.
+
+## To do
+
+1. Merge "follow teams" from `master`, and show followed teams in Saved.
+2. Notifications: server (devices, what each follows, sending once), the switches in Settings, the privacy policy.
+3. Firebase project (Cloud Messaging only) and Apple's push key.
+4. App icon and splash screen (both are still Capacitor's).
+5. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
+6. First run on real phones (Android Studio, Xcode): back button, notch, share sheet.
+7. Before the stores: replace the EA Sports FC art and the StarCraft II logo; screenshots and forms.

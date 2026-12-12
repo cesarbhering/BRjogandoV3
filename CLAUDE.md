@@ -42,6 +42,9 @@ server/news/             sources.js (sites and their HTML structure), feed.js (s
 server/plugins/          socket.io (chat), news (cache warm-up), retention (data cleanup), live (match jobs)
 ```
 
+**The phone app** (Capacitor, branch `mobile-app`) is this project built with `BRJ_APP=1`: read `MOBILE.md`
+before changing `app/mobile/`, `isApp` code or the shape of an API answer.
+
 ## Running it
 
 - `npm run dev` serves everything on **http://localhost:3000**. The server needs

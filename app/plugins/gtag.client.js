@@ -1,4 +1,5 @@
 export default defineNuxtPlugin((nuxtApp) => {
+  if (isApp) return; // no Google Analytics in the phone app
   const { gtagId } = useRuntimeConfig().public;
   
   function gtag() {

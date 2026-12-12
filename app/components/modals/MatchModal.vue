@@ -179,7 +179,7 @@
 
         <!-- Live chat. Beside the column on desktop; on phones it sits above the lineups (CSS order) and
              "detaches" into a layer over the modal instead of a new window. -->
-        <aside class="arena-chat" :aria-label="$t('chat.matchTitle')">
+        <aside v-if="!isApp" class="arena-chat" :aria-label="$t('chat.matchTitle')">
           <header class="chat-head">
             <span><span class="live-dot" :class="{ idle: !d.isLive.value }" />{{ $t("matchView.liveChat") }}</span>
             <button v-if="!mobile && !d.chatDetached.value" type="button" class="arena-icon-btn small" :title="$t('chat.detach')" :aria-label="$t('chat.detach')" @click="d.detachChat">
@@ -207,7 +207,7 @@
 
     <!-- Phones: the chat over the match modal, nearly full screen. The small margin and rounded corners
          show it's a layer on top, which closes back to the match. -->
-    <v-dialog v-if="mobile" v-model="chatOverModal" class="chat-layer-dialog" :scrim="true" transition="dialog-bottom-transition">
+    <v-dialog v-if="mobile && !isApp" v-model="chatOverModal" class="chat-layer-dialog" :scrim="true" transition="dialog-bottom-transition">
       <section class="arena chat-layer" :class="{ 'is-live': d.isLive.value }" :aria-label="$t('chat.matchTitle')">
         <header class="chat-head">
           <span><span class="live-dot" :class="{ idle: !d.isLive.value }" />{{ $t("matchView.liveChat") }}</span>

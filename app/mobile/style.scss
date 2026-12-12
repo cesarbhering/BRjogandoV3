@@ -1,0 +1,90 @@
+/* Phone app only, for the whole app (html has the class brj-app). The site never loads this file. */
+.brj-app {
+  /* The notch and the home bar. Capacitor sets --safe-area-inset-* on Android, where env() is unreliable. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+
+  body {
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  /* An app isn't a document: buttons, tabs and titles don't get selected by a long press. */
+  .shell,
+  .arena {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Scrolls by touch: no scrollbar (Vuetify forces one on html). */
+  &,
+  & * {
+    scrollbar-width: none;
+  }
+
+  &::-webkit-scrollbar,
+  & *::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The full-screen modals start under the status bar and end above the home bar. */
+  .arena.mobile {
+    padding-top: var(--safe-top);
+
+    .arena-bar {
+      top: var(--safe-top);
+    }
+
+    .arena-scroll {
+      padding-bottom: var(--safe-bottom);
+    }
+  }
+
+  .player-card.mobile,
+  .past-match.mobile {
+    padding-top: calc(16px + var(--safe-top));
+  }
+
+  /* Toasts sit above the tabs. */
+  .v-snackbar {
+    margin-bottom: calc(58px + var(--safe-bottom));
+  }
+}
+
+/* Shared by the tabs (app/mobile/pages/). */
+.app-title {
+  margin: 4px 0 16px;
+  color: var(--brj-alt-blue);
+  font-size: 26px;
+  font-weight: var(--brj-weight-black);
+
+  [data-theme="dark"] & {
+    color: #eef2ff;
+  }
+}
+
+.app-loading {
+  display: flex;
+  justify-content: center;
+  padding: 64px 0;
+}
+
+.app-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.app-retry {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brj-flag-blue);
+  color: var(--brj-white);
+  font-weight: 700;
+}

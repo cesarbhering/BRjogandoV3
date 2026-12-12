@@ -50,7 +50,8 @@
       </button>
     </div>
 
-    <form class="post-form" @submit.prevent="submit">
+    <!-- Not in the phone app: no visitors' content there (the stores ask for moderation tools). -->
+    <form v-if="!isApp" class="post-form" @submit.prevent="submit">
       <div class="post-form-row">
         <input
           v-model="url"

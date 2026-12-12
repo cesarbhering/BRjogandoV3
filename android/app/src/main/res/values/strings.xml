@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BRjogando</string>
+    <string name="title_activity_main">BRjogando</string>
+    <string name="package_name">br.com.brjogando.app</string>
+    <string name="custom_url_scheme">br.com.brjogando.app</string>
+</resources>
