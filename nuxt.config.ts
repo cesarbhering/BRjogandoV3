@@ -11,6 +11,7 @@ const APP_API = process.env.BRJ_APP_API || "https://brjogando.com.br";
 
 const mobileConfig = (dev: boolean) => ({
   ssr: false,
+  spaLoadingTemplate: "mobile/loading.html",
   // Apart from each other, so "app:dev" running doesn't break (or delete) what "app:build" wrote.
   buildDir: dev ? ".nuxt-app/dev" : ".nuxt-app/build",
   dir: { pages: "mobile/pages" },

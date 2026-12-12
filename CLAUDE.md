@@ -66,9 +66,9 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
 
 ## Phone app: where it stands (2026-12-12)
 
-Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. It's on the branch
-`mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`; neither the app nor its server part is
-merged into `master`, pushed or deployed. Read `MOBILE.md` there first: how it works, decisions, to-do.
+Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. Worked on in the branch
+`mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`, and merged into `master` for its server part.
+Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
@@ -83,10 +83,10 @@ merged into `master`, pushed or deployed. Read `MOBILE.md` there first: how it w
 - **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
 - **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` (base64 of the service account file), to be set in Coolify
   when the server part is deployed. The owner keeps the file; never read it, print it or put it in git.
-- **Not installed on the Mac yet**: Android Studio (needed first) and Xcode (after Apple's approval).
-- **Next**: deploy the server part (the owner decides when to merge), then a first run on an Android phone.
-- **Before the stores**: replace the EA Sports FC art and the StarCraft II logo, app icon and splash screen,
-  screenshots and store texts, a working contato@brjogando.com.br mailbox.
+- **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
+- **The repository is public.** Keys only as GitHub or Coolify secrets.
+- **Next**: what `MOBILE.md` lists under "To do"; publishing on Google Play first, as fast as possible (owner).
+- The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by
 

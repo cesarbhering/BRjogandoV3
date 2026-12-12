@@ -1,0 +1,98 @@
+# Builds the Android app in the cloud, so nobody needs Android Studio (MOBILE.md). Opens it on a virtual phone
+# to see that it starts, then leaves the file for Google Play (.aab) in the run's "Artifacts".
+#
+# Secrets (scripts/app-signing.sh creates them): GOOGLE_SERVICES_JSON, ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD.
+# The repository is public: never print them, and never run this on pull requests from others.
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mobile-app]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      signed: ${{ steps.keys.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.22.3"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install
+        run: npm install -g npm@11.20.0 && npm ci --ignore-scripts && npm rebuild
+        env:
+          BRJ_APP: "1"
+      - name: Test
+        run: npm test
+      - name: Build the screens
+        run: npm run app:build && npx cap sync android
+      - name: Keys
+        id: keys
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json; else echo "::warning::No GOOGLE_SERVICES_JSON: this build has no notifications"; fi
+          if [ -n "$ANDROID_KEYSTORE" ]; then echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "::warning::No ANDROID_KEYSTORE: the .aab isn't signed"; echo "signed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Build for testing
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Build for Google Play
+        working-directory: android
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE_FILE: ${{ steps.keys.outputs.signed == 'true' && format('{0}/upload.jks', runner.temp) || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: steps.keys.outputs.signed == 'true'
+        with:
+          name: google-play
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+  opens:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-apk
+      - name: Allow the emulator to use the machine's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash scripts/app-smoke.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: virtual-phone
+          path: smoke
+          retention-days: 7

@@ -18,3 +18,7 @@ design
 .output-app
 android
 ios
+.github
+scripts
+store
+tests

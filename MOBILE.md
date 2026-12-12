@@ -1,6 +1,7 @@
 # The phone app (Android and iPhone)
 
-One Capacitor 8 app for both stores, ID `br.com.brjogando.app`. Lives on the `mobile-app` branch for now.
+One Capacitor 8 app for both stores, ID `br.com.brjogando.app`. Its code is in `master` too; `mobile-app` is the branch
+whose pushes build it.
 
 ## How it works
 
@@ -9,7 +10,7 @@ One Capacitor 8 app for both stores, ID `br.com.brjogando.app`. Lives on the `mo
   build is unchanged.
 - The screens are files inside the app; the data comes from `https://brjogando.com.br/api/…`
   (`plugins/00.app-api.client.js`). The site allows the app's two origins, for reading only
-  (`server/middleware/app-cors.js`). **That file has to be deployed before the app works on a phone.**
+  (`server/middleware/app-cors.js`).
 - `isApp` (`utils/platform.js`) is for what differs inside shared components. Use `__BRJ_APP__` itself around
   imports of `@capacitor/…`, so the site's build drops them.
 - Site changes reach the app only in a new app version. Data changes are immediate. Don't change the
@@ -66,12 +67,22 @@ Steps 1 to 3 are done (project `brjogando-def70`); step 5 waits for Apple. The p
 
 No Firebase database, and no other Firebase product.
 
+## Building and publishing (no Android Studio)
+
+`.github/workflows/android.yml` builds the app on GitHub at every push to `mobile-app` (or by hand, "Run workflow"):
+it opens the app on a virtual phone, with screenshots in the run's `virtual-phone` artifact, and leaves the signed
+`google-play` artifact (`.aab`) to upload in the Play Console. The version number is the run's number.
+
+- Keys: `scripts/app-signing.sh`, run once by the owner, after `gh auth login`. It creates the upload key in
+  `~/BRjogando-android-key` and sets the GitHub secrets. The repository is **public**: keys only as secrets.
+- Icons, opening screens and store images: `node scripts/app-icons.mjs`. Texts and form answers: `store/google-play.md`.
+
 ## To do
 
-1. Deploy the server part (only on this branch): merge, and `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify.
-2. App icon and splash screen (both are still Capacitor's).
-3. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
-4. First run on real phones (Android Studio, Xcode): notifications, back button, notch, share sheet.
-5. iPhone, after Apple approves: in Xcode, Signing & Capabilities → add Push Notifications (not added yet, because an
+1. The owner: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify; `scripts/app-signing.sh`; create the app in the Play Console and
+   upload the `.aab`; a working contato@brjogando.com.br.
+2. Match links opening the app: `assetlinks.json` (needs the signing certificate from the Play Console) and
+   `apple-app-site-association` on the site.
+3. Nobody has used it on a real phone yet: notifications, back button, notch, share sheet.
+4. iPhone, after Apple approves: in Xcode, Signing & Capabilities → add Push Notifications (not added yet, because an
    unapproved account can't sign an app with it), and the `.p8` key in Firebase.
-6. Before the stores: replace the EA Sports FC art and the StarCraft II logo; screenshots and forms.
