@@ -1,9 +1,13 @@
 <template>
   <div>
     <h1 class="app-title">{{ $t("app.saved") }}</h1>
+    <!-- Followed teams: their matches below are there without being saved one by one. -->
+    <v-expand-transition>
+      <div v-if="followCount"><HomeFollowedTeams class="saved-teams" /></div>
+    </v-expand-transition>
     <div v-if="loading" class="app-loading"><v-progress-circular indeterminate size="32" width="3" /></div>
     <LoadFailed v-else-if="failed" />
-    <Empty v-else-if="!savedLive.length && !savedUpcoming.length" icon="mdi-bookmark-outline" :title="$t('app.savedEmpty')" :hint="$t('app.savedHint')" />
+    <Empty v-else-if="!savedLive.length && !savedUpcoming.length" icon="mdi-bookmark-outline" :title="$t(followCount ? 'app.savedNoMatches' : 'app.savedEmpty')" :hint="followCount ? '' : $t('app.savedHint')" />
     <div v-else class="app-stack">
       <HomeLiveList v-if="savedLive.length" :matches="savedLive" />
       <HomeUpcomingAgenda v-if="savedUpcoming.length" :matches="savedUpcoming" />
@@ -18,6 +22,13 @@ import LoadFailed from "../components/LoadFailed.vue";
 
 const { loading, failed, live, upcoming } = useMatchLists();
 const { isBookmarked } = useBookmarks();
-const savedLive = computed(() => live.value.filter((m) => isBookmarked(m.id)));
-const savedUpcoming = computed(() => upcoming.value.filter((m) => isBookmarked(m.id)));
+const { count: followCount } = useFollows();
+const savedLive = computed(() => live.value.filter(isBookmarked));
+const savedUpcoming = computed(() => upcoming.value.filter(isBookmarked));
 </script>
+
+<style scoped>
+.saved-teams {
+  padding-bottom: 24px;
+}
+</style>

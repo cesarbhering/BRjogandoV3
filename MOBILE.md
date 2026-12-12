@@ -36,10 +36,9 @@ Capacitor 9 needs Node 24; stay on 8 while the project uses Node 22.
 
 ## To do
 
-1. Merge "follow teams" from `master`, and show followed teams in Saved.
-2. Notifications: server (devices, what each follows, sending once), the switches in Settings, the privacy policy.
-3. Firebase project (Cloud Messaging only) and Apple's push key.
-4. App icon and splash screen (both are still Capacitor's).
-5. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
-6. First run on real phones (Android Studio, Xcode): back button, notch, share sheet.
-7. Before the stores: replace the EA Sports FC art and the StarCraft II logo; screenshots and forms.
+1. Notifications: server (devices, what each follows, sending once), the switches in Settings, the privacy policy.
+2. Firebase project (Cloud Messaging only) and Apple's push key.
+3. App icon and splash screen (both are still Capacitor's).
+4. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
+5. First run on real phones (Android Studio, Xcode): back button, notch, share sheet.
+6. Before the stores: replace the EA Sports FC art and the StarCraft II logo; screenshots and forms.
