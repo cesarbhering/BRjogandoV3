@@ -23,6 +23,11 @@ export const useGamesStore = defineStore("games-store", {
       versions: { running: 0, upcoming: 0, past: 0 },
     };
   },
+  getters: {
+    // Both lists came whole from our server. loaded isn't enough: it's also true for the server's partial
+    // upcoming list (version 0) and after a failed request.
+    hasFullLists: (state) => !!state.versions.running && !!state.versions.upcoming,
+  },
   actions: {
     // Loads one list from our server (server/live/matches.js keeps them fresh from PandaScore).
     // With the version we already have, the server answers { unchanged: true } and nothing moves.

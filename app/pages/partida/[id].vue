@@ -31,6 +31,7 @@
           <span v-else class="initials">{{ teamInitials(team.name) }}</span>
         </span>
         <span class="side-name">{{ team.acronym }}</span>
+        <FollowButton :match="match" :index="index" />
       </div>
       <div class="center">
         <span class="state" :class="`is-${state}`">{{ $t(`matchPage.state.${state}`) }}</span>
@@ -253,7 +254,7 @@ h1 {
   color: var(--brj-white);
 }
 
-// Template order is team, team, centre (one v-for); the grid shows team, centre, team.
+/* Template order is team, team, centre (one v-for); the grid shows team, centre, team. */
 .side-0 {
   order: 1;
 }
@@ -272,6 +273,7 @@ h1 {
   align-items: center;
   gap: 8px;
   font-weight: var(--brj-weight-bold);
+  text-align: center;
 
   &.winner .side-name {
     color: var(--brj-flag-yellow);
@@ -409,7 +411,7 @@ h1 {
   text-overflow: ellipsis;
 }
 
-// Live viewer count (Twitch and Kick), loaded in the browser after the page renders.
+/* Live viewer count (Twitch and Kick), loaded in the browser after the page renders. */
 .viewers {
   color: var(--brj-error);
   font-size: var(--brj-text-caption);

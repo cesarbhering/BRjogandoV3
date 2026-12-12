@@ -109,13 +109,21 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - The privacy policy (`app/pages/institutional/privacy.vue`, English and Portuguese) must match what
   the code collects. **When you add or change anything that collects, stores or shares personal
   data, update the policy and its `UPDATED_AT` date in the same change.**
-- Bookmarked matches live only in the visitor's browser (`localStorage`, `useBookmarks` and
+- Bookmarked matches live only in the visitor's browser (`localStorage`, `useBookmarks`, `useSaved` and
   `plugins/bookmarks.client.js`), never on the server; the policy's "Preferences" item says so.
   Bookmarks of matches no longer live or upcoming are removed automatically.
+- Followed teams and players (one-on-one games) are kept the same way, and never removed automatically.
+  **Following a team bookmarks every match of it** (owner, 2026-12-12), worked out when asked, never
+  copied: a match is bookmarked by hand, or because a side is followed and the visitor didn't remove
+  that match (an exception, which doesn't unfollow). The three lists are explained in `useSaved`; ask
+  `useBookmarks().isBookmarked(match)` with the match, not its id. "Salvos" is the only filter for both.
+  A follow is for one game's team: PandaScore gives an organisation a different team id in each game.
+  Sending any of it to the server (notifications, planned) means changing the policy first.
 - Chat messages and X posts store the sender's IP, User-Agent, browser, OS and device to trace bad
   actors. Visitors never get these back from any API; only the admin API returns them.
   `server/plugins/retention.js` clears them after **12 months**. The messages stay.
 - No third-party requests we don't disclose: fonts are self-hosted (`@fontsource`), not Google Fonts.
+  Game icons are bundled too (`plugins/iconify.js`, Iconify's offline component), never fetched.
   The disclosed third parties are Google Analytics and Cloudflare (every request passes through it).
   Adding a Cloudflare feature that touches visitor data (Web Analytics, for example) means updating
   the policy too.
@@ -249,6 +257,8 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   (`Tile.vue`) beside and below it. 3, 4 or 5 columns by window width only:
   cards keep their size however few matches there are, and few are centered (owner, 2026-12-11).
   Up to three rows, the rest under "Show all" (expand transition). No carousel.
+- Nothing live (or nothing that passes the filters): the whole section is gone, on the home page and on
+  game pages (owner, 2026-12-12). No "nothing is live" message.
 - Phones and game pages (`home/live/List.vue`): a live board, one row per match (game, flag, tier,
   audience; teams around a score pill; event and a direct watch link), four rows then "Show all".
 - Order (`pages/index.vue`, `pages/jogos/[game].vue`): S-tier first, then most watched.

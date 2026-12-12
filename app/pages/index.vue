@@ -44,15 +44,16 @@
         <img src="~/assets/image/br-flag.svg" alt="" class="chip-flag" />
         {{ $t("home.onlyBrazilian") }}
       </button>
-      <!-- Bookmarked matches only. Disabled until something is bookmarked; the hint says how. -->
+      <!-- Bookmarked matches only, with those of followed teams. Disabled until something is bookmarked or
+           followed; the hint says how. While it's on, the followed teams are listed below. -->
       <button
         type="button"
         class="filter-chip"
-        :class="{ 'is-active': showOnlyBookmarked, 'is-disabled': !bookmarkCount }"
+        :class="{ 'is-active': showOnlyBookmarked, 'is-disabled': !hasSaved }"
         :aria-pressed="showOnlyBookmarked"
-        :aria-disabled="!bookmarkCount || undefined"
-        :title="bookmarkCount ? undefined : $t('bookmarks.hint')"
-        @click="bookmarkCount && (showOnlyBookmarked = !showOnlyBookmarked)"
+        :aria-disabled="!hasSaved || undefined"
+        :title="hasSaved ? undefined : $t('bookmarks.hint')"
+        @click="hasSaved && (showOnlyBookmarked = !showOnlyBookmarked)"
       >
         <v-icon size="16" aria-hidden="true">{{ showOnlyBookmarked ? "mdi-bookmark" : "mdi-bookmark-outline" }}</v-icon>
         {{ $t("bookmarks.filter") }}
@@ -66,27 +67,34 @@
         </button>
       </v-expand-x-transition>
     </div>
+    <v-expand-transition>
+      <div v-if="showOnlyBookmarked && followCount" class="home-container">
+        <HomeFollowedTeams class="followed-teams" />
+      </div>
+    </v-expand-transition>
 
-    <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
-      <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
-      <!-- The board spans the whole window (not the content width), so big screens show more matches. -->
-      <div v-if="!gamesStore.loaded.running" class="live-wide live-skeletons">
-        <v-skeleton-loader class="live-skeleton is-hero" type="image" />
-        <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
+    <!-- Not there at all while nothing is live, or nothing live passes the filters (owner, 2026-12-12). -->
+    <v-expand-transition>
+      <div v-if="!gamesStore.loaded.running || liveMatches.length" class="live-section">
+        <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
+          <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
+          <!-- The board spans the whole window (not the content width), so big screens show more matches. -->
+          <div v-if="!gamesStore.loaded.running" class="live-wide live-skeletons">
+            <v-skeleton-loader class="live-skeleton is-hero" type="image" />
+            <v-skeleton-loader v-for="n in 4" :key="n" class="live-skeleton" type="image" />
+          </div>
+          <template v-else>
+            <!-- Phones: a live board, one row per match; larger screens: a spotlight and tiles. -->
+            <div class="live-mobile">
+              <HomeLiveList :matches="liveMatches" />
+            </div>
+            <div class="live-wide hide-on-mobile">
+              <HomeLiveBoard :matches="liveMatches" />
+            </div>
+          </template>
+        </section>
       </div>
-      <p v-else-if="!liveMatches.length" class="home-container section-empty">
-        {{ showOnlyBookmarked ? $t("bookmarks.noneLive") : $t("home.noLiveMatches") }}
-      </p>
-      <template v-else>
-      <!-- Phones: a live board, one row per match; larger screens: a spotlight and tiles. -->
-      <div class="live-mobile">
-        <HomeLiveList :matches="liveMatches" />
-      </div>
-      <div class="live-wide hide-on-mobile">
-        <HomeLiveBoard :matches="liveMatches" />
-      </div>
-      </template>
-    </section>
+    </v-expand-transition>
 
     <!-- PRÓXIMAS PARTIDAS -->
     <section id="proximas-partidas" class="home-section home-container" aria-labelledby="upcoming-title">
@@ -203,10 +211,13 @@ onBeforeUnmount(() => stopLiveUpdates?.());
 const showOnlyBrazilian = ref(false);
 
 // Bookmarked matches only (useBookmarks: kept in this browser). Switches itself off when the last
-// bookmark goes (removed, or the match ended), so the lists don't stay empty for no visible reason.
+// bookmark goes (removed, or the match ended), so the lists don't stay empty for no visible reason; but not
+// while a team is followed: it just has no match listed now, and the teams are shown under the filters.
 const { isBookmarked, count: bookmarkCount } = useBookmarks();
 const showOnlyBookmarked = ref(false);
-watch(bookmarkCount, (n) => !n && (showOnlyBookmarked.value = false));
+const { count: followCount } = useFollows();
+const hasSaved = computed(() => bookmarkCount.value > 0 || followCount.value > 0);
+watch(hasSaved, (has) => !has && (showOnlyBookmarked.value = false));
 
 // The game filter lives in the URL (?game=slug), so the header menu can link to it.
 const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
@@ -247,7 +258,7 @@ onMounted(() => {
 
 const brazilFilter = (matches) => {
   let list = showOnlyBrazilian.value ? matches.filter((match) => hasBrazilianConnection(match)) : matches;
-  if (showOnlyBookmarked.value) list = list.filter((match) => isBookmarked(match.id));
+  if (showOnlyBookmarked.value) list = list.filter((match) => isBookmarked(match));
   return list;
 };
 
@@ -398,6 +409,11 @@ $gap: 24px;
   scroll-margin-top: 96px;
 }
 
+/* Holds the section's top margin, so it grows and shrinks with it. */
+.live-section {
+  display: flow-root;
+}
+
 .section-title {
   margin: 0 auto $gap;
   color: var(--brj-flag-blue);
@@ -533,6 +549,11 @@ $gap: 24px;
     outline: 2px solid var(--brj-flag-blue);
     outline-offset: 2px;
   }
+}
+
+/* Padding, not margin, so the expand transition measures it; clears the chips' negative margin. */
+.followed-teams {
+  padding-top: 32px;
 }
 
 .chip-count {
