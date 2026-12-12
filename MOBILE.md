@@ -34,11 +34,36 @@ One Capacitor 8 app for both stores, ID `br.com.brjogando.app`. Lives on the `mo
 
 Capacitor 9 needs Node 24; stay on 8 while the project uses Node 22.
 
+## Notifications
+
+Everything goes through Firebase Cloud Messaging, for Android and iPhone; our server decides who gets what
+(`server/push/`, rules in `CLAUDE.md`). The app sends its state with `PUT /api/push/device` whenever
+something changes and when it opens, and `DELETE` when notifications are turned off.
+
+The plugin is `@capacitor-firebase/messaging` 8.x (works with Capacitor 8; 9.x isn't on npm yet).
+The Android notification channel has to be called `matches`.
+
+### Firebase, step by step
+
+1. https://console.firebase.google.com → create a project, "BRjogando", without Google Analytics.
+2. Android icon → package `br.com.brjogando.app` → Register app → download `google-services.json` into
+   `android/app/`. Skip the rest of its steps.
+3. Add app → iOS → bundle ID `br.com.brjogando.app` → download `GoogleService-Info.plist` into `ios/App/App/`.
+   Skip the rest.
+4. Settings → Service accounts → Generate New Private Key. Keep the file in the password manager; in
+   Coolify it's `NUXT_FIREBASE_SERVICE_ACCOUNT`, in base64. Never in git or in a chat.
+5. After Apple approves: Certificates, Identifiers & Profiles → Identifiers → App ID (explicit, with Push
+   Notifications); Keys → a key with Apple Push Notifications service; its `.p8` downloads only once. Then
+   Firebase → Settings → Cloud Messaging → APNs authentication key → Upload, with the Key ID.
+
+No Firebase database, and no other Firebase product.
+
 ## To do
 
-1. Notifications: server (devices, what each follows, sending once), the switches in Settings, the privacy policy.
-2. Firebase project (Cloud Messaging only) and Apple's push key.
-3. App icon and splash screen (both are still Capacitor's).
-4. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
-5. First run on real phones (Android Studio, Xcode): back button, notch, share sheet.
+1. In the app: the three switches in Settings, asking for permission, sending the state, opening the match when a
+   notification is tapped.
+2. App icon and splash screen (both are still Capacitor's), and the small white notification icon for Android.
+3. Match links opening the app: `assetlinks.json` and `apple-app-site-association` on the site.
+4. First run on real phones (Android Studio, Xcode): notifications, back button, notch, share sheet.
+5. Deploy the server part (it's only on this branch).
 6. Before the stores: replace the EA Sports FC art and the StarCraft II logo; screenshots and forms.

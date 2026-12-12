@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { nicknameKey } from "./validate";
+import { nicknameKey } from "./validate.js";
 
 const HISTORY_PAGE_SIZE = 50;
 const REPLY_PREVIEW_LENGTH = 140;
@@ -127,6 +127,35 @@ const MIGRATIONS = [
     saved_at     INTEGER NOT NULL
   );
   CREATE INDEX match_snapshots_begin ON match_snapshots (begin_at);
+  `,
+  // 10: the phone app's notifications (server/push/store.js). push_devices: one row per phone that turned
+  // them on. push_targets: what it saved. push_events: what was already sent, so nothing goes out twice.
+  `
+  CREATE TABLE push_devices (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    address     TEXT NOT NULL UNIQUE,  -- the device's address at Firebase
+    platform    TEXT NOT NULL,         -- android | ios
+    locale      TEXT NOT NULL,         -- pt-BR | en
+    soon        INTEGER NOT NULL,      -- the three switches: starts in 10 minutes,
+    live        INTEGER NOT NULL,      -- it's live,
+    result      INTEGER NOT NULL,      -- the final result
+    created_at  INTEGER NOT NULL,
+    seen_at     INTEGER NOT NULL       -- last time the app sent its state
+  );
+  CREATE INDEX push_devices_seen ON push_devices (seen_at);
+  CREATE TABLE push_targets (
+    device_id   INTEGER NOT NULL REFERENCES push_devices (id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,         -- team | player | match | except (a followed team's match left out)
+    target_id   INTEGER NOT NULL,      -- PandaScore id
+    PRIMARY KEY (device_id, kind, target_id)
+  ) WITHOUT ROWID;
+  CREATE TABLE push_events (
+    match_id    INTEGER NOT NULL,
+    event       TEXT NOT NULL,         -- soon | live | result
+    begin_at    INTEGER NOT NULL,      -- the match's start then: one moved much later is announced again
+    sent_at     INTEGER NOT NULL,
+    PRIMARY KEY (match_id, event)
+  ) WITHOUT ROWID;
   `,
 ];
 

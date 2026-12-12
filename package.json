@@ -12,7 +12,8 @@
     "start": "node .output/server/index.mjs",
     "app:dev": "BRJ_APP=1 nuxt dev --port 3200 --host",
     "app:build": "BRJ_APP=1 nuxt generate",
-    "app:sync": "npm run app:build && cap sync"
+    "app:sync": "npm run app:build && cap sync",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "devDependencies": {
     "@capacitor/android": "^8.7.1",

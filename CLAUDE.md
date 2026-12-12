@@ -311,6 +311,16 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
 - Commit only when asked; don't push or open a pull request unless asked.
 - Never commit `.env`, `.data/` or `design/`.
 
+### Notifications of the phone app (2026-12-12)
+
+- `server/push/`: `store.js` (devices, who is told), `dispatch.js` (what is due, from the live lists, every
+  15 s, no PandaScore request), `message.js` (texts), `fcm.js` (Firebase HTTP v1, both platforms).
+- Each event of a match goes out once (`push_events`, claimed before sending). Old news isn't sent.
+- The rule for "saved" is the same as `useBookmarks`; change both together.
+- In development without a key, notifications are written to the log. `npm test` runs `tests/push.test.mjs`:
+  run it when touching any of this. These files import each other with `.js`, so Node can run them alone.
+- No IP, name or nickname is stored with a device. The privacy policy describes it.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -321,6 +331,7 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
 | `NUXT_PUBLIC_SITE_URL` | Base of share links and images, e.g. `https://brjogando.com.br` (production) |
 | `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
 | `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (`cf-connecting-ip` in production) |
+| `NUXT_FIREBASE_SERVICE_ACCOUNT` | Firebase service account (JSON or base64), for the phone app's notifications |
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a Confidential Twitch app (viewer counts) |
 | `KICK_API_KEY` | `<client id>:<client secret>` of a Kick app (viewer counts) |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 key (viewer counts) |

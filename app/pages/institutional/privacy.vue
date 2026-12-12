@@ -29,6 +29,8 @@ const CONTACT_EMAIL = "contato@brjogando.com.br";
 const UPDATED_AT = "2026-12-12";
 // Matches the cleanup in server/plugins/retention.js.
 const RETENTION_MONTHS = 12;
+// Matches DEVICE_MONTHS in server/push/store.js.
+const DEVICE_MONTHS = 6;
 
 const { locale, t } = useI18n();
 
@@ -78,11 +80,15 @@ const POLICY = {
           },
           {
             label: "Preferences",
-            text: "Your language choice is kept in a cookie (brjogando-locale); your light/dark mode choice, the matches you bookmark, the teams or players you follow (their matches are bookmarked automatically) and the automatic bookmarks you remove are kept in your browser's storage. They stay on your device, are never sent to us, and only serve to show the site the way you chose. Matches that have ended are removed from these lists automatically; teams and players stay until you stop following them.",
+            text: "Your language choice is kept in a cookie (brjogando-locale); your light/dark mode choice, the matches you bookmark, the teams or players you follow (their matches are bookmarked automatically) and the automatic bookmarks you remove are kept in your browser's storage. They stay on your device and only serve to show the site the way you chose. They are never sent to us, except by the phone app when you turn on notifications (below). Matches that have ended are removed from these lists automatically; teams and players stay until you stop following them.",
+          },
+          {
+            label: "Notifications (phone app)",
+            text: "Only if you turn them on in the BRjogando app: we store the address your phone gets from Firebase, Google's notification service, whether it is an Android or an iPhone, the app's language, which notifications you chose, and the matches, teams and players you saved or follow. We use this only to send those notifications. It is not linked to your name, your chat nickname or your IP address. Turning notifications off in the app deletes it.",
           },
           {
             label: "Analytics",
-            text: "We use Google Analytics to count visits and see which pages are used. Google places cookies on your browser and receives data such as the pages you visit, approximate location, device and browser. Google acts on our behalf, under its own privacy policy (policies.google.com/privacy).",
+            text: "We use Google Analytics on the site (not in the phone app) to count visits and see which pages are used. Google places cookies on your browser and receives data such as the pages you visit, approximate location, device and browser. Google acts on our behalf, under its own privacy policy (policies.google.com/privacy).",
           },
         ],
       },
@@ -91,6 +97,7 @@ const POLICY = {
         items: [
           { label: "Chat, nickname, country flag and posts from X", text: "carrying out what you asked for by using these features, and our legitimate interest in running the site (LGPD, article 7, V and IX)." },
           { label: "Security records", text: "our legitimate interest in keeping the site safe, and the legal duty to keep access records set by the Marco Civil da Internet (Law 12,965/2014, article 15) (LGPD, article 7, II and IX)." },
+          { label: "Notifications", text: "your consent, given when you turn them on and withdrawn when you turn them off (LGPD, article 7, I)." },
           { label: "Analytics", text: "our legitimate interest in understanding how the site is used (LGPD, article 7, IX)." },
           { label: "Delivery and protection (Cloudflare)", text: "our legitimate interest in delivering the site and keeping it safe (LGPD, article 7, IX)." },
         ],
@@ -101,6 +108,7 @@ const POLICY = {
           { label: "Security records", text: `${RETENTION_MONTHS} months after the message or post, then deleted automatically. They may be kept longer only when an authority or a court orders it.` },
           { label: "Nicknames, messages and posts from X", text: "while the site is running, or until you ask us to delete them." },
           { label: "Preferences", text: "on your device, until you clear them; the language cookie expires after one year." },
+          { label: "Notifications", text: `until you turn them off or uninstall the app, or ${DEVICE_MONTHS} months after you last open it.` },
           { label: "Analytics", text: "according to the retention set in Google Analytics." },
         ],
       },
@@ -110,7 +118,7 @@ const POLICY = {
           "We do not sell your data. Your nickname, messages and the posts you share are public on the site. Besides that, data reaches these parties only:",
         ],
         items: [
-          { label: "Google", text: "through Google Analytics, as described above. This may involve sending data to servers outside Brazil, under the safeguards in Google's terms." },
+          { label: "Google", text: "through Google Analytics and, if you turn on the app's notifications, through Firebase, which delivers them (to iPhones, through Apple) and so receives their text and your phone's address. This may involve sending data to servers outside Brazil, under the safeguards in Google's terms." },
           { label: "Cloudflare", text: "every visit passes through Cloudflare, which delivers the site, protects it against attacks and abusive bots, and connects visitors to our server. On our behalf, it processes your IP address, browser details and the pages you request, and may set security cookies (such as __cf_bm) to tell people from bots. This may involve servers outside Brazil, under the safeguards in Cloudflare's terms." },
           { label: "Sites whose content we show", text: "news images, team logos and similar content are loaded straight from the sites that publish them (for example news outlets, PandaScore and X). Your browser connects to those servers, which can see your IP address. Links to other sites (news, streams, Liquipedia, X) take you to pages with their own privacy policies." },
           { label: "Authorities", text: "when the law or a court order requires it." },
@@ -186,11 +194,15 @@ const POLICY = {
           },
           {
             label: "Preferências",
-            text: "Sua escolha de idioma fica em um cookie (brjogando-locale); a de modo claro/escuro, as partidas que você salva, os times ou jogadores que você segue (as partidas deles são salvas automaticamente) e as partidas automáticas que você remove ficam no armazenamento do seu navegador. Elas ficam no seu aparelho, nunca são enviadas para nós e só servem para mostrar o site do jeito que você escolheu. Partidas que já terminaram saem dessas listas automaticamente; times e jogadores ficam até você deixar de segui-los.",
+            text: "Sua escolha de idioma fica em um cookie (brjogando-locale); a de modo claro/escuro, as partidas que você salva, os times ou jogadores que você segue (as partidas deles são salvas automaticamente) e as partidas automáticas que você remove ficam no armazenamento do seu navegador. Elas ficam no seu aparelho e só servem para mostrar o site do jeito que você escolheu. Nunca são enviadas para nós, exceto pelo aplicativo de celular quando você ativa as notificações (abaixo). Partidas que já terminaram saem dessas listas automaticamente; times e jogadores ficam até você deixar de segui-los.",
+          },
+          {
+            label: "Notificações (aplicativo de celular)",
+            text: "Só se você ativá-las no aplicativo BRjogando: guardamos o endereço que seu celular recebe do Firebase, o serviço de notificações do Google, se ele é Android ou iPhone, o idioma do aplicativo, quais notificações você escolheu e as partidas, os times e os jogadores que você salvou ou segue. Usamos isso apenas para enviar essas notificações. Nada disso é ligado ao seu nome, ao seu apelido no chat ou ao seu endereço IP. Desativar as notificações no aplicativo apaga esses dados.",
           },
           {
             label: "Estatísticas",
-            text: "Usamos o Google Analytics para contar visitas e ver quais páginas são usadas. O Google coloca cookies no seu navegador e recebe dados como as páginas visitadas, localização aproximada, aparelho e navegador. O Google atua em nosso nome, segundo a própria política de privacidade (policies.google.com/privacy).",
+            text: "Usamos o Google Analytics no site (não no aplicativo de celular) para contar visitas e ver quais páginas são usadas. O Google coloca cookies no seu navegador e recebe dados como as páginas visitadas, localização aproximada, aparelho e navegador. O Google atua em nosso nome, segundo a própria política de privacidade (policies.google.com/privacy).",
           },
         ],
       },
@@ -199,6 +211,7 @@ const POLICY = {
         items: [
           { label: "Chat, apelido, bandeira e posts do X", text: "execução do que você pediu ao usar esses recursos e nosso legítimo interesse em manter o site funcionando (LGPD, art. 7º, V e IX)." },
           { label: "Registros de segurança", text: "nosso legítimo interesse em manter o site seguro e a obrigação legal de guardar registros de acesso prevista no Marco Civil da Internet (Lei 12.965/2014, art. 15) (LGPD, art. 7º, II e IX)." },
+          { label: "Notificações", text: "seu consentimento, dado quando você as ativa e retirado quando as desativa (LGPD, art. 7º, I)." },
           { label: "Estatísticas", text: "nosso legítimo interesse em entender como o site é usado (LGPD, art. 7º, IX)." },
           { label: "Entrega e proteção (Cloudflare)", text: "nosso legítimo interesse em entregar o site e mantê-lo seguro (LGPD, art. 7º, IX)." },
         ],
@@ -209,6 +222,7 @@ const POLICY = {
           { label: "Registros de segurança", text: `${RETENTION_MONTHS} meses após a mensagem ou o post; depois são apagados automaticamente. Só podem ser guardados por mais tempo quando uma autoridade ou a Justiça determinar.` },
           { label: "Apelidos, mensagens e posts do X", text: "enquanto o site estiver no ar, ou até você pedir a exclusão." },
           { label: "Preferências", text: "no seu aparelho, até você apagá-las; o cookie de idioma expira em um ano." },
+          { label: "Notificações", text: `até você desativá-las ou desinstalar o aplicativo, ou ${DEVICE_MONTHS} meses depois da última vez que você o abrir.` },
           { label: "Estatísticas", text: "conforme o prazo de retenção configurado no Google Analytics." },
         ],
       },
@@ -218,7 +232,7 @@ const POLICY = {
           "Não vendemos seus dados. Seu apelido, suas mensagens e os posts que você compartilha são públicos no site. Fora isso, os dados chegam apenas a:",
         ],
         items: [
-          { label: "Google", text: "pelo Google Analytics, como descrito acima. Isso pode envolver o envio de dados para servidores fora do Brasil, com as garantias previstas nos termos do Google." },
+          { label: "Google", text: "pelo Google Analytics e, se você ativar as notificações do aplicativo, pelo Firebase, que as entrega (aos iPhones, por meio da Apple) e por isso recebe o texto delas e o endereço do seu celular. Isso pode envolver o envio de dados para servidores fora do Brasil, com as garantias previstas nos termos do Google." },
           { label: "Cloudflare", text: "toda visita passa pela Cloudflare, que entrega o site, o protege contra ataques e robôs abusivos e conecta os visitantes ao nosso servidor. Em nosso nome, ela trata seu endereço IP, dados do navegador e as páginas que você acessa, e pode gravar cookies de segurança (como o __cf_bm) para distinguir pessoas de robôs. Isso pode envolver servidores fora do Brasil, com as garantias previstas nos termos da Cloudflare." },
           { label: "Sites cujo conteúdo mostramos", text: "imagens de notícias, logos de times e conteúdos parecidos são carregados direto dos sites que os publicam (por exemplo portais de notícias, PandaScore e X). Seu navegador se conecta a esses servidores, que podem ver seu endereço IP. Links para outros sites (notícias, transmissões, Liquipedia, X) levam a páginas com políticas de privacidade próprias." },
           { label: "Autoridades", text: "quando a lei ou uma ordem judicial exigir." },

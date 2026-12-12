@@ -162,6 +162,7 @@ own; without its key, its streams just show no count:
 
 | Variable | Value |
 |---|---|
+| `NUXT_FIREBASE_SERVICE_ACCOUNT` | Service account file of the Firebase project, in base64 (`base64 -i file.json \| pbcopy`), for the phone app's notifications. **Secret.** Without it none are sent. |
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a **Confidential** app at dev.twitch.tv (no OAuth redirect needed; any `https://localhost` works). |
 | `KICK_API_KEY` | `<client id>:<client secret>` of an app in Kick's Settings → Developer (scope "Read channel information"). |
 | `YOUTUBE_API_KEY` | A YouTube Data API v3 key from Google Cloud. Free quota 10,000 units a day; the job keeps searches under 6,000. |

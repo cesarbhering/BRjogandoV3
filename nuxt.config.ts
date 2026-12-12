@@ -59,6 +59,9 @@ const config = defineNuxtConfig({
     // PandaScore token for the server (server/utils/pandascore.js). Override with NUXT_PANDASCORE_TOKEN;
     // when empty, API_PANDASCORE_TOKEN is read instead.
     pandascoreToken: "",
+    // Firebase service account (its JSON file, or that in base64) for the phone app's notifications
+    // (server/push/). NUXT_FIREBASE_SERVICE_ACCOUNT; while it's empty nothing is sent.
+    firebaseServiceAccount: "",
     public: {
       gtagId: 'G-54X94ZFNWQ',
       // Absolute base of share links and images (og:url, og:image). Set NUXT_PUBLIC_SITE_URL in
