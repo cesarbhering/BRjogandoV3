@@ -42,6 +42,9 @@ server/news/             sources.js (sites and their HTML structure), feed.js (s
 server/plugins/          socket.io (chat), news (cache warm-up), retention (data cleanup), live (match jobs)
 ```
 
+**The phone app** (Capacitor, branch `mobile-app`) is this project built with `BRJ_APP=1`: read `MOBILE.md`
+before changing `app/mobile/`, `isApp` code or the shape of an API answer.
+
 ## Running it
 
 - `npm run dev` serves everything on **http://localhost:3000**. The server needs
@@ -60,6 +63,30 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
   `localhost:3000` by another project (the dev log shows requests for `/service-worker.js`; we have
   none). Unregister it in DevTools → Application.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
+
+## Phone app: where it stands (2026-12-12)
+
+Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. Worked on in the branch
+`mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`, and merged into `master` for its server part.
+Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
+
+- **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
+  no adding X posts in the first version. One set of screens for both phones, so not React Native.
+- **Done**: the app's screens (matches, results, saved, news, settings); following teams; the notifications
+  server (`server/push/`) and the app's side of it (`app/mobile/push.js`), tested together in a browser with a
+  stand-in for Firebase, never yet with the real one or on a phone.
+- **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
+  config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
+  Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
+- **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
+  (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
+- **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` (base64 of the service account file), to be set in Coolify
+  when the server part is deployed. The owner keeps the file; never read it, print it or put it in git.
+- **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
+- **The repository is public.** Keys only as GitHub or Coolify secrets.
+- **Next**: what `MOBILE.md` lists under "To do"; publishing on Google Play first, as fast as possible (owner).
+- The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by
 
@@ -308,6 +335,16 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - Commit only when asked; don't push or open a pull request unless asked.
 - Never commit `.env`, `.data/` or `design/`.
 
+### Notifications of the phone app (2026-12-12)
+
+- `server/push/`: `store.js` (devices, who is told), `dispatch.js` (what is due, from the live lists, every
+  15 s, no PandaScore request), `message.js` (texts), `fcm.js` (Firebase HTTP v1, both platforms).
+- Each event of a match goes out once (`push_events`, claimed before sending). Old news isn't sent.
+- The rule for "saved" is the same as `useBookmarks`; change both together.
+- In development without a key, notifications are written to the log. `npm test` runs `tests/push.test.mjs`:
+  run it when touching any of this. These files import each other with `.js`, so Node can run them alone.
+- No IP, name or nickname is stored with a device. The privacy policy describes it.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -318,6 +355,7 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 | `NUXT_PUBLIC_SITE_URL` | Base of share links and images, e.g. `https://brjogando.com.br` (production) |
 | `NUXT_CHAT_DB_PATH` | SQLite file (default `.data/chat.sqlite`) |
 | `NUXT_CHAT_CLIENT_IP_HEADER` | Header with the visitor's IP behind a proxy (`cf-connecting-ip` in production) |
+| `NUXT_FIREBASE_SERVICE_ACCOUNT` | Firebase service account (JSON or base64), for the phone app's notifications |
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a Confidential Twitch app (viewer counts) |
 | `KICK_API_KEY` | `<client id>:<client secret>` of a Kick app (viewer counts) |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 key (viewer counts) |

@@ -351,10 +351,10 @@ Committed and pushed, with the session below.
 - **Arena of Valor** is told apart from Honor of Kings by league (`server/live/game.js`).
 - **Hero**: Rocket League replaced Overwatch 2 in the game cards and got a game page; Overwatch 2
   keeps its page and menu entry (`hero: false`).
-- **To decide**: rights to the art. Images come from Steam, Google Play and Blizzard's site, logos
-  mostly from Wikimedia; publishers' terms weren't checked. The StarCraft II vector (VectorSeek) is
-  marked non-commercial, and the EA Sports FC art shows real players and club shirts. Also open:
-  whether the site should say "Honor of Kings" instead of PandaScore's "King of Glory".
+- **Rights to the art**: images come from Steam, Google Play and Blizzard's site, logos mostly from Wikimedia; publishers'
+  terms weren't checked. The two riskiest were replaced on 2026-12-12 (EA FC's players by our own drawing, StarCraft II's
+  non-commercial vector by the public-domain wordmark). Still open: whether the site should say "Honor of Kings" instead of
+  PandaScore's "King of Glory".
 
 ## Session of 2026-12-11 (night): viewers, game pages, live matches redesign
 

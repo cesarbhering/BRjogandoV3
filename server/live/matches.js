@@ -63,6 +63,11 @@ export function getList(occurrence) {
   return newest.filter((m) => keep.has(m.id)).slice(0, PAST_MAX).map(withFlag);
 }
 
+/** Every match we saw ending lately, not only the few getList("past") shows (server/push/dispatch.js). */
+export function getEnded() {
+  return [...lists.past.values()].map((match) => withFlag(match));
+}
+
 export function getVersion(occurrence) {
   return versions[occurrence];
 }

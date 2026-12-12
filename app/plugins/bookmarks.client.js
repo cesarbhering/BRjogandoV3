@@ -7,7 +7,7 @@ import { useGamesStore } from "~/stores/games";
 const CHECK_AGAIN_MS = 30_000;
 
 export default defineNuxtPlugin(() => {
-  const { bookmarks, follows, exceptions } = useSaved();
+  const { bookmarks, follows, exceptions, ready } = useSaved();
   const lists = { bookmarks, follows, exceptions };
   const gamesStore = useGamesStore();
 
@@ -28,6 +28,8 @@ export default defineNuxtPlugin(() => {
         }
       });
     }
+
+    ready.value = true;
 
     // Another tab changed something: take it, or this tab's next change would write over it.
     window.addEventListener("storage", (event) => {

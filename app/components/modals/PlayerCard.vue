@@ -65,7 +65,7 @@
     </section>
 
     <!-- Chat: a room per player. Nothing is stored for it until someone sends a message. -->
-    <section class="player-section">
+    <section v-if="!isApp" class="player-section">
       <div class="player-chat-header">
         <h4>{{ $t("match.playerChat", { name: player.name }) }}</h4>
         <button

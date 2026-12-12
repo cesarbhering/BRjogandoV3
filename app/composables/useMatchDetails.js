@@ -9,6 +9,7 @@ export function useMatchDetails(matchRef) {
   const gamesStore = useGamesStore();
   const { t, locale } = useI18n();
   const localePath = useLocalePath();
+  const { siteUrl } = useRuntimeConfig().public;
 
   // ---- Teams and score ----------------------------------------------------------
   const teams = computed(() =>
@@ -157,7 +158,14 @@ export function useMatchDetails(matchRef) {
   async function share() {
     // The link is in the sharer's language (Portuguese /partida/<id>, English /en/partida/<id>), so
     // the preview WhatsApp, X or Discord builds from it is too (see usePageSeo).
-    const url = `${window.location.origin}${localePath(`/partida/${match.value.id}`)}`;
+    const url = isApp
+      ? `${siteUrl}${locale.value === "en" ? "/en" : ""}/partida/${match.value.id}`
+      : `${window.location.origin}${localePath(`/partida/${match.value.id}`)}`;
+    if (__BRJ_APP__) {
+      // The phone's own share sheet; closing it without sharing rejects, which isn't an error.
+      const { Share } = await import("@capacitor/share");
+      if ((await Share.canShare()).value) return Share.share({ url, title: eventTitle.value }).catch(() => {});
+    }
     try {
       await navigator.clipboard.writeText(url);
     } catch {

@@ -29,3 +29,19 @@ logs
 # Design source files (Figma exports, original artwork). Keep them out of git: they are large and
 # the site uses the optimised copies in public/.
 /design/
+
+# The phone app (MOBILE.md): what its build writes
+.nuxt-app
+.output-app
+# Signing and service keys of the phone app: never in git
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+
+# Links to this machine's node_modules, made again by "cap sync"
+/ios/App/CapApp-SPM/symlinks/

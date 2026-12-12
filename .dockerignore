@@ -14,3 +14,11 @@ design
 .DS_Store
 .idea
 .fleet
+.nuxt-app
+.output-app
+android
+ios
+.github
+scripts
+store
+tests
