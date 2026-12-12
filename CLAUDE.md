@@ -72,17 +72,22 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
+- **On Google Play: internal testing only (2026-12-12), not production.** The owner uploaded build 2, which has a
+  bug: Android's Back button leaves the app when a match was opened by a link or a notification. Fixed in
+  `18b359d`, build 4. **Don't promote build 2 to production**: get build 4's `.aab` first (`HANDOFF.md`, "Start here").
 - **Done**: the app's screens (matches, results, saved, news, settings); following teams; the notifications
-  server (`server/push/`) and the app's side of it (`app/mobile/push.js`), tested together in a browser with a
-  stand-in for Firebase, never yet with the real one or on a phone.
+  server (`server/push/`), live on the site; the app's side of it (`app/mobile/push.js`). On GitHub's virtual phone the
+  app opens, shows the live matches and opens a match from a link.
+- **Never tested yet**: turning notifications on with the real Firebase, receiving one, and any real phone.
 - **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
   config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
   Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
 - **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
   (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
 - **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
-- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` (base64 of the service account file), to be set in Coolify
-  when the server part is deployed. The owner keeps the file; never read it, print it or put it in git.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file). Whether the owner has
+  set it isn't confirmed; without it nothing is sent, and the log says nothing. The owner keeps the file; never
+  read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
 - **Next**: what `MOBILE.md` lists under "To do"; publishing on Google Play first, as fast as possible (owner).

@@ -1,8 +1,30 @@
 # Handoff: sessions of 2026-12-10 to 2026-12-12
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
-behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the two sections
+behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the three sections
 below; the session logs after them are newest first.
+
+## Start here (end of 2026-12-12)
+
+The day ended with the Android app in **internal testing** on Google Play (build 2), not in production.
+
+1. **Check build 4** (commit `18b359d`, run `48937236596`), which was still running on GitHub:
+   `gh run view 48937236596` from `../BRjogandoV3-app`. It fixes the Back button, and its check is the first to turn
+   notifications on and off with the real Firebase. Builds 1 to 3 all failed the "opens" job: 1 and 2 because of the
+   virtual phone itself (it updated its Google services; its launcher froze), 3 because of the Back bug.
+   Screenshots and log: `gh run download 48937236596 -n virtual-phone -D <folder>`.
+2. **If it passed**: `gh run download 48937236596 -n google-play -D <folder>` (kept 30 days) and give the owner the `.aab`
+   for a new internal testing release. The "build" job can pass while "opens" fails; then read why first.
+3. **Local commits**: `mobile-app` has the commit with these notes, not pushed, because a push starts a new build and
+   cancels the running one. `master` has the same notes in its folder, uncommitted. `mobile-app` is ahead of `master` with
+   app-only changes (status bar, Back button, the check); the site doesn't need them.
+4. **The first real notification**: an Android phone with the internal testing version, following a team that plays that
+   day. Needs `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (ask the owner; not confirmed).
+5. **Then production** on Google Play. Texts, images and form answers are in `store/`.
+
+Waiting on others: Apple's review of the developer account. With the owner: the contato@brjogando.com.br mailbox, the keys
+(`~/BRjogando-android-key` and the Firebase file in Downloads) into the password manager, whether the repository should be
+public. No dev server was left running: `npm run dev` (site, 3000), `npm run app:dev` in `../BRjogandoV3-app` (app, 3200).
 
 ## Where things stand (2026-12-12)
 
@@ -318,9 +340,17 @@ Browser only, no account, no server part.
 Fixed on the way: bookmarks could be cleaned up against the server's partial upcoming list or an empty one
 after a failed request; now only against whole lists (`hasFullLists`), checked twice 30 s apart.
 
-The app plan agreed with the owner: 2) notifications from the server, by device and without accounts (10
-minutes before, live, final result, each with its own switch); 3) an app for Android and iPhone
-(Capacitor, branch `mobile-app`), first version without chat; 4) the stores.
+The rest of the app plan was built the same night: see the session of 2026-12-12 (night).
+
+## Session of 2026-12-12 (night): the phone app
+
+Details in `MOBILE.md` and in `CLAUDE.md` ("Phone app", "Notifications of the phone app").
+
+- **The app**: Capacitor 8, the same code built with `BRJ_APP=1`, its own screens and tabs, no chat, no X post form.
+- **Notifications**: server in `server/push/` (tests: `npm test`), Firebase for both phones, three switches in the app.
+- **Cloud build**: GitHub Actions builds, signs and tries the app on a virtual phone; no Android Studio on the Mac.
+- **Icon, opening screen, store listing**; EA FC and StarCraft II art replaced because of rights.
+- Merged into `master` (`c73d6fd`), pushed and live: `PUT /api/push/device` answers on the site.
 
 ## Session of 2026-12-12: phone motion, filters, logos
 
