@@ -1,13 +1,13 @@
-# Handoff: sessions of 2026-12-10 and 2026-12-11
+# Handoff: sessions of 2026-12-10 to 2026-12-12
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the two sections
 below; the session logs after them are newest first.
 
-## Where things stand (end of 2026-12-11)
+## Where things stand (2026-12-12)
 
-- **Branch `master`**, everything pushed to GitHub up to `26b87f9` (SEO steps 1–4, viewer counts,
-  game pages, the new live matches section). If Coolify auto-deploys `master`, production has all
+- **Branch `master`**, everything pushed to GitHub, including the session of 2026-12-12
+  (first in the logs below). If Coolify auto-deploys `master`, production has all
   of it; otherwise deploy from Coolify. Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
   `YOUTUBE_API_KEY` in Coolify (the owner added them) for viewer counts; without them the counts
   simply don't show. The repository asks for
@@ -307,9 +307,21 @@ Accessibility and agentic findings (both reports):
 6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
    WebMCP tools.
 
-## Session of 2026-12-11 (late night): live cards, game art, Arena of Valor
+## Session of 2026-12-12: phone motion, filters, logos
 
-Committed, not pushed.
+Committed and pushed, with the session below.
+
+- **Motion**: the match modal's sections animate (`modals/MatchSection.vue` replaced `<details>`);
+  full-screen modals on phones slide up; the dark theme's scrim fades. Measured in Playwright's WebKit
+  as an iPhone, not on a real one by an agent.
+- **Toasts** no longer darken the page in the dark theme, and switching themes no longer moves it.
+- **"Reset filters"** beside the filters while one is on; it replaced "Show all games".
+- **Upcoming cards**: bigger team logos and slugs; long names end in an ellipsis on phones too.
+- **Match modal**: the league's logo in the strip, between the tier and the stage (PandaScore has it for
+  about two thirds of the matches, and none for organisers); long channel names end in an ellipsis.
+- **Teams without a logo**: a flag from their players' nationality, else initials (see `CLAUDE.md`).
+
+## Session of 2026-12-11 (late night): live cards, game art, Arena of Valor
 
 - **Live board**: cards keep their size whatever the number of matches, few are centered; the game's
   colour strip is at the bottom of the tiles; the spotlight's art is anchored to the top. The owner

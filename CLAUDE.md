@@ -92,6 +92,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - **Arena of Valor** comes from PandaScore as "King of Glory" (`kog`, Honor of Kings): `server/live/game.js`
   tells them apart by league when a match is served and gives it our own slug, `aov`. A new league
   showing the wrong game is fixed there.
+- **Teams without a logo** show a flag, else their initials (`TeamInitials.vue`). The flag is PandaScore's
+  country for the team or, when it has none, its players' most common nationality
+  (`server/live/countries.js`: one request for all such teams, each at most once a day).
 - **News comes from sitemaps** (`server/news/sources.js`, which documents each site's HTML), read on
   the server because of CORS, cached and refreshed every 20 minutes. Pages never wait for it: the API
   answers from memory. News links are followed links (`rel="noopener"`, no `nofollow`) in a new tab.
@@ -147,7 +150,9 @@ server/plugins/          socket.io (chat), news (cache warm-up), retention (data
 - **Motion (owner, 2026-12-11): every expand/shrink and every modal opening/closing uses a Vuetify
   transition**: `v-expand-transition` (with `group` for lists, as in `home/live/List.vue`) for
   content that grows or shrinks, and `v-dialog`'s `transition` for modals (the default, or
-  `dialog-bottom-transition` for layers from the bottom). Never a bare `v-if` jump. The upcoming
+  `dialog-bottom-transition` for layers from the bottom). Never a bare `v-if` jump, and never
+  `<details>` (Safari can't animate it: the match modal's sections are `modals/MatchSection.vue`). Full-screen modals on phones
+  slide up (`dialog-bottom-transition`, timed in `main.scss`), without blurs inside. The upcoming
   grid's "Load more" (`pages/index.vue`) predates this rule and animates its height by hand,
   because a CSS grid doesn't suit the expand transition.
 - Touch screens: text fields are at least 16px (`main.scss`), or iOS Safari zooms in on focus and the
