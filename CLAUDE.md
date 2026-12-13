@@ -296,7 +296,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 ### Live matches on the home page (chosen 2026-12-11)
 
 - **Highlighted match, beside the banner on desktop** (owner, 2026-12-13; `shared/utils/highlight.js`): any live match with a
-  Brazilian side, whatever the audience of the others; without one, the most watched, if over 20,000 viewers. To see each case: `/?demo` in development (`components/dev/HighlightDemo.vue`). It
+  Brazilian side, whatever the audience of the others; without one, the most watched, if over 20,000 viewers, with a line above it saying that no Brazilian is live. To see each case: `/?demo` in development (`components/dev/HighlightDemo.vue`). It
   ignores the filters and isn't repeated in the board, which then has only tiles. Nobody qualifies: the board has the spotlight.
 - Desktop (`home/live/Board.vue`): the first match gets a spotlight (`Spotlight.vue`; two columns, two rows) over its
   game's art, with a "watch" button to the stream the modal would highlight; the others are tiles

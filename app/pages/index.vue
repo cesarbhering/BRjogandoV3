@@ -17,7 +17,11 @@
       <!-- Larger screens: the highlighted live match, when one earns it (shared/utils/highlight.js). -->
       <template #aside>
         <v-fade-transition mode="out-in">
-          <div v-if="highlight" :key="highlight.id" class="hero-highlight"><HomeLiveSpotlight :match="highlight" /></div>
+          <div v-if="highlight" :key="highlight.id" class="hero-highlight">
+            <!-- Why a match without Brazilians is here (owner's text, 2026-12-13). -->
+            <p v-if="!hasBrazilianConnection(highlight)" class="highlight-note">{{ $t("home.noBrazilianLive") }}</p>
+            <HomeLiveSpotlight :match="highlight" />
+          </div>
         </v-fade-transition>
       </template>
     </HomeBanner>
@@ -475,9 +479,23 @@ $gap: 24px;
 
 /* ---- The highlighted live match, beside the banner's text ---- */
 .hero-highlight {
+  position: relative;
   width: clamp(400px, 44vw, 580px);
   height: 284px;
   margin: -28px 0 -12px; /* keeps clear of the game cards, and never makes the banner taller */
+}
+
+/* In the space above the match, so the match stays in the same place with or without it. */
+.highlight-note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  margin: 0;
+  color: var(--brj-white);
+  font-size: 13px;
+  line-height: 1.35;
+  text-shadow: 0 1px 4px rgb(4 12 45 / 80%);
 }
 
 /* ---- Game cards, overlapping the bottom of the hero ---- */
