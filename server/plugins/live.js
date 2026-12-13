@@ -1,9 +1,9 @@
 // Starts the jobs that keep the match lists fresh (server/live/matches.js), the live streams' viewer
-// counts (server/live/viewers.js), the Counter-Strike ranking (server/live/csRanking.js) and the Dota 2 games (dota.js).
+// counts (server/live/viewers.js), the Counter-Strike ranking (server/live/csRanking.js) and matches game by game (gameDetails.js).
 import { startLiveJobs, stopLiveJobs } from "../live/matches";
 import { startViewerJob, stopViewerJob } from "../live/viewers";
 import { startRankingJob, stopRankingJob } from "../live/csRanking";
-import { startDotaJob, stopDotaJob } from "../live/dota";
+import { startGameDetailsJob, stopGameDetailsJob } from "../live/gameDetails";
 import { fillTeamsFromArchive, seedBrazilianTeams } from "../live/teams";
 import { ensureBrazilianIds } from "../live/brazil";
 
@@ -14,7 +14,7 @@ export default defineNitroPlugin((nitroApp) => {
   startLiveJobs();
   startViewerJob();
   startRankingJob();
-  startDotaJob();
+  startGameDetailsJob();
   fillTeamsFromArchive();
   // In the background, a minute in: the match lists come first.
   const seed = setTimeout(() => ensureBrazilianIds().then(seedBrazilianTeams), 60_000);
@@ -24,7 +24,7 @@ export default defineNitroPlugin((nitroApp) => {
     stopLiveJobs();
     stopViewerJob();
     stopRankingJob();
-    stopDotaJob();
+    stopGameDetailsJob();
   };
   globalThis.__brjogandoStopLive = stop;
   nitroApp.hooks.hook("close", stop);

@@ -1,12 +1,13 @@
-// A match game by game (heroes, players, gold): /api/matches/<id>/games. Only Dota 2 has it for now, so nothing is
-// asked for the others. While the match is live, asks every half minute for the game being played; after it, while
-// the server is still looking for something (OpenDota takes a few minutes after a game).
+// A match game by game (heroes or champions, players, gold): /api/matches/<id>/games. Only the game titles below have
+// it, so nothing is asked for the others. While the match is live, asks every half minute for the game being played; after it, while
+// the server is still looking for something (minutes after a Dota game, hours after a LoL one).
 const EMPTY = { games: [], live: null, heroes: {}, pending: false, source: null };
 const LIVE_MS = 30_000;
 const AGAIN_MS = 60_000;
 const TRIES = 10;
 
-export const hasGameDetails = (match) => match?.videogame?.slug === "dota-2" && ["running", "finished"].includes(match?.status);
+const GAMES = new Set(["dota-2", "league-of-legends"]); // as in server/live/gameDetails.js
+export const hasGameDetails = (match) => GAMES.has(match?.videogame?.slug) && ["running", "finished"].includes(match?.status);
 
 /** match: ref or getter. initial: what a page already loaded on the server, if anything. */
 export function useGameDetails(match, initial = null) {

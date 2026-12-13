@@ -1,7 +1,7 @@
 <template>
-  <!-- A Dota 2 series game by game: who won, kills, gold, bans and each player's hero and numbers. In the match modal and on
-       a match's page; takes the colours of where it is. Data: useGameDetails (OpenDota, credited at the end). -->
-  <div class="games">
+  <!-- A series game by game (Dota 2, League of Legends): who won, kills, gold, bans and each player's hero and numbers. In the match modal and on
+       a match's page; takes the colours of where it is. Data: useGameDetails, its source credited at the end. -->
+  <div class="games" :class="{ 'is-lol': isLol }">
     <div v-if="tabs.length > 1" class="tabs" role="tablist" :aria-label="$t('match.gameByGame')">
       <button
         v-for="item in tabs"
@@ -41,30 +41,39 @@
         <p class="result">{{ $t("gameDetails.result", { team: teamOf(game.winnerId).name, time: length(game.seconds), a: game.sides[0].kills, b: game.sides[1].kills }) }}</p>
 
         <GoldChart v-if="game.gold" :values="game.gold" :teams="game.sides.map((side) => teamOf(side.teamId).name)" />
-        <p v-else class="muted">{{ $t("gameDetails.noGold") }}</p>
+        <p v-else-if="!isLol" class="muted">{{ $t("gameDetails.noGold") }}</p>
+
+        <!-- League of Legends has no gold per minute, but has what each team took. -->
+        <dl v-if="isLol" class="totals">
+          <div v-for="total in totals" :key="total.key">
+            <dt>{{ $t(`gameDetails.${total.key}`) }}</dt>
+            <dd><span :class="{ more: total.a > total.b }">{{ total.show(total.a) }}</span><span :class="{ more: total.b > total.a }">{{ total.show(total.b) }}</span></dd>
+          </div>
+        </dl>
 
         <div class="sides">
           <section v-for="side in game.sides" :key="side.teamId" class="side">
             <table>
               <caption>
                 {{ teamOf(side.teamId).name }}
-                <span class="muted">{{ side.radiant ? "Radiant" : "Dire" }}</span>
+                <span class="muted">{{ sideName(side) }}</span>
                 <span v-if="side.teamId === game.winnerId" class="won">{{ $t("gameDetails.won") }}</span>
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">{{ $t("gameDetails.player") }}</th>
+                  <th scope="col">{{ $t(isLol ? "gameDetails.playerChampion" : "gameDetails.player") }}</th>
                   <th scope="col"><abbr :title="$t('gameDetails.kdaLong')">{{ $t("gameDetails.kda") }}</abbr></th>
-                  <th scope="col">{{ $t("gameDetails.netWorth") }}</th>
-                  <th scope="col" class="extra">{{ $t("gameDetails.goldPerMin") }}</th>
-                  <th scope="col" class="extra">{{ $t("gameDetails.lastHits") }}</th>
+                  <th scope="col">{{ $t(isLol ? "gameDetails.goldTotal" : "gameDetails.netWorth") }}</th>
+                  <th v-if="!isLol" scope="col" class="extra">{{ $t("gameDetails.goldPerMin") }}</th>
+                  <th scope="col" class="extra">{{ $t(isLol ? "gameDetails.cs" : "gameDetails.lastHits") }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(player, i) in side.players" :key="i">
                   <th scope="row">
                     <span class="player">
-                      <img :src="heroImage(player.hero)" alt="" width="64" height="36" loading="lazy" />
+                      <img v-if="heroImage(player.hero)" :src="heroImage(player.hero)" alt="" width="64" height="36" loading="lazy" />
+                      <span v-else class="no-image" aria-hidden="true">?</span>
                       <span class="player-text">
                         <strong>{{ player.name || "–" }}</strong>
                         <span class="muted">{{ heroName(player.hero) }}<template v-if="player.level"> · {{ $t("gameDetails.level", { n: player.level }) }}</template></span>
@@ -73,14 +82,14 @@
                   </th>
                   <td>{{ player.kills }}/{{ player.deaths }}/{{ player.assists }}</td>
                   <td>{{ gold(player.netWorth) }}</td>
-                  <td class="extra">{{ player.goldPerMin ?? "–" }}</td>
+                  <td v-if="!isLol" class="extra">{{ player.goldPerMin ?? "–" }}</td>
                   <td class="extra">{{ player.lastHits ?? "–" }}</td>
                 </tr>
               </tbody>
             </table>
             <p v-if="side.bans.length" class="bans">
               <span class="muted">{{ $t("gameDetails.bans") }}</span>
-              <img v-for="hero in side.bans" :key="hero" :src="heroImage(hero)" :alt="heroName(hero)" :title="heroName(hero)" width="43" height="24" loading="lazy" />
+              <img v-for="hero in side.bans.filter(heroImage)" :key="hero" :src="heroImage(hero)" :alt="heroName(hero)" :title="heroName(hero)" width="43" height="24" loading="lazy" />
             </p>
           </section>
         </div>
@@ -88,7 +97,8 @@
 
       <p v-if="details.source" class="muted credit">
         {{ $t("gameDetails.source") }}
-        <a :href="details.source.url + game.sourceId" target="_blank" rel="noopener">{{ details.source.name }}</a>
+        <a :href="sourceUrl" target="_blank" rel="noopener">{{ details.source.name }}</a>
+        <template v-if="details.source.license"> (<a :href="details.source.license.url" target="_blank" rel="noopener license">{{ details.source.license.name }}</a>)</template>
       </p>
     </div>
   </div>
@@ -122,8 +132,19 @@ const teamOf = (id) => {
   return { name: entry?.opponent.name || "?", short: entry?.opponent.acronym || entry?.opponent.name || "?", image: opponentImage(entry) };
 };
 const heroName = (id) => props.details.heroes[id]?.name || "?";
-// Valve's own pictures, from where the game's site loads them.
-const heroImage = (id) => `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${props.details.heroes[id]?.slug || "default"}.png`;
+const heroImage = (id) => props.details.heroes[id]?.image || null;
+
+const gold = (n) => (n == null ? "–" : new Intl.NumberFormat(locale.value, { notation: "compact", maximumFractionDigits: 1 }).format(n));
+
+const isLol = computed(() => props.match.videogame?.slug === "league-of-legends");
+const sideName = (side) => (isLol.value ? t(side.blue ? "gameDetails.blueSide" : "gameDetails.redSide") : side.radiant ? "Radiant" : "Dire");
+const totals = computed(() =>
+  [["goldTotal", "gold", gold], ["towers", "towers"], ["dragons", "dragons"], ["barons", "barons"]]
+    .map(([key, field, show = String]) => ({ key, show, a: game.value.sides[0][field], b: game.value.sides[1][field] }))
+    .filter((total) => total.a != null && total.b != null)
+);
+// A Dota game's own page; for LoL, the event's page on the wiki.
+const sourceUrl = computed(() => props.details.source.url + encodeURI(String(game.value.sourceId || "").replaceAll(" ", "_")));
 const length = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 // "52 min. Team Liquid +22,6 mil de ouro. Abates: 26–39."
 const liveText = computed(() => {
@@ -132,7 +153,6 @@ const liveText = computed(() => {
   const leader = lead ? t("gameDetails.liveLead", { team: teamOf(sides[lead > 0 ? 0 : 1].teamId).name, gold: gold(Math.abs(lead)) }) : t("gameDetails.liveEven");
   return t("gameDetails.liveText", { n: Math.floor(seconds / 60), leader, a: sides[0].kills, b: sides[1].kills });
 });
-const gold = (n) => (n == null ? "–" : new Intl.NumberFormat(locale.value, { notation: "compact", maximumFractionDigits: 1 }).format(n));
 </script>
 
 <style lang="scss" scoped>
@@ -288,6 +308,62 @@ tbody tr + tr > * {
   > * {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+
+/* Each team's number on its side of the label. */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: color-mix(in srgb, currentcolor 5%, transparent);
+  }
+
+  dt {
+    font-size: 11px;
+    opacity: 0.7;
+  }
+
+  dd {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .more {
+    font-weight: var(--brj-weight-bold);
+  }
+}
+
+.no-image {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: var(--g-line);
+}
+
+/* Champions have square pictures. */
+.is-lol {
+  .player img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bans img {
+    width: 28px;
+    height: 28px;
   }
 }
 

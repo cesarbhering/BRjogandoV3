@@ -196,12 +196,12 @@ const MIGRATIONS = [
   `,
   // 13: in a match's chat, the side the writer had predicted when they wrote (an opponent id), shown beside the nickname
   `ALTER TABLE messages ADD COLUMN pick INTEGER;`,
-  // 14: games of a match in detail (server/live/dota.js). data is NULL while the game wasn't found. No visitor data in here.
+  // 14: games of a match in detail (server/live/gameDetails.js). data is NULL while the game wasn't found. No visitor data in here.
   `
   CREATE TABLE game_details (
     match_id    INTEGER NOT NULL,            -- PandaScore match id
     position    INTEGER NOT NULL,            -- which game of the series, from 1
-    data        BLOB,                        -- deflated JSON (toDetails in server/live/dotaMatch.js)
+    data        BLOB,                        -- deflated JSON (toDetails in dotaMatch.js, toLolDetails in lolMatch.js)
     complete    INTEGER NOT NULL DEFAULT 0,  -- 1: nothing more to look for
     tries       INTEGER NOT NULL DEFAULT 0,
     checked_at  INTEGER NOT NULL,

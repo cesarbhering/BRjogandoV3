@@ -1,7 +1,8 @@
 // Dota 2: finding a series' games on OpenDota and what is kept of them. Run with npm test.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addReading, findGames, findLiveGame, gamesToFind, toDetails } from "../server/live/dotaMatch.js";
+import { addReading, findLiveGame, toDetails } from "../server/live/dotaMatch.js";
+import { findGames, gamesToFind } from "../server/live/gameMatch.js";
 
 const at = (iso) => Date.parse(iso) / 1000;
 const game = (position, begin, length, winner) => ({ position, status: "finished", begin_at: begin, length, winner: { id: winner } });
@@ -11,23 +12,23 @@ const match = {
   games: [game(1, "2026-12-12T11:13:47Z", 2785, 20), game(2, "2026-12-12T12:32:53Z", 2429, 10), { position: 3, status: "not_started" }],
 };
 const pro = [
-  { id: 101, start: at("2026-12-12T11:05:50Z"), seconds: 2785, radiant: "Team Spirit", dire: "1win" },
-  { id: 102, start: at("2026-12-12T12:25:00Z"), seconds: 2429, radiant: "1win", dire: null },
-  { id: 103, start: at("2026-12-12T12:30:00Z"), seconds: 2500, radiant: "1win", dire: "Team Spirit" },
-  { id: 104, start: at("2026-12-10T11:13:47Z"), seconds: 2785, radiant: "Team Spirit", dire: "1win" },
+  { id: 101, start: at("2026-12-12T11:05:50Z"), seconds: 2785, teams: ["Team Spirit", "1win"] },
+  { id: 102, start: at("2026-12-12T12:25:00Z"), seconds: 2429, teams: ["1win", null] },
+  { id: 103, start: at("2026-12-12T12:30:00Z"), seconds: 2500, teams: ["1win", "Team Spirit"] },
+  { id: 104, start: at("2026-12-10T11:13:47Z"), seconds: 2785, teams: ["Team Spirit", "1win"] },
 ];
 
 test("games are found by length and start; others of the same teams aren't taken", () => {
   assert.equal(gamesToFind(match).length, 2);
   assert.deepEqual([...findGames(match, pro)], [[1, 101]]);
   // The second one's teams say nothing by themselves, but they are the first one's.
-  const named = pro.map((p) => (p.id === 102 ? { ...p, dire: "Team Spirit" } : p));
+  const named = pro.map((p) => (p.id === 102 ? { ...p, teams: ["1win", "Team Spirit"] } : p));
   assert.deepEqual([...findGames(match, named)].sort(), [[1, 101], [2, 102]]);
 });
 
 test("the same length by chance, between other teams, isn't it", () => {
-  assert.equal(findGames(match, [{ ...pro[0], radiant: "MODUS", dire: "PuckChamp" }]).size, 0);
-  assert.equal(findGames(match, [{ ...pro[0], radiant: null, dire: null }]).size, 0);
+  assert.equal(findGames(match, [{ ...pro[0], teams: ["MODUS", "PuckChamp"] }]).size, 0);
+  assert.equal(findGames(match, [{ ...pro[0], teams: [null, null] }]).size, 0);
 });
 
 const raw = (radiantWin) => ({

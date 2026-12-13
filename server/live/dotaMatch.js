@@ -1,48 +1,7 @@
-// Dota 2: finds a PandaScore series' games among OpenDota's professional matches, and keeps what we show of each.
-// Plain functions; the requests and storage are in server/live/dota.js.
-//
-// The two have no id in common, but both have each game's length, to the second, and it's the same number. With a
-// start close by and a team's name in common (or a neighbouring game of the series that has one), it's that game.
-// Who was on which side needs no names: the side that won is the team PandaScore says won.
-const LENGTH_SLACK_S = 2;
-const START_SLACK_S = 45 * 60; // PandaScore's start is the broadcast's, up to some minutes off
-
-const plain = (name) =>
-  String(name || "")
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\b(team|gaming|esports?|e-sports|club)\b/g, "")
-    .replace(/[^\p{L}\p{N}]/gu, "");
-const sameTeam = (a, b) => {
-  const [x, y] = [plain(a), plain(b)];
-  return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
-};
-
-/** The games of a match that are over and have what identifies them. */
-export const gamesToFind = (match) => (match.games || []).filter((g) => g.status === "finished" && !g.forfeit && g.length > 0 && g.winner?.id && g.begin_at);
-
-/** pro: [{ id, start (s), seconds, radiant, dire }]. Returns Map(position -> OpenDota match id). */
-export function findGames(match, pro) {
-  const names = (match.opponents || []).flatMap(({ opponent }) => [opponent?.name, opponent?.acronym]);
-  const candidates = [];
-  for (const game of gamesToFind(match)) {
-    const start = Date.parse(game.begin_at) / 1000;
-    for (const p of pro)
-      if (Math.abs(p.seconds - game.length) <= LENGTH_SLACK_S && Math.abs(p.start - start) <= START_SLACK_S)
-        candidates.push({
-          position: game.position,
-          id: p.id,
-          teams: [plain(p.radiant), plain(p.dire)].sort().join("|"),
-          named: names.some((name) => sameTeam(name, p.radiant) || sameTeam(name, p.dire)),
-          off: Math.abs(p.seconds - game.length) * 10_000 + Math.abs(p.start - start),
-        });
-  }
-  const known = new Set(candidates.filter((c) => c.named).map((c) => c.teams));
-  const found = new Map();
-  for (const c of candidates.filter((c) => c.named || known.has(c.teams)).sort((a, b) => a.off - b.off))
-    if (!found.has(c.position) && ![...found.values()].includes(c.id)) found.set(c.position, c.id);
-  return found;
-}
+// Dota 2: what we keep of an OpenDota game, and the game being played. Plain functions; the requests are in dota.js and
+// how a game is found in gameMatch.js. Who was on which side needs no names: the side that won is the team
+// PandaScore says won.
+import { plain, sameTeam } from "./gameMatch.js";
 
 const number = (value) => (Number.isFinite(value) ? value : null);
 

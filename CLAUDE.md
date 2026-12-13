@@ -36,7 +36,7 @@ server/api/              matches (lists), matches/[id] (+ posts, links, summary,
 server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilian ids), store.js (.data/live/),
                          archive.js (matches that ended), rosters.js (roster cache), lookup.js (one match),
                          viewers.js (stream audiences), teams.js (team pages), csRanking.js + csSquads.js (Valve),
-                         dota.js + dotaMatch.js (OpenDota)
+                         gameDetails.js (matches game by game: dota.js, lol.js, gameMatch.js)
 server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
 server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
 server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
@@ -378,20 +378,27 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Once a match is over, the winner's name is in heavy type and the other side steps back (`chat/MatchMention.vue`). Results
   no longer in the page's lists come from `/api/matches/results` (lists and archive, never PandaScore), asked in batches.
 
-### Dota 2 game by game (2026-12-13)
+### Matches game by game: Dota 2 and League of Legends (2026-12-13)
 
-- "Jogo a jogo" in the match modal and on match pages (`GameDetails`, `GoldChart`, `useGameDetails`): heroes, bans, players and the gold
-  advantage per minute, which PandaScore's free plan doesn't have. From **OpenDota** (free, no key), always credited with a link.
-- `server/live/dotaMatch.js` finds the games: PandaScore and OpenDota have **the same length, to the second**, plus a start
-  within 45 min and a team's name. Who was Radiant comes from the winner, not from names. Covered by `tests/dota.test.mjs`.
-- `server/live/dota.js` reads each finished game once (a job every 4 min for live and recent series, about 25 games a day; older matches,
-  up to 60 days, when opened) and keeps 1 KB of its 400 in `game_details`. A game not found is tried 6 times over a day and a half.
-  Every request goes through `server/utils/opendota.js` (30 a minute, 2,500 a day; they allow 60 and 3,000).
-- The game being played: OpenDota's `/live`, once a minute while a Dota match is live (kills, gold lead, time, heroes; in memory),
-  shown as a hero duel (`LiveDuel`; owner's choice).
-  It has no history, so the graph starts when we first saw the game. Per-player numbers live need a (free) Steam key: not done.
-- Smaller events often aren't on OpenDota: then the section isn't there. Dotabuff has no public API; don't scrape it.
-- `/api/matches/<id>/games` is made for other games too: LoL (Leaguepedia) would fill the same route.
+- "Jogo a jogo" in the match modal and on match pages (`GameDetails`, `GoldChart`, `useGameDetails`): heroes or champions, bans and players'
+  numbers, which PandaScore's free plan doesn't have. `server/live/gameDetails.js` decides when to look, stores what is found
+  (`game_details`, about 1 KB a game) and answers `/api/matches/<id>/games`; each game title has a source.
+- **How a game is found** (`gameMatch.js`): PandaScore and both sources have **the same length, to the second**, plus a start close by
+  and a team's name. Who was on which side comes from the winner, not from names. Covered by `tests/dota.test.mjs` and `tests/lol.test.mjs`.
+- A job every 4 min reads finished games of live and recent series; older matches are looked up when opened. A game
+  not found is tried 6 times, then never. Smaller events are often missing: then the section isn't there.
+- **Dota 2: OpenDota** (`dota.js`, `dotaMatch.js`; free, no key), with the gold advantage per minute. Matches up to 60 days old. Requests only through
+  `server/utils/opendota.js` (30 a minute, 2,500 a day; they allow 60 and 3,000). Dotabuff has no public API; don't scrape it.
+- Dota's game being played: OpenDota's `/live`, once a minute while a Dota match is live (kills, gold lead, time, heroes; in memory), shown as
+  a hero duel (`LiveDuel`; owner's choice). It has no history, so the graph starts when we first saw the game. Per-player
+  numbers live need a (free) Steam key, `STEAM_API_KEY`: the owner is getting it; not used yet.
+- **League of Legends: Leaguepedia** (`lol.js`, `lolMatch.js`; free, no key), through its MediaWiki API only, never its pages. People fill it in, so
+  a game can take hours to appear; matches of any age work. **One request per match**, 8 s apart (`server/utils/leaguepedia.js`): it
+  refused us after about seven in a row. CC BY-SA 3.0: the credit must link to it and to the licence. Champion names and
+  pictures are Riot's Data Dragon. No live data: LoL's live feed is undocumented, so we don't use it.
+- CS2 and Valorant have no free source we trust.
+- **PUBG and fighting games aren't on the site.** PandaScore lists PUBG, but its matches end in 2020; it has no fighting games. They
+  would need their own source of matches (PUBG's official API; start.gg) and, for PUBG, a page for 16 teams at once.
 
 ### Code style
 
