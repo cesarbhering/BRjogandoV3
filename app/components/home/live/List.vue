@@ -30,6 +30,7 @@
               <span class="row-logo"><img v-if="item.view.sides[1].image" :src="item.view.sides[1].image" alt="" /><TeamInitials v-else :name="item.view.sides[1].name" /></span>
             </span>
           </span>
+          <PickSplit :match="item.match" />
           <span class="row-event" :class="{ 'has-watch': item.view.stream }">
             <template v-if="item.view.gameOf">{{ $t("cards.gameOf", item.view.gameOf) }} · </template>{{ item.view.event }}
           </span>
@@ -65,6 +66,7 @@ const { t, locale } = useI18n();
 const { opponentImage } = useLogos();
 const { matchPath, openFromLink } = useMatchModal();
 const { matchViewers } = useViewers();
+const { pickSplitLabel } = usePickSplits();
 
 const shown = computed(() =>
   (expanded.value ? props.matches : props.matches.slice(0, LIMIT)).map((match) => ({
@@ -73,7 +75,7 @@ const shown = computed(() =>
     viewers: matchViewers(match),
   }))
 );
-const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t, locale: locale.value });
+const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t, locale: locale.value }) + pickSplitLabel(match);
 </script>
 
 <style lang="scss" scoped>

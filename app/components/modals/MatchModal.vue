@@ -88,6 +88,9 @@
         <ModalsTournamentInfo :match-info="{ tournament: { ...d.match.value.tournament, tier: null }, league: d.match.value.league }" class="lt-facts" />
       </div>
 
+      <!-- Who wins? Not in the phone app yet. -->
+      <MatchPrediction v-if="!isApp" :match="d.match.value" class="arena-prediction" />
+
       <div class="arena-body">
         <!-- Everything about the match, in one column. Each section is an accordion, open at first
              (the road to the title starts closed). -->
@@ -926,6 +929,24 @@ const countdownUnits = computed(() => {
 }
 
 /* ---- Body ---- */
+.arena-prediction {
+  margin: 12px 20px 0;
+  padding: 14px 20px;
+  border-radius: 8px;
+  background: var(--a-panel);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+
+  :deep(.sides) {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .mobile & {
+    margin: 12px 12px 0;
+    padding: 12px;
+  }
+}
+
 .arena-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

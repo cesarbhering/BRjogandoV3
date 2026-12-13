@@ -43,6 +43,8 @@
 
     <p class="summary">{{ summary }}</p>
 
+    <MatchPrediction :match="match" class="page-prediction" />
+
     <!-- Opens the match modal over this page (?match=); closing it comes back here. -->
     <button type="button" class="open-full" @click="openModal(d.match.value.id)">
       {{ $t("matchPage.openFull") }}
@@ -339,6 +341,10 @@ h1 {
   margin: 20px 0;
   font-size: var(--brj-text-subtitle);
   line-height: 1.5;
+}
+
+.page-prediction {
+  margin: 0 0 20px;
 }
 
 .open-full {

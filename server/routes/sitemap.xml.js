@@ -21,6 +21,7 @@ const PAGES = [
   { path: "/", changefreq: "always", priority: "1.0" },
   { path: "/jogos", changefreq: "daily", priority: "0.7" },
   ...FEATURED_GAMES.map((game) => ({ path: `/jogos/${game.page}`, changefreq: "hourly", priority: "0.8" })),
+  { path: "/palpites", changefreq: "daily", priority: "0.6" },
   { path: "/times", changefreq: "daily", priority: "0.7" },
   { path: "/institutional/privacy", changefreq: "yearly", priority: "0.2" },
   { path: "/institutional/terms", changefreq: "yearly", priority: "0.2" },

@@ -61,7 +61,7 @@ const TERMS = {
         heading: "What BRjogando offers",
         paragraphs: [
           "BRjogando follows Brazilian teams and players in esports: live matches, schedule, results, tournament information, news headlines and links to streams. It is free and needs no account. Some features exist only on the site, such as the chat, and others only in the app, such as notifications.",
-          "BRjogando is for information only. It does not offer betting, and its information should not be used as the basis for bets.",
+          "BRjogando is for information only. It does not offer betting, and its information should not be used as the basis for bets. Predictions on the site are free and just for fun: they involve no money or prizes.",
         ],
       },
       {
@@ -140,7 +140,7 @@ const TERMS = {
         heading: "O que o BRjogando oferece",
         paragraphs: [
           "O BRjogando acompanha times e jogadores brasileiros nos esports: partidas ao vivo, agenda, resultados, informações de campeonatos, manchetes de notícias e links para transmissões. É gratuito e não exige cadastro. Alguns recursos existem só no site, como o chat, e outros só no aplicativo, como as notificações.",
-          "O BRjogando é apenas informativo. Não oferece apostas, e suas informações não devem ser usadas como base para apostar.",
+          "O BRjogando é apenas informativo. Não oferece apostas, e suas informações não devem ser usadas como base para apostar. Os palpites do site são gratuitos e só por diversão: não envolvem dinheiro nem prêmios.",
         ],
       },
       {

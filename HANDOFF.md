@@ -29,8 +29,10 @@ Next:
 **New features: website first, the app later** (owner). The plan, from research into free data and what makes people come back:
 
 1. Team pages with the CS2 ranking: **done and pushed on 2026-12-13**. Details in `CLAUDE.md`, "Team pages".
-2. Predictions ("palpites"): pick the winner, see what others chose, hear if you were right. No accounts, money, prizes
-   or betting links. Stored on the server, so the privacy policy changes first (and Google's data safety form when the app gets it).
+2. Predictions ("palpites"): **built on 2026-12-13, not committed or deployed yet** (waiting for the owner to look), with the privacy
+   policy and terms updated. Details in `CLAUDE.md`, "Predictions". Later: monthly ranking, private leagues.
+   In the same batch: chat mentions of finished matches show who won; the split of predictions on the cards (over 10 picks);
+   the writer's pick beside the nickname in a match's chat; the highlighted live match beside the home banner.
 3. Post-match recap: highlights from official YouTube channels (1 quota unit per channel check); then picks and bans for LoL
    (Leaguepedia's API, CC BY-SA, credit it) and Dota 2 (OpenDota, 3,000 requests a day, 60 a minute, seen in its answers).
 4. Weekly summary of followed teams and "add to calendar".

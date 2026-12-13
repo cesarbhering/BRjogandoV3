@@ -27,7 +27,7 @@ app/components/modals/   MatchModal (the match modal), MatchModalHost, PlayerCar
 app/composables/         useMatchDetails (all match modal logic), useMatchModal (?match= in the URL),
                          useChat, useChatWindow (detached chat windows), useDarkMode, useLocaleSwitch
 app/components/home/live/ Board (desktop live matches), Tile (its tiles), List (phones, game pages)
-app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]), times (+ [slug]),
+app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]), times (+ [slug]), palpites,
                          institutional/*
 app/utils/               liveMatch (what live cards show), streamInfo (stream platform, channel,
                          highlighted stream), games (art, colours), brazil, schedule…
@@ -177,6 +177,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 ### Data and storage
 
 - One SQLite file for everything (`users`, `messages`, `match_posts`, `custom_links`, `match_snapshots`).
+  (Also `teams`, `team_slugs`, `predictions` and the `push_*` tables.)
   **Migrations in `server/chat/db.js` are append-only**: add a new entry at the end, never edit an old one.
 - A chat room is only a label on its messages (`global`, `match:<id>`, `player:<id>`); nothing is
   stored for a room until someone sends its first message, so unopened rooms cost nothing.
@@ -294,7 +295,10 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 ### Live matches on the home page (chosen 2026-12-11)
 
-- Desktop (`home/live/Board.vue`): the first match gets a spotlight (two columns, two rows) over its
+- **Highlighted match, beside the banner on desktop** (owner, 2026-12-13; `shared/utils/highlight.js`): any live match with a
+  Brazilian side, whatever the audience of the others; without one, the most watched, if over 20,000 viewers. To see each case: `/?demo` in development (`components/dev/HighlightDemo.vue`). It
+  ignores the filters and isn't repeated in the board, which then has only tiles. Nobody qualifies: the board has the spotlight.
+- Desktop (`home/live/Board.vue`): the first match gets a spotlight (`Spotlight.vue`; two columns, two rows) over its
   game's art, with a "watch" button to the stream the modal would highlight; the others are tiles
   (`Tile.vue`) beside and below it. 3, 4 or 5 columns by window width only:
   cards keep their size however few matches there are, and few are centered (owner, 2026-12-11).
@@ -348,6 +352,28 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - The ranking and the squads are Valve's Regional Standings on GitHub (`server/live/csRanking.js`), published about monthly and
   checked once a day. The repository has no license: show positions and squads only, and credit Valve.
 - `npm test` also runs `tests/teams.test.mjs` (reading Valve's file, matching teams).
+
+### Predictions, "palpites" (2026-12-13)
+
+- `/palpites`, the match modal and match pages: pick who wins, see how everyone's picks are split, and hear how it went (a
+  toast at the next visit, `plugins/predictions.client.js`). **No accounts, money, prizes or betting links**: prizes may fall under
+  Brazil's promotion rules, so ask a lawyer before any.
+- The rules are in `shared/utils/predictions.js`, for the server and the browser: picks until the scheduled start; canceled matches and
+  draws don't count. The split is hidden until you pick (the server enforces it), so nobody just follows the majority, **until the match has
+  more than 10 picks** (`PUBLIC_OVER`, owner): then it's public, and shows on every live and upcoming card (`PickSplit`, `usePickSplits`,
+  `/api/predictions/splits`, asked once a minute after hydration like the viewer counts).
+- **In a match's chat, the side the writer had picked shows beside the nickname** (owner). Saved with the message (`messages.pick`)
+  as it was when they wrote. The browser sends its prediction key and the server looks the pick up, so it can't be faked; the
+  key isn't kept with the message. Deleting predictions also clears these.
+- A visitor is a random key made by the browser on the first pick (`usePredictions`), stored as a hash (`server/predictions/`).
+  No IP or name; the limits per address are in memory. Deleted after 12 months, or by the visitor on `/palpites`. The privacy policy says so.
+- `npm run mock:predictions` fills the local site with fake picks, results and chat; `-- --clean` removes only those.
+- Results aren't stored: worked out from the live lists and the archive whenever they're asked.
+
+### Match mentions in the chat
+
+- Once a match is over, the winner's name is in heavy type and the other side steps back (`chat/MatchMention.vue`). Results
+  no longer in the page's lists come from `/api/matches/results` (lists and archive, never PandaScore), asked in batches.
 
 ### Code style
 

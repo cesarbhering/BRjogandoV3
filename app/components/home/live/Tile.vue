@@ -16,6 +16,7 @@
       <span v-for="(side, i) in view.sides" :key="i" class="tile-line" :class="{ dim: view.lead === 1 - i }">
         <span class="tile-logo"><img v-if="side.image" :src="side.image" alt="" /><TeamInitials v-else :name="side.name" /></span>
         <span class="tile-name">{{ side.name }}</span>
+        <span v-if="split" class="tile-pick" :title="$t('predictions.splitTitle', split.total)">{{ split.percents[i] }}%</span>
         <span class="tile-score">{{ side.score }}</span>
       </span>
       <span class="tile-foot">
@@ -35,10 +36,12 @@ const props = defineProps({
   viewers: { type: Number, default: null },
 });
 const { matchPath, openFromLink } = useMatchModal();
+const { pickSplit, pickSplitLabel } = usePickSplits();
+const split = computed(() => pickSplit(props.match)); // a percentage per side: there is no height for a bar
 
 // "FURIA versus Spirit, 1 – 0, Live, 12,345 watching. Counter-Strike, PGL Major, S-Tier. Open match"
 const { t, locale } = useI18n();
-const label = computed(() => liveLabel(props.match, props.view, props.viewers, { t, locale: locale.value }));
+const label = computed(() => liveLabel(props.match, props.view, props.viewers, { t, locale: locale.value }) + pickSplitLabel(props.match));
 </script>
 
 <style lang="scss" scoped>
@@ -170,6 +173,14 @@ const label = computed(() => liveLabel(props.match, props.view, props.viewers, {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tile-pick {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .tile-score {

@@ -49,6 +49,19 @@
                 height="12"
                 loading="lazy"
               />
+              <!-- Who they had picked to win when they wrote (checked by the server). -->
+              <span
+                v-if="sideOf(item.message.pick)"
+                class="chat-pick"
+                :class="`is-${outcomeOf(match, item.message.pick)}`"
+                :title="$t('predictions.chatPick', { team: sideOf(item.message.pick).name })"
+                :aria-label="$t('predictions.chatPick', { team: sideOf(item.message.pick).name })"
+                role="img"
+              >
+                <img v-if="sideOf(item.message.pick).image" :src="sideOf(item.message.pick).image" alt="" />
+                {{ sideOf(item.message.pick).short }}
+                <v-icon v-if="outcomeOf(match, item.message.pick) === 'hit'" size="11">mdi-check-bold</v-icon>
+              </span>
               <time :datetime="new Date(item.message.createdAt).toISOString()">
                 {{ formatTime(item.message.createdAt) }}
               </time>
@@ -186,6 +199,7 @@
 <script setup>
 import { gameIcon } from "~/utils/gameIcon";
 import { flagUrl } from "#shared/utils/countries";
+import { outcomeOf } from "#shared/utils/predictions";
 import {
   buildMentionIndex,
   collectMentions,
@@ -250,12 +264,21 @@ const rows = computed(() => {
       !message.replyTo &&
       previous &&
       previous.user.id === message.user.id &&
+      previous.pick === message.pick && // the pick is beside the nickname, so a new one needs a new heading
       message.createdAt - previous.createdAt < GROUP_WINDOW_MS;
     result.push({ type: "message", message, followup, key: message.id });
     previous = message;
   }
   return result;
 });
+
+// The sides of the match, for the picks beside nicknames.
+const { opponentImage } = useLogos();
+const { readKey: readPredictionKey } = usePredictions();
+const sideOf = (id) => {
+  const entry = id && props.match?.opponents?.find((o) => o.opponent?.id === id);
+  return entry ? { name: entry.opponent.name, short: teamLabel(entry), image: opponentImage(entry) } : null;
+};
 
 function nickHue(id) {
   let hash = 0;
@@ -484,6 +507,7 @@ async function submit() {
     mentions: collectMentions(body, mentionIndex.value),
     matchPhase: props.match?.status,
     replyTo: replyingTo.value?.id ?? null,
+    predictionKey: props.room.startsWith("match:") ? readPredictionKey() : undefined,
   });
   busy.value = false;
   if (!reply.ok) {
@@ -761,6 +785,45 @@ function errorText(code) {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   object-fit: cover;
   vertical-align: -1px;
+}
+
+.chat-pick {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+  align-items: center;
+  align-self: center;
+  padding: 0 7px 0 5px;
+  border: 1px solid var(--brj-flag-yellow);
+  border-radius: var(--brj-radius-pill);
+  background: color-mix(in srgb, var(--brj-flag-yellow) 22%, transparent);
+  font-size: 11px;
+  font-weight: var(--brj-weight-bold);
+  line-height: 18px;
+
+  img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+  }
+
+  &.is-hit {
+    border-color: var(--brj-flag-green);
+    background: color-mix(in srgb, var(--brj-flag-green) 18%, transparent);
+  }
+
+  &.is-miss {
+    border-color: var(--chat-border);
+    background: none;
+    opacity: 0.7;
+  }
+}
+
+/* Many logos are black. */
+[data-theme="dark"] .chat-pick img {
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--brj-white);
 }
 
 .chat-body {

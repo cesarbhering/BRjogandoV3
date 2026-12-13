@@ -181,6 +181,21 @@ const MIGRATIONS = [
     team_id  INTEGER NOT NULL
   ) WITHOUT ROWID;
   `,
+  // 12: predictions (server/predictions/store.js): one pick per visitor and match. voter is the hash of a random
+  // key only their browser has; no name or IP.
+  `
+  CREATE TABLE predictions (
+    match_id    INTEGER NOT NULL,  -- PandaScore match id
+    voter       TEXT NOT NULL,
+    side        INTEGER NOT NULL,  -- the opponent picked: a team id, or a player id in one-on-one games
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (match_id, voter)
+  ) WITHOUT ROWID;
+  CREATE INDEX predictions_voter ON predictions (voter, created_at);
+  CREATE INDEX predictions_created ON predictions (created_at);
+  `,
+  // 13: in a match's chat, the side the writer had predicted when they wrote (an opponent id), shown beside the nickname
+  `ALTER TABLE messages ADD COLUMN pick INTEGER;`,
 ];
 
 export function openChatDb(path) {
@@ -260,12 +275,12 @@ export function getReplyTarget(id, room) {
 }
 
 // client is the sender's { ip, userAgent, browser, os, device } (server/chat/client-info.js).
-export function insertMessage({ room, userId, body, mentions, matchPhase, replyToId, client = {} }) {
+export function insertMessage({ room, userId, body, mentions, matchPhase, replyToId, pick = null, client = {} }) {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO messages (room, user_id, body, mentions, match_phase, reply_to_id, created_at,
+      `INSERT INTO messages (room, user_id, body, mentions, match_phase, reply_to_id, pick, created_at,
                              ip, user_agent, browser, os, device)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       room,
@@ -274,6 +289,7 @@ export function insertMessage({ room, userId, body, mentions, matchPhase, replyT
       mentions.length ? JSON.stringify(mentions) : null,
       matchPhase,
       replyToId,
+      pick,
       Date.now(),
       client.ip ?? null,
       client.userAgent ?? null,
@@ -285,7 +301,7 @@ export function insertMessage({ room, userId, body, mentions, matchPhase, replyT
 }
 
 const MESSAGE_SELECT = `
-  SELECT m.id, m.room, m.body, m.mentions, m.match_phase, m.created_at,
+  SELECT m.id, m.room, m.body, m.mentions, m.match_phase, m.pick, m.created_at,
          u.id AS user_id, u.nickname, u.country,
          r.id AS reply_id, substr(r.body, 1, ${REPLY_PREVIEW_LENGTH + 1}) AS reply_body,
          ru.id AS reply_user_id, ru.nickname AS reply_nickname, ru.country AS reply_country
@@ -324,6 +340,7 @@ function toMessage(row) {
     body: row.body,
     mentions: row.mentions ? JSON.parse(row.mentions) : [],
     matchPhase: row.match_phase,
+    pick: row.pick,
     createdAt: row.created_at,
     user: { id: row.user_id, nickname: row.nickname, country: row.country },
     replyTo: row.reply_id

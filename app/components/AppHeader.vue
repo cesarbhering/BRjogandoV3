@@ -32,6 +32,7 @@
         </v-menu>
 
         <NuxtLinkLocale to="/times" class="nav-item" active-class="is-active">{{ $t("nav.teams") }}</NuxtLinkLocale>
+        <NuxtLinkLocale to="/palpites" class="nav-item" active-class="is-active">{{ $t("nav.predictions") }}</NuxtLinkLocale>
         <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" class="nav-item" active-class="is-active">{{ $t("nav.schedule") }}</NuxtLinkLocale>
         <NuxtLinkLocale :to="{ name: 'institutional-about' }" class="nav-item" active-class="is-active">{{ $t("nav.about") }}</NuxtLinkLocale>
         <NuxtLinkLocale :to="{ name: 'institutional-support' }" class="nav-item" active-class="is-active">{{ $t("nav.support") }}</NuxtLinkLocale>
@@ -100,6 +101,7 @@
         {{ game.name }}
       </NuxtLinkLocale>
       <NuxtLinkLocale to="/times" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.teams") }}</NuxtLinkLocale>
+      <NuxtLinkLocale to="/palpites" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.predictions") }}</NuxtLinkLocale>
       <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.schedule") }}</NuxtLinkLocale>
       <NuxtLinkLocale :to="{ name: 'institutional-about' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.about") }}</NuxtLinkLocale>
       <NuxtLinkLocale :to="{ name: 'institutional-support' }" class="mobile-nav-item" @click="drawer = false">{{ $t("nav.support") }}</NuxtLinkLocale>

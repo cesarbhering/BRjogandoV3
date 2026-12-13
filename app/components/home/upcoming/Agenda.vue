@@ -11,7 +11,7 @@
           <span class="dot" aria-hidden="true" />
           <!-- The entry opens the match (one spoken label); the bookmark sits on its top right. -->
           <div class="entry-wrap">
-          <a class="entry" :href="matchPath(v.id)" :aria-label="v.label" @click="openFromLink($event, v.id)">
+          <a class="entry" :href="matchPath(v.id)" :aria-label="v.label + pickSplitLabel(v.match)" @click="openFromLink($event, v.id)">
             <span class="teams">
               <span class="team" :class="{ 'is-short': v.teams[0].short.length <= SHORT }">
                 <span class="logo"><img v-if="v.teams[0].image" :src="v.teams[0].image" alt="" /><TeamInitials v-else :name="v.teams[0].name" /></span>
@@ -30,6 +30,7 @@
               <span v-if="v.sTier" class="tier">★ {{ $t("cards.sTier") }}</span>
               <img v-if="v.brazilian" src="~/assets/image/br-flag.svg" alt="" class="flag" />
             </span>
+            <PickSplit :match="v.match" />
           </a>
             <BookmarkButton :match="v.match" class="entry-bookmark" />
           </div>
@@ -42,6 +43,7 @@
 <script setup>
 const props = defineProps({ matches: { type: Array, required: true } });
 const view = useUpcomingView();
+const { pickSplitLabel } = usePickSplits();
 const { matchPath, openFromLink } = useMatchModal();
 
 // Slugs up to this long are always shown whole; a longer name (often a team without a slug, shown by its

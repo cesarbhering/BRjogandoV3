@@ -1,5 +1,8 @@
 <template>
   <div class="home">
+    <!-- Development only, at /?demo: tries out the highlighted match. -->
+    <ClientOnly v-if="HighlightDemo && 'demo' in route.query"><component :is="HighlightDemo" /></ClientOnly>
+
     <!-- HERO + GAME CARDS -->
     <HomeBanner
       size="hero"
@@ -11,6 +14,12 @@
     >
       <!-- Phones: a game picker (button + dropdown) instead of the big cards below. -->
       <div class="mobile-picker"><HomeGamePickerDropdown /></div>
+      <!-- Larger screens: the highlighted live match, when one earns it (shared/utils/highlight.js). -->
+      <template #aside>
+        <v-fade-transition mode="out-in">
+          <div v-if="highlight" :key="highlight.id" class="hero-highlight"><HomeLiveSpotlight :match="highlight" /></div>
+        </v-fade-transition>
+      </template>
     </HomeBanner>
     <div class="home-container game-row-wrap hide-on-mobile">
       <div class="game-row" role="group" :aria-label="$t('home.gamesLabel')">
@@ -75,7 +84,7 @@
 
     <!-- Not there at all while nothing is live, or nothing live passes the filters (owner, 2026-12-12). -->
     <v-expand-transition>
-      <div v-if="!gamesStore.loaded.running || liveMatches.length" class="live-section">
+      <div v-if="!gamesStore.loaded.running || (wide ? boardMatches : liveMatches).length" class="live-section">
         <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
           <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
           <!-- The board spans the whole window (not the content width), so big screens show more matches. -->
@@ -89,7 +98,7 @@
               <HomeLiveList :matches="liveMatches" />
             </div>
             <div class="live-wide hide-on-mobile">
-              <HomeLiveBoard :matches="liveMatches" />
+              <HomeLiveBoard v-if="boardMatches.length" :matches="boardMatches" :spotlight="!highlight" />
             </div>
           </template>
         </section>
@@ -177,10 +186,15 @@ import { gameSectionHash } from "~/utils/games";
 import { HERO_GAMES, findGame } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
 import { isSTier } from "~/utils/liveMatch";
+import { pickHighlight } from "#shared/utils/highlight";
 import { cancelSmoothScroll } from "~/utils/smoothScroll";
 import newsData from "~/data/news.json";
 
+// A constant in the production build, which then leaves the component out.
+const HighlightDemo = import.meta.dev ? defineAsyncComponent(() => import("~/components/dev/HighlightDemo.vue")) : null;
+
 const gamesStore = useGamesStore();
+const { width } = useDisplay();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -222,12 +236,15 @@ watch(hasSaved, (has) => !has && (showOnlyBookmarked.value = false));
 // The game filter lives in the URL (?game=slug), so the header menu can link to it.
 const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
 
+// The live matches in the section below the filters: without the one beside the banner.
+const listedLive = () => (wide.value ? notHighlighted : (list) => list)(brazilFilter(gamesStore.runningMatches));
+
 // Filtering scrolls to the game's live matches when it has some, to its upcoming matches otherwise.
 function toggleGame(slug) {
   const query = { ...route.query };
   if (selectedGame.value === slug) delete query.game;
   else query.game = slug;
-  router.replace({ query, hash: query.game ? gameSectionHash(query.game, brazilFilter(gamesStore.runningMatches)) : "#proximas-partidas" });
+  router.replace({ query, hash: query.game ? gameSectionHash(query.game, listedLive()) : "#proximas-partidas" });
 }
 
 const hasFilters = computed(() => showOnlyBrazilian.value || showOnlyBookmarked.value || !!selectedGame.value);
@@ -249,7 +266,7 @@ onMounted(() => {
     (loaded) => {
       if (!loaded) return;
       queueMicrotask(() => stopWatching());
-      const hash = gameSectionHash(selectedGame.value, brazilFilter(gamesStore.runningMatches));
+      const hash = gameSectionHash(selectedGame.value, listedLive());
       if (hash !== route.hash) router.replace({ query: route.query, hash });
     },
     { immediate: true }
@@ -271,11 +288,18 @@ const { matchViewers, watchViewers } = useViewers();
 let stopViewers = null;
 onMounted(() => (stopViewers = watchViewers()));
 onBeforeUnmount(() => stopViewers?.());
-const liveMatches = computed(() => {
-  const list = byGame(brazilFilter(gamesStore.runningMatches));
+const sortLive = (list) => {
   const byAudience = (matches) => matches.map((m) => [m, matchViewers(m) ?? -1]).sort((a, b) => b[1] - a[1]).map(([m]) => m);
   return [...byAudience(list.filter(isSTier)), ...byAudience(list.filter((match) => !isSTier(match)))];
-});
+};
+const liveMatches = computed(() => sortLive(byGame(brazilFilter(gamesStore.runningMatches))));
+
+// The match beside the banner: of everything live, whatever the filters say (they are below it), and then not
+// repeated in the board. Phones have no such place, so their list keeps it.
+const highlight = computed(() => pickHighlight(sortLive(gamesStore.runningMatches), { isBrazilian: (match) => hasBrazilianConnection(match), viewers: matchViewers }));
+const notHighlighted = (matches) => matches.filter((match) => match.id !== highlight.value?.id);
+const boardMatches = computed(() => notHighlighted(liveMatches.value));
+const wide = computed(() => width.value > 960);
 
 const upcomingMatches = computed(() => {
   return byGame(brazilFilter(gamesStore.upcomingMatches));
@@ -284,7 +308,6 @@ const upcomingMatches = computed(() => {
 // ---- Upcoming: load more ----------------------------------------------------
 // The grid starts with the cards beside the sidebar plus one full row under it, so the news below
 // isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
-const { width } = useDisplay();
 const SIDEBAR_ROWS = 6;
 const phone = computed(() => width.value <= 700);
 const gridColumns = computed(() => (width.value > 1279 ? 4 : width.value > 999 ? 3 : 2));
@@ -448,6 +471,13 @@ $gap: 24px;
   @media (min-width: 961px) {
     display: none;
   }
+}
+
+/* ---- The highlighted live match, beside the banner's text ---- */
+.hero-highlight {
+  width: clamp(400px, 44vw, 580px);
+  height: 284px;
+  margin: -28px 0 -12px; /* keeps clear of the game cards, and never makes the banner taller */
 }
 
 /* ---- Game cards, overlapping the bottom of the hero ---- */

@@ -24,6 +24,7 @@ import {
   parseMatchPhase,
   parseMentions,
 } from "../chat/validate";
+import { getPick, voterOf } from "../predictions/store.js";
 
 // Each user may send RATE_LIMIT_COUNT messages per RATE_LIMIT_WINDOW_MS.
 const RATE_LIMIT_COUNT = 5;
@@ -31,7 +32,7 @@ const RATE_LIMIT_WINDOW_MS = 10_000;
 
 export default defineNitroPlugin((nitroApp) => {
   const config = useRuntimeConfig();
-  openChatDb(config.chatDbPath);
+  const db = openChatDb(config.chatDbPath);
 
   const engine = new Engine();
   const io = new Server();
@@ -114,7 +115,11 @@ export default defineNitroPlugin((nitroApp) => {
       return { ok: true, ...listMessages(name, beforeId) };
     });
 
-    on("message:send", ({ room, body, mentions, matchPhase, replyTo }) => {
+    // In a match's chat, the side this visitor predicted. Read from what they really picked: the browser sends
+    // its prediction key, never the side. The key isn't kept with the message.
+    const pickFor = (room, key) => (room.startsWith("match:") ? getPick(db, Number(room.slice(6)), voterOf(key)) : null);
+
+    on("message:send", ({ room, body, mentions, matchPhase, replyTo, predictionKey }) => {
       const user = socket.data.user;
       if (!user) return { ok: false, error: "no_session" };
       const name = parseRoom(room);
@@ -137,6 +142,7 @@ export default defineNitroPlugin((nitroApp) => {
         mentions: parseMentions(mentions, text),
         matchPhase: parseMatchPhase(name, matchPhase),
         replyToId: reply.id,
+        pick: pickFor(name, predictionKey),
         client: socketClientInfo(socket.handshake, config.chatClientIpHeader),
       });
       io.to(name).emit("message:new", message);
