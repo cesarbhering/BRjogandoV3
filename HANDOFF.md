@@ -1,14 +1,53 @@
-# Handoff: sessions of 2026-12-10 to 2026-12-12
+# Handoff: sessions of 2026-12-10 to 2026-12-13
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
-behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the two sections
+behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the three sections
 below; the session logs after them are newest first.
 
-## Where things stand (2026-12-12)
+## Start here (2026-12-13)
 
-- **Branch `master`**, everything pushed to GitHub, including the session of 2026-12-12
-  (first in the logs below). If Coolify auto-deploys `master`, production has all
-  of it; otherwise deploy from Coolify. Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
+**Build 4 of the Android app is submitted for production on Google Play and waiting for Google's review.** Not public yet.
+
+- **What was sent**: version 4 (1.0), commit `18b359d`, full rollout, Brazil only, with the store page and the forms.
+  Managed publishing is off, so it goes live by itself once approved. Build 2 (Back button bug) was sent first and
+  replaced the same day. When last seen, Google's quick checks were running; the full review follows by itself.
+- **How to know it's live**: https://play.google.com/store/apps/details?id=br.com.brjogando.app opens (it was a 404 on
+  2026-12-13), or Play Console → "Visão geral da publicação". Officially up to 7 days or more; the account already has
+  another app in production, so it may be quicker. Don't send other changes meanwhile: they can restart the review.
+- **If Google rejects it**: the reason is in the Play Console and the owner's email. Texts and form answers: `store/google-play.md`.
+
+Next:
+
+1. **The first real notification** (still never tested, nor has any real device): the owner's Android tablet (charging on 2026-12-13) with build 4 from internal
+   testing (the owner was told to add build 4 there; not confirmed), following a team that plays that day.
+   `NUXT_FIREBASE_SERVICE_ACCOUNT` is in Coolify, and the site was deployed again on 2026-12-13. Each sending leaves a
+   `[push] … sent` line in Coolify's log.
+2. **For the next app version**: a match without X posts says "Nenhum post ainda. Compartilhe o primeiro!", but the app
+   can't add posts. Change the text when `isApp`.
+3. **After approval**: `assetlinks.json` on the site, so match links open the app (`MOBILE.md`, "To do").
+
+Done on 2026-12-13:
+
+- **Terms of use** (`app/pages/institutional/terms.vue`, commit `d97b889`, pushed and live, in the sitemap): site and app,
+  both languages. Written by an agent, not reviewed by a lawyer, without the company's legal name or CNPJ.
+- **Tablet screenshots** for the store, from the app in a browser (603×1072 and 810×1440 at 2x, so exactly 9:16).
+- The icon stays the "BR" mark with the arrow. The owner mentioned the site's flag icon; a change needs a new build.
+
+Committed but not pushed:
+
+- `../BRjogandoV3-app` (`mobile-app`): notes and the tablet screenshots. Every push starts a new build, so they can go with
+  the next app change. `mobile-app` has app-only changes that `master` doesn't; `master` has the terms page that `mobile-app` doesn't.
+- `master`: the same notes (`CLAUDE.md`, `HANDOFF.md`, `MOBILE.md`). A push deploys the site again, so they can go with the next change.
+
+Waiting on others: Google's review; Apple's review of the developer account. With the owner: the contato@brjogando.com.br
+mailbox (the terms, the privacy policy and the store page all point to it), the keys (`~/BRjogando-android-key` and the
+Firebase file in Downloads) into the password manager, whether the repository should be public. No dev server was left
+running: `npm run dev` (site, 3000), `npm run app:dev` in `../BRjogandoV3-app` (app, 3200).
+
+## Where things stand (2026-12-13)
+
+- **Branch `master`**: all code is pushed to GitHub and live. A push to `master` reaches production by
+  itself (seen on 2026-12-13: about 5 minutes). Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
   `YOUTUBE_API_KEY` in Coolify (the owner added them) for viewer counts; without them the counts
   simply don't show. The repository asks for
   pull requests on `master`, and the owner's account bypasses that.
@@ -318,9 +357,17 @@ Browser only, no account, no server part.
 Fixed on the way: bookmarks could be cleaned up against the server's partial upcoming list or an empty one
 after a failed request; now only against whole lists (`hasFullLists`), checked twice 30 s apart.
 
-The app plan agreed with the owner: 2) notifications from the server, by device and without accounts (10
-minutes before, live, final result, each with its own switch); 3) an app for Android and iPhone
-(Capacitor, branch `mobile-app`), first version without chat; 4) the stores.
+The rest of the app plan was built the same night: see the session of 2026-12-12 (night).
+
+## Session of 2026-12-12 (night): the phone app
+
+Details in `MOBILE.md` and in `CLAUDE.md` ("Phone app", "Notifications of the phone app").
+
+- **The app**: Capacitor 8, the same code built with `BRJ_APP=1`, its own screens and tabs, no chat, no X post form.
+- **Notifications**: server in `server/push/` (tests: `npm test`), Firebase for both phones, three switches in the app.
+- **Cloud build**: GitHub Actions builds, signs and tries the app on a virtual phone; no Android Studio on the Mac.
+- **Icon, opening screen, store listing**; EA FC and StarCraft II art replaced because of rights.
+- Merged into `master` (`c73d6fd`), pushed and live: `PUT /api/push/device` answers on the site.
 
 ## Session of 2026-12-12: phone motion, filters, logos
 

@@ -64,7 +64,7 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
   none). Unregister it in DevTools → Application.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
 
-## Phone app: where it stands (2026-12-12)
+## Phone app: where it stands (2026-12-13)
 
 Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. Worked on in the branch
 `mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`, and merged into `master` for its server part.
@@ -72,20 +72,26 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
+- **On Google Play: build 4 (`18b359d`) is awaiting Google's review for production (sent 2026-12-13)**, Brazil only. It goes
+  live by itself once approved. Don't send other changes meanwhile unless something is broken: they can restart the
+  review. Never go back to build 2: its Back button leaves the app when a match was opened by a link or a notification.
 - **Done**: the app's screens (matches, results, saved, news, settings); following teams; the notifications
-  server (`server/push/`) and the app's side of it (`app/mobile/push.js`), tested together in a browser with a
-  stand-in for Firebase, never yet with the real one or on a phone.
+  server (`server/push/`), live on the site; the app's side of it (`app/mobile/push.js`). On GitHub's virtual phone the
+  app opens, shows the live matches and opens a match from a link.
+- Turning notifications on and off with the real Firebase passed on GitHub's virtual phone (build 4).
+- **Never tested yet**: receiving a notification, and any real device. The owner is preparing an Android tablet for it.
 - **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
   config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
   Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
 - **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
   (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
 - **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
-- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` (base64 of the service account file), to be set in Coolify
-  when the server part is deployed. The owner keeps the file; never read it, print it or put it in git.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file). Set by
+  the owner (2026-12-12); a variable only counts from the next deploy or restart. No real notification has been sent
+  yet, so it isn't proven to work. The owner keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
-- **Next**: what `MOBILE.md` lists under "To do"; publishing on Google Play first, as fast as possible (owner).
+- **Next**: the first real notification, then what `MOBILE.md` lists under "To do".
 - The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by

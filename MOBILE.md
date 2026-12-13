@@ -79,10 +79,11 @@ it opens the app on a virtual phone, with screenshots in the run's `virtual-phon
 
 ## To do
 
-1. The owner: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify; `scripts/app-signing.sh`; create the app in the Play Console and
-   upload the `.aab`; a working contato@brjogando.com.br.
+1. Google Play: build 4 is awaiting Google's review for production (sent 2026-12-13) and goes live by itself once
+   approved. Details in `HANDOFF.md`, "Start here". The owner: a working contato@brjogando.com.br
+   (`NUXT_FIREBASE_SERVICE_ACCOUNT` is already in Coolify).
 2. Match links opening the app: `assetlinks.json` (needs the signing certificate from the Play Console) and
    `apple-app-site-association` on the site.
-3. Nobody has used it on a real phone yet: notifications, back button, notch, share sheet.
+3. Nobody has used it on a real device yet: notifications (first test: the owner's Android tablet), back button, notch, share sheet.
 4. iPhone, after Apple approves: in Xcode, Signing & Capabilities → add Push Notifications (not added yet, because an
    unapproved account can't sign an app with it), and the `.p8` key in Firebase.
