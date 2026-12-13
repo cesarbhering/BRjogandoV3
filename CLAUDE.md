@@ -129,7 +129,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
     cached: head-to-head 1 h, players 1 h, rosters 1 h, team pages 12 h, finished match summaries 24 h, road to the
     title 1 min while live / 5 min / 6 h when over, a single match 1 min (and never again once it
     ended: it's archived). Any new call must be cached too.
-- **"Brazilian"** means a team with a Brazilian player (`nationality` BR) or location BR, or a
+- **"Brazilian"** means a team with a Brazilian player (`nationality` BR; in Counter-Strike, one in Valve's squad when Valve lists the team) or location BR, or a
   Brazilian player in a one-on-one game (`server/live/brazil.js`). So an international team with one
   Brazilian player counts (G2 Valorant, for example).
 - **Arena of Valor** comes from PandaScore as "King of Glory" (`kog`, Honor of Kings): `server/live/game.js`
@@ -399,8 +399,27 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   refused us after about seven in a row. CC BY-SA 3.0: the credit must link to it and to the licence. Champion names and
   pictures are Riot's Data Dragon. No live data: LoL's live feed is undocumented, so we don't use it.
 - CS2 and Valorant have no free source we trust.
-- **PUBG and fighting games aren't on the site.** PandaScore lists PUBG, but its matches end in 2020; it has no fighting games. They
-  would need their own source of matches (PUBG's official API; start.gg) and, for PUBG, a page for 16 teams at once.
+- **PUBG isn't on the site**: PandaScore lists it, but its matches end in 2020, and 16 teams at once don't fit a site made for two sides.
+
+### Fighting games: Street Fighter 6 and Tekken 8 (2026-12-13)
+
+- From **start.gg** (`server/utils/startgg.js`; `STARTGG_TOKEN`, expires after a year; without it they're simply absent). PandaScore has none.
+  `server/live/fighting.js` turns its sets into matches in PandaScore's shape, which join the same lists, so cards, modal, chat, predictions
+  and archive treat them like StarCraft's. Their ids start at 900,000,000,000 (`shared/utils/fighting.js`): **never ask PandaScore about those**.
+- **Only S-tier and A-tier events** (owner). start.gg has no tiers: ours are in `tierOf` (`fightingMatch.js`), by name and size, from a year of events. S: Evo,
+  Capcom Cup, Tekken World Tour finals, Esports World Cup, Combo Breaker. A: known majors, in-person events with 256+ players, World Warrior in
+  Brazil or with 256+, Battle Coliseum and Treta. Online weeklies never. A new big event that's missing: add its name there.
+- Of each event: the top 8, and abroad every match of a Brazilian. Nationality is what players say on start.gg; `BRAZILIAN_PLAYERS` is for those who don't.
+- Matches seldom have a time, so few are "upcoming": the game's page lists the coming tournaments instead. A match shows as live only
+  if the organisers start it on start.gg. Once per installation the last 300 days' results go to the archive (`.data/live/fighting-seeded.json`).
+- Their terms: credit start.gg wherever its data shows (`MatchSource`, the footer), no gambling, only the data we need. 80 requests a minute, 1,000
+  objects each. Their filter by two players doesn't work: `fightingHeadToHead` reads one's last matches and picks the other.
+- The artwork is ours (`scripts/fighting-art.mjs`), nothing of the publishers'.
+
+### Streams added by the admin (2026-12-13)
+
+- `/admin`, "Transmissões": a link for one match or a whole league (many Brazilian streams aren't official). `server/live/streams.js` adds them to the match's own
+  `streams_list` when it's served, so they show in the modal, the "watch" buttons and the match page, and their viewers are counted.
 
 ### Code style
 
@@ -443,3 +462,4 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a Confidential Twitch app (viewer counts) |
 | `KICK_API_KEY` | `<client id>:<client secret>` of a Kick app (viewer counts) |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 key (viewer counts) |
+| `STARTGG_TOKEN` | start.gg token (fighting games); expires after a year |

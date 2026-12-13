@@ -30,6 +30,9 @@
         <p>{{ $t("footer.rights", { year: new Date().getFullYear() }) }}</p>
         <!-- Required by the GeoLite2 license (chat flags come from server/chat/geo.js). Keep the wording. -->
         <p class="footer-attribution">
+          {{ $t("footer.startgg") }} <a href="https://www.start.gg" target="_blank" rel="noopener">start.gg</a>.
+        </p>
+        <p class="footer-attribution">
           This product includes GeoLite2 data created by MaxMind, available from
           <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a>.
         </p>

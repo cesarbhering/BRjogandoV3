@@ -10,6 +10,9 @@ export const FEATURED_GAMES = [
   // Orange is used for Dota 2 in the home design; it is not one of the named palette colors.
   { slug: "dota-2", page: "dota-2", name: "Dota 2", color: "#ff9a04" },
   { slug: "r6-siege", page: "rainbow-six-siege", name: "Rainbow Six", color: "var(--brj-flag-green)" },
+  // From start.gg, not PandaScore (server/live/fighting.js); the slugs are ours. tournaments: their page lists them.
+  { slug: "street-fighter-6", page: "street-fighter-6", name: "Street Fighter 6", color: "#ff5a1f", hero: false, tournaments: true },
+  { slug: "tekken-8", page: "tekken-8", name: "Tekken 8", color: "#d7141f", hero: false, tournaments: true },
   { slug: "ow", page: "overwatch-2", name: "Overwatch 2", color: "var(--brj-alt-yellow)", hero: false },
 ];
 

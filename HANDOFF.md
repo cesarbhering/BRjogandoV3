@@ -35,7 +35,9 @@ Next:
 3. Post-match recap. Dota 2 game by game and live (OpenDota), and what a playoff match is worth: **done and pushed on
    2026-12-13**. Next for Dota: each player's numbers live, from Valve's Web API, when the owner has the Steam key. LoL (Leaguepedia): **done and pushed on 2026-12-13**. Still to do: highlights from official
    YouTube channels (1 quota unit per channel check).
-4. Weekly summary of followed teams and "add to calendar".
+4. Fighting games (start.gg, S and A tier only) and streams added in `/admin`: **done and pushed on 2026-12-13**. The start.gg token was
+   pasted in a chat on 2026-12-13: the owner should make a new one (Coolify and `~/.zshrc`).
+5. Weekly summary of followed teams and "add to calendar".
 
 Ruled out: GRID (commercial plans), FACEIT (its own platform), scraping HLTV. No free source for CS2 or Valorant player stats.
 

@@ -27,7 +27,8 @@ export function streamChannel(url) {
     const parts = pathname.split("/").filter(Boolean);
     if (/youtu\.be$/.test(hostname) || ["watch", "live", "embed", "shorts"].includes(parts[0])) return null;
     const index = ["station", "channel", "c", "user"].includes(parts[0]) ? 1 : 0;
-    return parts[index] ? decodeURIComponent(parts[index]) : null;
+    const channel = parts[index] ? decodeURIComponent(parts[index]) : null;
+    return /^UC[\w-]{22}$/.test(channel || "") ? null : channel; // YouTube's code for a channel, not a name
   } catch {
     return null;
   }

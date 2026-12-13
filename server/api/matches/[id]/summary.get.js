@@ -5,6 +5,8 @@
 // (those endpoints answer 403). A finished match never changes, so it is cached for a day, and an
 // archived one (server/live/archive.js) costs no request at all.
 import { parseId } from "../../../match-posts";
+import { isFightingId } from "#shared/utils/fighting";
+import { getMetMatch } from "../../../live/fighting";
 import { getArchivedMatch } from "../../../live/archive";
 import { withGame } from "../../../live/game";
 
@@ -22,6 +24,9 @@ export default defineEventHandler(async (event) => {
   const archived = getArchivedMatch(id);
   if (archived) return { match: toSummary(archived) };
 
+  const met = getMetMatch(id);
+  if (met) return { match: toSummary(met) };
+  if (isFightingId(id)) throw createError({ statusCode: 404, statusMessage: "Match not found" });
   const match = await pandascore(`/matches/${id}`).catch((error) => {
     if (error.status === 404) throw createError({ statusCode: 404, statusMessage: "Match not found" });
     throw createError({ statusCode: 502, statusMessage: `PandaScore: ${error.message}` });

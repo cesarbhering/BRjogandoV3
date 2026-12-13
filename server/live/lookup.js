@@ -10,6 +10,8 @@ import { isBrazilianMatch } from "./brazil";
 import { withGame } from "./game";
 import { withCountries } from "./countries";
 import { archiveMatch, getArchivedMatch } from "./archive";
+import { withStreams } from "./streams";
+import { isFightingId } from "#shared/utils/fighting";
 import { rememberTeams } from "./teams";
 
 const CACHE_MS = 60 * 1000;
@@ -22,7 +24,8 @@ export async function findMatch(id) {
   const live = getMatch(id);
   if (live) return live;
   const archived = getArchivedMatch(id);
-  if (archived) return archived;
+  if (archived) return withStreams(archived);
+  if (isFightingId(id)) throw new PandaScoreError(404, "fighting match"); // not PandaScore's: the lists and the archive are all there is
   let hit = cache.get(id);
   if (!hit || Date.now() - hit.at >= hit.ttl) {
     hit = { at: Date.now(), ttl: CACHE_MS, promise: pandascore(`/matches/${id}`) };
@@ -33,7 +36,7 @@ export async function findMatch(id) {
     const match = await hit.promise;
     archiveMatch(match); // an old match is asked of PandaScore once, then answered from the archive
     rememberTeams([match]);
-    return { ...withCountries(withGame(match)), brazilian: isBrazilianMatch(match) };
+    return { ...withStreams(withCountries(withGame(match))), brazilian: isBrazilianMatch(match) };
   } catch (error) {
     if (error.status === 404) hit.ttl = UNKNOWN_MS; // keep the rejected promise: answer 404 from memory
     else cache.delete(id); // a passing failure (timeout, 5xx) is retried next time

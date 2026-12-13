@@ -145,7 +145,8 @@
           </v-expand-transition>
 
           <!-- Lineups -->
-          <ModalsMatchSection class="block lineups-block" :start-open="false" :title="$t('matchView.tabLineups')">
+          <!-- One against one has no lineups. -->
+          <ModalsMatchSection v-if="!d.teams.value[0].isPlayer" class="block lineups-block" :start-open="false" :title="$t('matchView.tabLineups')">
             <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
             <div v-else class="lineups">
               <div v-for="index in [0, 1]" :key="index" class="lineup">
@@ -189,6 +190,8 @@
           <ModalsMatchSection class="block" :title="$t('match.relevantLinks')">
             <ModalsMatchLinks :match-info="d.match.value" :mobile="mobile" />
           </ModalsMatchSection>
+
+          <MatchSource :match="d.match.value" />
         </div>
 
         <!-- Live chat. Beside the column on desktop; on phones it sits above the lineups (CSS order) and

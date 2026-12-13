@@ -166,6 +166,7 @@ own; without its key, its streams just show no count:
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a **Confidential** app at dev.twitch.tv (no OAuth redirect needed; any `https://localhost` works). |
 | `KICK_API_KEY` | `<client id>:<client secret>` of an app in Kick's Settings → Developer (scope "Read channel information"). |
 | `YOUTUBE_API_KEY` | A YouTube Data API v3 key from Google Cloud. Free quota 10,000 units a day; the job keeps searches under 6,000. |
+| `STARTGG_TOKEN` | start.gg token, for the fighting games; expires after a year |
 
 Already set by the image, change only if you know why:
 

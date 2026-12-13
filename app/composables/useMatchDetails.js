@@ -102,7 +102,7 @@ export function useMatchDetails(matchRef) {
         const { platform, icon } = streamPlatform(stream.raw_url);
         return {
           url: stream.raw_url,
-          channel: streamChannel(stream.raw_url),
+          channel: stream.name || streamChannel(stream.raw_url),
           language: stream.language,
           official: stream.official,
           main: stream.main,

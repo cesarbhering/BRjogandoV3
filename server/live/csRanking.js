@@ -97,6 +97,9 @@ async function refreshRanking() {
 /** A team's row in the newest standings ({ rank, name, players: [nickname] }), or null. */
 export const standingOf = (team) => findInStandings(ranking?.teams, team);
 
+/** Changes when there are new standings. */
+export const rankingDate = () => ranking?.date || null;
+
 /** { rank, moved (places gained, negative when lost, null when it wasn't ranked), date, url } or null. */
 export function rankOf(team) {
   const row = standingOf(team);

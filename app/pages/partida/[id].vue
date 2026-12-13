@@ -111,6 +111,8 @@
       </dl>
     </section>
 
+    <MatchSource :match="match" />
+
     <NuxtLinkLocale to="/" class="back">← {{ $t("matchPage.allMatches") }}</NuxtLinkLocale>
   </v-container>
 </template>

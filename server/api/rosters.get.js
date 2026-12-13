@@ -5,12 +5,14 @@
 // in the order asked, whatever order PandaScore used. Archived matches carry the lineup they were
 // played with instead (match.lineups, server/live/archive.js), and the modal doesn't ask here.
 import { parseId } from "../match-posts";
+import { isFightingId } from "#shared/utils/fighting";
 import { getRosters } from "../live/rosters";
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const [videogame, a, b] = [parseId(query.videogame), parseId(query.a), parseId(query.b)];
   if (!videogame || !a || !b) throw createError({ statusCode: 400, statusMessage: "videogame, a and b are needed" });
+  if (isFightingId(a) || isFightingId(b)) return { data: [null, null] }; // players, and not PandaScore's
   try {
     const data = await getRosters(videogame, a, b);
     setHeader(event, "cache-control", "public, max-age=600");

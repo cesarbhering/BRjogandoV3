@@ -155,6 +155,10 @@ function videoGameImage(videogameName) {
       return new URL("~/assets/image/mobileLegendsBg.webp", import.meta.url);
     case "LoL Wild Rift":
       return new URL("~/assets/image/wildRiftBg.webp", import.meta.url);
+    case "Street Fighter 6":
+      return new URL("~/assets/image/streetFighter6Bg.webp", import.meta.url);
+    case "Tekken 8":
+      return new URL("~/assets/image/tekken8Bg.webp", import.meta.url);
     case "StarCraft Brood War":
       return new URL("~/assets/image/broodWarBg.webp", import.meta.url);
     default:

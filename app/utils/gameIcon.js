@@ -24,6 +24,9 @@ export function gameIcon(videogameName) {
       return 'mdi:fire';
     case 'rocket league':
       return 'brj:rocket-league'; // app/assets/icons/rocket-league.svg, registered in app/plugins/iconify.js
+    case 'street fighter 6':
+    case 'tekken 8':
+      return 'mdi:boxing-glove';
     case 'fortnite':
       return 'simple-icons:epicgames';
     case 'call of duty':

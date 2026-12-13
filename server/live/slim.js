@@ -10,5 +10,6 @@ export const slim = (m) => ({
   serie: pick(m.serie, ["id", "name", "full_name"]),
   tournament: pick(m.tournament, ["id", "name", "tier", "type", "country"]),
   opponents: (m.opponents || []).map((o) => ({ type: o.type, opponent: pick(o.opponent, ["id", "name", "acronym", "image_url", "location", "nationality"]) })),
-  streams_list: (m.streams_list || []).map((s) => pick(s, ["raw_url", "language", "official", "main"])),
+  ...(m.source ? { source: m.source } : {}),
+  streams_list: (m.streams_list || []).map((s) => pick(s, ["raw_url", "name", "language", "official", "main"])),
 });

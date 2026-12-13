@@ -15,7 +15,7 @@ const ROUNDS = [
 
 /** A key of i18n stakes.*, or null outside playoffs: title, third, out, lower, final, semifinal, quarterfinal, playoffs. */
 export function stakeOf(match) {
-  if (!/play-?offs?/i.test(match?.tournament?.name || "")) return null;
+  if (!/play-?offs?|^top \d+$/i.test(match?.tournament?.name || "")) return null; // "Top 8": fighting games
   const round = match.name?.includes(":") ? match.name.split(":")[0] : "";
   return ROUNDS.find(([pattern]) => pattern.test(round))?.[1] || "playoffs";
 }

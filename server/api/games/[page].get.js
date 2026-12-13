@@ -1,5 +1,6 @@
 // One game's matches, for its page (/jogos/<page>, pages/jogos/[game].vue):
-// GET /api/games/<page> -> { game, running, upcoming, past }
+// GET /api/games/<page> -> { game, running, upcoming, past, tournaments? }
+// tournaments: the coming ones, for fighting games, whose matches seldom have a time (server/live/fighting.js).
 //
 // running and upcoming come from the live lists (upcoming: the next UPCOMING_MAX); past joins the
 // recent results in the lists with the archive (server/live/archive.js), newest first. From memory and
@@ -8,6 +9,7 @@ import { findGameByPage } from "#shared/utils/games";
 import { getList } from "../../live/matches";
 import { listArchivedByGame } from "../../live/archive";
 import { slim } from "../../live/slim";
+import { listTournaments } from "../../live/fighting";
 
 const UPCOMING_MAX = 30;
 const PAST_MAX = 15;
@@ -27,6 +29,7 @@ export default defineEventHandler((event) => {
     game: { slug: game.slug, page: game.page, name: game.name },
     running: ofGame("running").map(slim),
     upcoming: ofGame("upcoming").slice(0, UPCOMING_MAX).map(slim),
+    ...(game.tournaments ? { tournaments: listTournaments(game.slug) } : {}),
     past: [...past.values()].sort((a, b) => endOf(b) - endOf(a)).slice(0, PAST_MAX).map(slim),
   };
 });

@@ -32,7 +32,7 @@ export function liveView(match, { opponentImage, locale }) {
 
   // The stream the "watch" button opens: the one the modal highlights.
   const raw = pickPrimaryStream((match.streams_list || []).filter((s) => s.raw_url), locale);
-  const stream = raw ? { url: raw.raw_url, channel: streamChannel(raw.raw_url), ...streamPlatform(raw.raw_url) } : null;
+  const stream = raw ? { url: raw.raw_url, channel: raw.name || streamChannel(raw.raw_url), ...streamPlatform(raw.raw_url) } : null;
 
   return {
     sides,

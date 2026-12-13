@@ -208,6 +208,17 @@ const MIGRATIONS = [
     PRIMARY KEY (match_id, position)
   ) WITHOUT ROWID;
   `,
+  // 15: streams the admin adds to a match or a whole league (server/live/streams.js)
+  `
+  CREATE TABLE custom_streams (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope       TEXT NOT NULL,      -- match | league
+    target_id   INTEGER NOT NULL,   -- match id or league id
+    url         TEXT NOT NULL,
+    language    TEXT NOT NULL,      -- pt | en | es
+    created_at  INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openChatDb(path) {
@@ -215,7 +226,8 @@ export function openChatDb(path) {
   const file = resolve(path);
   mkdirSync(dirname(file), { recursive: true });
   db = new DatabaseSync(file);
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  // busy_timeout: waits for another writer (a backup, a script) instead of failing at once.
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   migrate(db);
   return db;
 }
