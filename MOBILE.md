@@ -77,6 +77,14 @@ it opens the app on a virtual phone, with screenshots in the run's `virtual-phon
   `~/BRjogando-android-key` and sets the GitHub secrets. The repository is **public**: keys only as secrets.
 - Icons, opening screens and store images: `node scripts/app-icons.mjs`. Texts and form answers: `store/google-play.md`.
 
+## On the website, not in the app yet
+
+New features go to the website first (owner, 2026-12-13). For a later version, after the first one is public:
+
+- **Team pages** (`/times`, `/times/<slug>`): needs screens in `app/mobile/pages/`, then `TeamLink` can link there (it shows plain text when
+  `isApp`). The data is ready: `/api/teams` and `/api/teams/<slug>`.
+- Counter-Strike squads from Valve already reach the app: they come in `/api/rosters`.
+
 ## To do
 
 1. Google Play: build 4 is awaiting Google's review for production (sent 2026-12-13) and goes live by itself once

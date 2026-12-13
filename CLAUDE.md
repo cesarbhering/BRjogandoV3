@@ -27,15 +27,15 @@ app/components/modals/   MatchModal (the match modal), MatchModalHost, PlayerCar
 app/composables/         useMatchDetails (all match modal logic), useMatchModal (?match= in the URL),
                          useChat, useChatWindow (detached chat windows), useDarkMode, useLocaleSwitch
 app/components/home/live/ Board (desktop live matches), Tile (its tiles), List (phones, game pages)
-app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]),
+app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]), times (+ [slug]),
                          institutional/*
 app/utils/               liveMatch (what live cards show), streamInfo (stream platform, channel,
                          highlighted stream), games (art, colours), brazil, schedule…
-server/api/              matches (lists), matches/[id] (+ posts, links, summary, page), rosters,
+server/api/              matches (lists), matches/[id] (+ posts, links, summary, page), rosters, teams (+ [slug]),
                          tournaments/[id]/road, head-to-head, players/[id], news, games, viewers, admin/*
 server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilian ids), store.js (.data/live/),
                          archive.js (matches that ended), rosters.js (roster cache), lookup.js (one match),
-                         viewers.js (stream audiences)
+                         viewers.js (stream audiences), teams.js (team pages), csRanking.js + csSquads.js (Valve)
 server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
 server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
 server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
@@ -63,6 +63,15 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
   `localhost:3000` by another project (the dev log shows requests for `/service-worker.js`; we have
   none). Unregister it in DevTools → Application.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
+
+## Web first, then the app (owner, 2026-12-13)
+
+New features are built for the website first, because it's simpler to test and maintain; the app follows later, in a
+version of its own, once its first version is public. Until then:
+
+- A shared component that gets a web-only feature checks `isApp` (as `TeamLink` does), so the app's build still works.
+- Don't change an API answer in a way that breaks the app version on people's phones: add fields, don't rename or remove.
+- Write what the app is missing in `MOBILE.md`, "On the website, not in the app yet".
 
 ## Phone app: where it stands (2026-12-13)
 
@@ -116,7 +125,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
     shows the host country for LAN and hybrid events only (for online ones it's the organiser's).
   - Budget: the list jobs use about 150/h (poll every 30 s while something is live, 90 s otherwise;
     full refresh every 10 min; Brazilian discovery about 35 requests a day). Visitor routes are
-    cached: head-to-head 1 h, players 1 h, rosters 1 h, finished match summaries 24 h, road to the
+    cached: head-to-head 1 h, players 1 h, rosters 1 h, team pages 12 h, finished match summaries 24 h, road to the
     title 1 min while live / 5 min / 6 h when over, a single match 1 min (and never again once it
     ended: it's archived). Any new call must be cached too.
 - **"Brazilian"** means a team with a Brazilian player (`nationality` BR) or location BR, or a
@@ -323,6 +332,22 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   with the archive), server-rendered, with answer sentences and JSON-LD. The header's "Jogos" menu
   leads there; the logo goes to `/`. The old `/institutional/games` 301-redirects to `/jogos`.
 - `/api/games/<page>` slims the match objects (the page was ~140 KB before); keep new fields lean.
+
+### Team pages (2026-12-13)
+
+- `/times` lists the Brazilian teams by game; `/times/<slug>` is one team: next matches, squad, last 20 results, news and,
+  in Counter-Strike, its world ranking. PandaScore has one team per organisation and game, so FURIA has several pages.
+  Names link there through `TeamLink` (modal, match page, followed teams).
+- `server/live/teams.js`: tables `teams` and `team_slugs` (an old address redirects). Only teams seen in a match have a page;
+  an unknown one is a 404 without asking PandaScore. Two requests per team, at most every 12 h, 100 teams an hour. Once per
+  installation it also looks up who played in the last 120 days (about 50 requests; `.data/live/teams-seeded.json`).
+- Indexed only when Brazilian, like matches. The sitemap has the ones that played in the last 120 days.
+- **Counter-Strike squads come from Valve, PandaScore only as the fallback** (owner, 2026-12-13): `server/live/csSquads.js`, used by
+  the team pages and by every roster (`rosters.js`: modal, match pages, archive). PandaScore still gives photos, names
+  and flags. PandaScore lists coaches as players, which pushed a real one out of the modal's five.
+- The ranking and the squads are Valve's Regional Standings on GitHub (`server/live/csRanking.js`), published about monthly and
+  checked once a day. The repository has no license: show positions and squads only, and credit Valve.
+- `npm test` also runs `tests/teams.test.mjs` (reading Valve's file, matching teams).
 
 ### Code style
 

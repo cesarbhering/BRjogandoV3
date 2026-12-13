@@ -19,6 +19,7 @@ import { findTeamCountries, withCountries } from "./countries";
 import { readJson, writeJson } from "./store";
 import { archiveMatch } from "./archive";
 import { getRosters, peekRosters, rosterKeyOf } from "./rosters";
+import { rememberTeams } from "./teams";
 
 const REFRESH_MS = 10 * 60 * 1000;
 const POLL_FAST_MS = 30 * 1000;
@@ -180,6 +181,7 @@ export async function refresh() {
     if (replace("past", past.filter((m) => m.status === "finished"))) changed.add("past");
     running.forEach(loadLineupsOf);
     past.forEach(archiveMatch);
+    rememberTeams([...running, ...upcoming, ...past]);
     // Not awaited either; the lists get a new version if it finds something.
     findTeamCountries([...running, ...upcoming, ...lists.past.values()]).then(
       (found) => found && bump(new Set(["running", "upcoming", "past"]))
@@ -209,6 +211,7 @@ export async function poll() {
     const touched = new Set();
     // Oldest change first, so the newest version of a match is the one that stays.
     for (const match of fresh.reverse()) for (const occurrence of place(match)) touched.add(occurrence);
+    rememberTeams(fresh);
     prunePast();
     bump(touched);
   } catch (error) {

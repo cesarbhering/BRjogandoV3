@@ -57,6 +57,11 @@ export async function ensureBrazilianIds() {
   if (!teamIds.size) await refreshing;
 }
 
+/** The ids of every Brazilian team, playing lately or not. */
+export function brazilianTeamIds() {
+  return [...teamIds];
+}
+
 export function isBrazilianTeam(id) {
   return teamIds.has(id);
 }

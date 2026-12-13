@@ -26,6 +26,17 @@ Next:
    can't add posts. Change the text when `isApp`.
 3. **After approval**: `assetlinks.json` on the site, so match links open the app (`MOBILE.md`, "To do").
 
+**New features: website first, the app later** (owner). The plan, from research into free data and what makes people come back:
+
+1. Team pages with the CS2 ranking: **done and pushed on 2026-12-13**. Details in `CLAUDE.md`, "Team pages".
+2. Predictions ("palpites"): pick the winner, see what others chose, hear if you were right. No accounts, money, prizes
+   or betting links. Stored on the server, so the privacy policy changes first (and Google's data safety form when the app gets it).
+3. Post-match recap: highlights from official YouTube channels (1 quota unit per channel check); then picks and bans for LoL
+   (Leaguepedia's API, CC BY-SA, credit it) and Dota 2 (OpenDota, 3,000 requests a day, 60 a minute, seen in its answers).
+4. Weekly summary of followed teams and "add to calendar".
+
+Ruled out: GRID (commercial plans), FACEIT (its own platform), scraping HLTV. No free source for CS2 or Valorant player stats.
+
 Done on 2026-12-13:
 
 - **Terms of use** (`app/pages/institutional/terms.vue`, commit `d97b889`, pushed and live, in the sitemap): site and app,

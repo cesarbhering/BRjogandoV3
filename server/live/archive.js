@@ -123,3 +123,9 @@ export function listArchivedByGame(videogame, limit) {
     return [];
   }
 }
+
+/** Every archived match, one at a time (to fill the teams table the first time, server/live/teams.js). */
+export function* eachArchivedMatch() {
+  for (const { data } of db().prepare("SELECT data FROM match_snapshots ORDER BY begin_at").iterate())
+    yield JSON.parse(inflateSync(data).toString("utf8")).match;
+}

@@ -157,6 +157,30 @@ const MIGRATIONS = [
     PRIMARY KEY (match_id, event)
   ) WITHOUT ROWID;
   `,
+  // 11: the teams seen in matches, for their pages (server/live/teams.js). No visitor data in here.
+  // team_slugs keeps every address a team has had, so old links still find it.
+  `
+  CREATE TABLE teams (
+    team_id       INTEGER PRIMARY KEY,         -- PandaScore team id (one per organisation and game)
+    slug          TEXT NOT NULL,               -- its page: /times/<slug>
+    name          TEXT NOT NULL,
+    acronym       TEXT,
+    image         TEXT,
+    country       TEXT,
+    videogame_id  INTEGER,
+    videogame     TEXT,                        -- PandaScore slug (cs-go, valorant, …)
+    videogame_name TEXT,
+    last_match_at INTEGER NOT NULL DEFAULT 0,  -- ms, the latest match it was seen in
+    players       TEXT,                        -- JSON, the squad; NULL until its page was asked for
+    result_ids    TEXT,                        -- JSON, its latest finished matches (in match_snapshots)
+    loaded_at     INTEGER NOT NULL DEFAULT 0   -- ms, when players and result_ids were read
+  );
+  CREATE INDEX teams_last_match ON teams (last_match_at);
+  CREATE TABLE team_slugs (
+    slug     TEXT PRIMARY KEY,
+    team_id  INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  `,
 ];
 
 export function openChatDb(path) {

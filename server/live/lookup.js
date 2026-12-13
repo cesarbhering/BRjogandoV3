@@ -10,6 +10,7 @@ import { isBrazilianMatch } from "./brazil";
 import { withGame } from "./game";
 import { withCountries } from "./countries";
 import { archiveMatch, getArchivedMatch } from "./archive";
+import { rememberTeams } from "./teams";
 
 const CACHE_MS = 60 * 1000;
 const UNKNOWN_MS = 10 * 60 * 1000;
@@ -31,6 +32,7 @@ export async function findMatch(id) {
   try {
     const match = await hit.promise;
     archiveMatch(match); // an old match is asked of PandaScore once, then answered from the archive
+    rememberTeams([match]);
     return { ...withCountries(withGame(match)), brazilian: isBrazilianMatch(match) };
   } catch (error) {
     if (error.status === 404) hit.ttl = UNKNOWN_MS; // keep the rejected promise: answer 404 from memory

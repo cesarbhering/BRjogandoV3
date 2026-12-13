@@ -9,7 +9,7 @@
           <img v-if="team.image || team.country" :src="teamLogoThumb(team.image, team.country)" alt="" />
           <TeamInitials v-else :name="team.name" />
         </span>
-        <span class="followed-name">{{ team.name }}</span>
+        <TeamLink :slug="team.type === 'player' ? null : team.slug" class="followed-name">{{ team.name }}</TeamLink>
         <span v-if="team.game?.name" class="followed-game">{{ team.game.name }}</span>
         <button
           type="button"

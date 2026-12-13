@@ -20,6 +20,7 @@ export function useMatchDetails(matchRef) {
       return opponent
         ? {
             id: opponent.id,
+            slug: opponent.slug || null, // its page's address (TeamLink); players have none
             name: opponent.name,
             acronym: opponent.acronym || opponent.name,
             imageUrl: opponent.image_url,
@@ -27,7 +28,7 @@ export function useMatchDetails(matchRef) {
             country: (entry.type === "Player" ? opponent.nationality : opponent.location) || null,
             isPlayer: entry.type === "Player",
           }
-        : { id: null, name: t("match.tbd"), acronym: t("match.tbd"), imageUrl: null, location: null, country: null, isPlayer: false };
+        : { id: null, slug: null, name: t("match.tbd"), acronym: t("match.tbd"), imageUrl: null, location: null, country: null, isPlayer: false };
     })
   );
 
