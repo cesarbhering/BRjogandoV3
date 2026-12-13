@@ -20,6 +20,7 @@ const PAGES = [
   { path: "/jogos", changefreq: "daily", priority: "0.7" },
   ...FEATURED_GAMES.map((game) => ({ path: `/jogos/${game.page}`, changefreq: "hourly", priority: "0.8" })),
   { path: "/institutional/privacy", changefreq: "yearly", priority: "0.2" },
+  { path: "/institutional/terms", changefreq: "yearly", priority: "0.2" },
 ];
 
 const inLocale = (path, code) => (code === "en" ? `/en${path === "/" ? "" : path}` : path);
