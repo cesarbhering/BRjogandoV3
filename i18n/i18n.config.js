@@ -443,6 +443,11 @@ export default defineI18nConfig(() => ({
       },
       gameDetails: {
         result: '{team} won in {time}. Kills: {a}–{b}.',
+        resultBare: '{team} won in {time}.',
+        resultForfeit: '{team} won by forfeit.',
+        onItsWay: 'The details of this game are on their way.',
+        noDetails: 'No details available for this game.',
+        noLive: 'This game is being played. No live data for it yet.',
         gold: 'Gold advantage',
         goldSummary: 'Gold advantage by minute. Biggest lead: {team}, {gold} at minute {n}. Use the arrow keys to read each minute.',
         noGold: 'The gold graph shows up a while after the game.',
@@ -1000,6 +1005,11 @@ export default defineI18nConfig(() => ({
       },
       gameDetails: {
         result: '{team} venceu em {time}. Abates: {a}–{b}.',
+        resultBare: '{team} venceu em {time}.',
+        resultForfeit: '{team} venceu por W.O.',
+        onItsWay: 'Os detalhes deste jogo estão a caminho.',
+        noDetails: 'Sem detalhes disponíveis deste jogo.',
+        noLive: 'Este jogo está em andamento. Ainda sem dados ao vivo.',
         gold: 'Vantagem de ouro',
         goldSummary: 'Vantagem de ouro por minuto. Maior vantagem: {team}, {gold} no minuto {n}. Use as setas para ler cada minuto.',
         noGold: 'O gráfico de ouro aparece algum tempo depois do jogo.',

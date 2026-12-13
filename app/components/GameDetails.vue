@@ -18,14 +18,20 @@
         @keydown.left.prevent="move(-1)"
       >
         <strong>{{ $t("match.gameNumber", { n: item.position }) }}</strong>
-        <span v-if="item === details.live" class="live"><span class="live-dot" aria-hidden="true" />{{ $t("gameDetails.live") }}</span>
-        <span v-else>{{ teamOf(item.winnerId).short }} · {{ length(item.seconds) }}</span>
+        <span v-if="item.playing" class="live"><span class="live-dot" aria-hidden="true" />{{ $t("gameDetails.live") }}</span>
+        <span v-else>{{ [item.winnerId && teamOf(item.winnerId).short, item.seconds ? length(item.seconds) : null].filter(Boolean).join(" · ") || "–" }}</span>
       </button>
     </div>
 
     <div :id="`${uid}-panel`" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? `${uid}-tab-${game.position}` : undefined" class="panel">
       <!-- The game being played: what OpenDota has of it, about once a minute. -->
-      <template v-if="game === details.live">
+      <!-- A game without details: they're on their way, or the source doesn't have it. It still happened. -->
+      <template v-if="game.bare">
+        <p v-if="game.winnerId" class="result">{{ game.seconds ? $t("gameDetails.resultBare", { team: teamOf(game.winnerId).name, time: length(game.seconds) }) : $t("gameDetails.resultForfeit", { team: teamOf(game.winnerId).name }) }}</p>
+        <p class="muted">{{ $t(game.playing ? "gameDetails.noLive" : details.pending && game.seconds ? "gameDetails.onItsWay" : "gameDetails.noDetails") }}</p>
+      </template>
+
+      <template v-else-if="game.playing">
         <LiveDuel
           :game="game"
           :teams="game.sides.map((side) => teamOf(side.teamId))"
@@ -95,7 +101,7 @@
         </div>
       </template>
 
-      <p v-if="details.source" class="muted credit">
+      <p v-if="details.source && !game.bare" class="muted credit">
         {{ $t("gameDetails.source") }}
         <a :href="sourceUrl" target="_blank" rel="noopener">{{ details.source.name }}</a>
         <template v-if="details.source.license"> (<a :href="details.source.license.url" target="_blank" rel="noopener license">{{ details.source.license.name }}</a>)</template>
@@ -114,12 +120,28 @@ const { t, locale } = useI18n();
 const uid = useId();
 const { opponentImage } = useLogos();
 
-const tabs = computed(() => [...props.details.games, ...(props.details.live ? [props.details.live] : [])]);
+// Every game that was or is being played gets its tab, in order, whether or not its details are there: a missing number
+// in the middle of a series reads as a mistake. bare: without details. playing: now.
+const tabs = computed(() => {
+  const byPosition = new Map();
+  for (const g of props.match.games || [])
+    if (["finished", "running"].includes(g.status)) byPosition.set(g.position, { bare: true, playing: g.status === "running", position: g.position, seconds: g.length || null, winnerId: g.winner?.id || null });
+  for (const g of props.details.games) byPosition.set(g.position, g);
+  const { live } = props.details;
+  // PandaScore may say it's over a moment before the live data goes away.
+  if (live && (byPosition.get(live.position)?.playing ?? true)) byPosition.set(live.position, { ...live, playing: true });
+  return [...byPosition.values()].sort((a, b) => a.position - b.position);
+});
 
 // The game being played, or the newest one of a live series; the first one of a match that's over.
 const position = ref(null);
 const game = computed(
-  () => tabs.value.find((g) => g.position === position.value) || (props.match.status === "running" ? tabs.value.at(-1) : tabs.value[0])
+  () => {
+    const chosen = tabs.value.find((g) => g.position === position.value);
+    if (chosen) return chosen;
+    const full = tabs.value.filter((g) => !g.bare);
+    return (props.match.status === "running" ? full.at(-1) : full[0]) || tabs.value[0];
+  }
 );
 function move(by) {
   const all = tabs.value;

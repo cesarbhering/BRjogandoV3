@@ -88,7 +88,8 @@ export const dota = {
   credit: { name: "OpenDota", url: "https://www.opendota.com/matches/" },
   oldestMs: OLDEST_MS,
   // How long after the last try a game not found (or whose replay OpenDota hadn't read) is tried again, then never.
-  retryMs: [0, 3, 10, 60, 6 * 60, 24 * 60].map((minutes) => minutes * 60_000),
+  // A game can take an hour to get into their list, so most tries are in the first two.
+  retryMs: [0, 3, 5, 8, 12, 20, 30, 45, 6 * 60, 24 * 60].map((minutes) => minutes * 60_000),
 
   /** Map(position -> details) of the games found. */
   async find(match, games) {
@@ -98,9 +99,16 @@ export const dota = {
     const ids = findGames(match, list);
     const found = new Map();
     for (const game of games) {
-      const id = ids.get(game.position);
-      const details = id && toDetails(await opendota(`/matches/${id}`), game, match);
-      if (details) found.set(game.position, details);
+      // Not in their list yet, but seen live: that one's id is known.
+      const id = ids.get(game.position) || seenLive.get(match.id)?.get(game.position);
+      if (!id) continue;
+      try {
+        const raw = await opendota(`/matches/${id}`);
+        const details = Math.abs(raw.duration - game.length) <= 2 ? toDetails(raw, game, match) : null;
+        if (details) found.set(game.position, details);
+      } catch (error) {
+        console.warn(`[dota] game ${id}: ${error.message}`); // the other games still count
+      }
     }
     return found;
   },
@@ -121,6 +129,8 @@ export const dota = {
 // ---- The games being played -------------------------------------------------------------------------
 
 const liveGames = new Map(); // match id -> findLiveGame's, with gold: { start, values }
+const seenLive = new Map(); // match id -> Map(position -> OpenDota match id)
+const SEEN_MAX = 200;
 
 function liveGame(matchId) {
   const game = liveGames.get(matchId);
@@ -140,6 +150,9 @@ async function readLive() {
       const before = liveGames.get(match.id);
       const gold = addReading(before?.sourceId === game.sourceId ? before.gold : null, game.seconds, game.lead);
       liveGames.set(match.id, { ...game, gold });
+      if (!seenLive.has(match.id)) seenLive.set(match.id, new Map());
+      seenLive.get(match.id).set(game.position, game.sourceId);
+      if (seenLive.size > SEEN_MAX) seenLive.delete(seenLive.keys().next().value);
     }
   } catch (error) {
     console.warn(`[dota] live games: ${error.message}`); // the last reading stays until it's stale

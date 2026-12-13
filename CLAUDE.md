@@ -351,7 +351,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Indexed only when Brazilian, like matches. The sitemap has the ones that played in the last 120 days.
 - **Counter-Strike squads come from Valve, PandaScore only as the fallback** (owner, 2026-12-13): `server/live/csSquads.js`, used by
   the team pages and by every roster (`rosters.js`: modal, match pages, archive). PandaScore still gives photos, names
-  and flags. PandaScore lists coaches as players, which pushed a real one out of the modal's five.
+  and flags. PandaScore lists coaches and people who left as active players, so never cut
+  a squad at five: it hid real players (molodoy, and sato, the only Brazilian of G2's Valorant team).
 - The ranking and the squads are Valve's Regional Standings on GitHub (`server/live/csRanking.js`), published about monthly and
   checked once a day. The repository has no license: show positions and squads only, and credit Valve.
 - `npm test` also runs `tests/teams.test.mjs` (reading Valve's file, matching teams).
@@ -386,7 +387,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - **How a game is found** (`gameMatch.js`): PandaScore and both sources have **the same length, to the second**, plus a start close by
   and a team's name. Who was on which side comes from the winner, not from names. Covered by `tests/dota.test.mjs` and `tests/lol.test.mjs`.
 - A job every 4 min reads finished games of live and recent series; older matches are looked up when opened. A game
-  not found is tried 6 times, then never. Smaller events are often missing: then the section isn't there.
+  not found is tried over a day or two (`retryMs` of each source), then never. Smaller events are often missing: then the section isn't there.
+- Every game of the series has its tab, also without details ("a caminho"): a missing number reads as a mistake (owner).
 - **Dota 2: OpenDota** (`dota.js`, `dotaMatch.js`; free, no key), with the gold advantage per minute. Matches up to 60 days old. Requests only through
   `server/utils/opendota.js` (30 a minute, 2,500 a day; they allow 60 and 3,000). Dotabuff has no public API; don't scrape it.
 - Dota's game being played: OpenDota's `/live`, once a minute while a Dota match is live (kills, gold lead, time, heroes; in memory), shown as

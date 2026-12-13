@@ -14,6 +14,7 @@ import { getList } from "./matches";
 
 const JOB_MS = 4 * 60 * 1000;
 const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
+const SOON_MS = 2 * 60 * 60 * 1000; // a page says "on its way" while the next try is within this
 
 const SOURCES = new Map([dota, lol].map((source) => [source.slug, source]));
 const sourceOf = (match) => SOURCES.get(match?.videogame?.slug) || null;
@@ -86,7 +87,7 @@ export async function getGameDetails(match, waitMs = 0) {
     pending: gamesToFind(match).some((g) => {
       const row = rows.get(g.position);
       // Never looked for: being looked for now, or the source refused us for a moment.
-      return row ? !row.complete && row.tries < 4 : Date.now() - Date.parse(g.begin_at) < source.oldestMs;
+      return row ? !row.complete && row.tries < source.retryMs.filter((ms) => ms <= SOON_MS).length : Date.now() - Date.parse(g.begin_at) < source.oldestMs;
     }),
     source: source.credit,
   };

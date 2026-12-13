@@ -33,7 +33,7 @@ Next:
    In the same batch: chat mentions of finished matches show who won; the split of predictions on the cards (over 10 picks);
    the writer's pick beside the nickname in a match's chat; the highlighted live match beside the home banner.
 3. Post-match recap. Dota 2 game by game and live (OpenDota), and what a playoff match is worth: **done and pushed on
-   2026-12-13**. Next for Dota: each player's numbers live, from Valve's Web API, when the owner has the Steam key. LoL (Leaguepedia): **committed on 2026-12-13, not pushed** (owner). Still to do: highlights from official
+   2026-12-13**. Next for Dota: each player's numbers live, from Valve's Web API, when the owner has the Steam key. LoL (Leaguepedia): **done and pushed on 2026-12-13**. Still to do: highlights from official
    YouTube channels (1 quota unit per channel check).
 4. Weekly summary of followed teams and "add to calendar".
 

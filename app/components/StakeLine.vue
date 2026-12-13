@@ -2,7 +2,7 @@
   <!-- "Vale o título", "Quem perder está fora": what a live playoff match is worth (shared/utils/stakes.js). Nothing
        outside playoffs. A strip across a card, or a pill among other tags. -->
   <span v-if="stake" class="stake" :class="[`is-${stake}`, { pill }]">
-    <v-icon size="14" aria-hidden="true">{{ stake === "title" ? "mdi-trophy" : stake === "out" ? "mdi-alert" : "mdi-tournament" }}</v-icon>{{ $t(`stakes.${stake}`) }}
+    <v-icon :size="pill ? 12 : 14" aria-hidden="true">{{ stake === "title" ? "mdi-trophy" : stake === "out" ? "mdi-alert" : "mdi-tournament" }}</v-icon>{{ $t(`stakes.${stake}`) }}
   </span>
 </template>
 
@@ -36,9 +36,12 @@ const stake = computed(() => (props.match.status === "running" ? stakeOf(props.m
   color: var(--brj-flag-yellow);
 }
 
+/* The same size as the S-Tier tag (cards/TierTag.vue), which it sits beside. */
 .pill {
   display: inline-flex;
-  padding: 2px 8px;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
   border-radius: var(--brj-radius-sm);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
 }
