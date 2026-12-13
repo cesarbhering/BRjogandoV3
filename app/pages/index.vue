@@ -533,7 +533,7 @@ $gap: 24px;
 /* Loading: the board's shape (a spotlight two columns wide and two rows tall, tiles beside it). */
 .live-skeletons {
   display: grid;
-  grid-auto-rows: 136px;
+  grid-auto-rows: 158px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $gap;
 }

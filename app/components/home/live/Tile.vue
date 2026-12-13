@@ -22,6 +22,7 @@
       <span class="tile-foot">
         <template v-if="view.gameOf">{{ $t("cards.gameOf", view.gameOf) }} · </template>{{ view.event }}
       </span>
+      <StakeLine :match="match" class="tile-stake" />
     </a>
     <BookmarkButton :match="match" variant="live" class="tile-bookmark" />
   </div>
@@ -187,6 +188,12 @@ const label = computed(() => liveLabel(props.match, props.view, props.viewers, {
   font-size: 20px;
   font-weight: var(--brj-weight-black);
   font-variant-numeric: tabular-nums;
+}
+
+/* Across the bottom of the tile, over its padding. */
+.tile-stake {
+  flex-shrink: 0;
+  margin: 2px -14px -10px;
 }
 
 .tile-foot {

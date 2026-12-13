@@ -31,6 +31,7 @@
             </span>
           </span>
           <PickSplit :match="item.match" />
+          <StakeLine :match="item.match" pill class="row-stake" />
           <span class="row-event" :class="{ 'has-watch': item.view.stream }">
             <template v-if="item.view.gameOf">{{ $t("cards.gameOf", item.view.gameOf) }} · </template>{{ item.view.event }}
           </span>
@@ -238,6 +239,10 @@ const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t,
   font-weight: var(--brj-weight-black);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.row-stake {
+  align-self: flex-start;
 }
 
 .row-event {

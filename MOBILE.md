@@ -85,6 +85,7 @@ New features go to the website first (owner, 2026-12-13). For a later version, a
   `isApp`). The data is ready: `/api/teams` and `/api/teams/<slug>`.
 - **Predictions** (`/palpites`, `MatchPrediction`): needs a screen, PUT and DELETE for `/api/predictions` and its `x-prediction-key` header
   in `server/middleware/app-cors.js`, and the result as a notification. Update Google's data safety form with that version.
+- Dota 2 game by game comes with the match modal in the next version built from this code; nothing to do.
 - Counter-Strike squads from Valve already reach the app: they come in `/api/rosters`.
 
 ## To do

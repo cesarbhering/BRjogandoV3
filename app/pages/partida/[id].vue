@@ -66,6 +66,11 @@
       <p v-else class="muted">{{ $t("matchPage.noStreams") }}</p>
     </section>
 
+    <section v-if="gameDetails.games.length || gameDetails.live" class="block" aria-labelledby="games-title">
+      <h2 id="games-title">{{ $t("match.gameByGame") }}</h2>
+      <GameDetails :match="match" :details="gameDetails" />
+    </section>
+
     <section v-if="lineups" class="block" aria-labelledby="lineups-title">
       <h2 id="lineups-title">{{ $t("matchPage.lineups") }}</h2>
       <div class="lineups">
@@ -138,6 +143,9 @@ const { opponentImage } = useLogos();
 
 // Lineups, X posts and whether the page is indexed (never a PandaScore request; see the route).
 const { data: extras } = await useAsyncData(`match-page-${id}`, () => $fetch(`/api/matches/${id}/page`).catch(() => null));
+// Dota 2 game by game: what we already have goes in the page; the browser asks for what is missing.
+const { data: knownGames } = await useAsyncData(`match-games-${id}`, () => (hasGameDetails(match.value) ? $fetch(`/api/matches/${id}/games`).catch(() => null) : Promise.resolve(null)));
+const gameDetails = useGameDetails(match, knownGames.value);
 const lineups = computed(() => extras.value?.lineups?.filter(Boolean) || null);
 const indexable = computed(() => extras.value?.indexable ?? hasBrazilianConnection(match.value));
 useSeoMeta({ robots: () => (indexable.value ? undefined : "noindex, follow") });

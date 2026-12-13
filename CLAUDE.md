@@ -35,7 +35,8 @@ server/api/              matches (lists), matches/[id] (+ posts, links, summary,
                          tournaments/[id]/road, head-to-head, players/[id], news, games, viewers, admin/*
 server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilian ids), store.js (.data/live/),
                          archive.js (matches that ended), rosters.js (roster cache), lookup.js (one match),
-                         viewers.js (stream audiences), teams.js (team pages), csRanking.js + csSquads.js (Valve)
+                         viewers.js (stream audiences), teams.js (team pages), csRanking.js + csSquads.js (Valve),
+                         dota.js + dotaMatch.js (OpenDota)
 server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
 server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
 server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
@@ -195,7 +196,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   It has a broadcast scoreboard over the game artwork and the tournament as a lower third. Below that,
   every section is visible in one scrolling column, with no tabs: streams, lineups, head-to-head,
   posts from X, road to the title, relevant links. Each section is an accordion, open at first except
-  the road to the title. Chevrons point down/up, never sideways (sideways reads as "leave the modal").
+  the lineups (owner, 2026-12-13) and the road to the title. Chevrons point down/up, never sideways (sideways reads as "leave the modal").
   The live chat stays open beside the column; on phones it sits between the streams and the lineups,
   and its "detach" opens a layer over the modal (8px margin, rounded) instead of a new window.
 - **Motion (owner, 2026-12-11): every expand/shrink and every modal opening/closing uses a Vuetify
@@ -308,6 +309,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Phones and game pages (`home/live/List.vue`): a live board, one row per match (game, flag, tier,
   audience; teams around a score pill; event and a direct watch link), four rows then "Show all".
 - Order (`pages/index.vue`, `pages/jogos/[game].vue`): S-tier first, then most watched.
+- **What a live playoff match is worth** ("Vale o título", "Quem perder está fora"; owner, 2026-12-13): `StakeLine`, from the stage and
+  round names (`shared/utils/stakes.js`), saying only what is true of every event. Live cards, spotlight and modal.
 - What a card shows comes from `liveView` (`utils/liveMatch.js`), the highlighted stream from
   `pickPrimaryStream` (`utils/streamInfo.js`), shared with the modal. A link can't hold another link
   or a button: the watch link and the bookmark are siblings of the match link, never inside it.
@@ -374,6 +377,21 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - Once a match is over, the winner's name is in heavy type and the other side steps back (`chat/MatchMention.vue`). Results
   no longer in the page's lists come from `/api/matches/results` (lists and archive, never PandaScore), asked in batches.
+
+### Dota 2 game by game (2026-12-13)
+
+- "Jogo a jogo" in the match modal and on match pages (`GameDetails`, `GoldChart`, `useGameDetails`): heroes, bans, players and the gold
+  advantage per minute, which PandaScore's free plan doesn't have. From **OpenDota** (free, no key), always credited with a link.
+- `server/live/dotaMatch.js` finds the games: PandaScore and OpenDota have **the same length, to the second**, plus a start
+  within 45 min and a team's name. Who was Radiant comes from the winner, not from names. Covered by `tests/dota.test.mjs`.
+- `server/live/dota.js` reads each finished game once (a job every 4 min for live and recent series, about 25 games a day; older matches,
+  up to 60 days, when opened) and keeps 1 KB of its 400 in `game_details`. A game not found is tried 6 times over a day and a half.
+  Every request goes through `server/utils/opendota.js` (30 a minute, 2,500 a day; they allow 60 and 3,000).
+- The game being played: OpenDota's `/live`, once a minute while a Dota match is live (kills, gold lead, time, heroes; in memory),
+  shown as a hero duel (`LiveDuel`; owner's choice).
+  It has no history, so the graph starts when we first saw the game. Per-player numbers live need a (free) Steam key: not done.
+- Smaller events often aren't on OpenDota: then the section isn't there. Dotabuff has no public API; don't scrape it.
+- `/api/matches/<id>/games` is made for other games too: LoL (Leaguepedia) would fill the same route.
 
 ### Code style
 

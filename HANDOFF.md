@@ -32,8 +32,9 @@ Next:
 2. Predictions ("palpites"): **done and pushed on 2026-12-13**, with the privacy policy and terms updated. Details in `CLAUDE.md`, "Predictions". Later: monthly ranking, private leagues.
    In the same batch: chat mentions of finished matches show who won; the split of predictions on the cards (over 10 picks);
    the writer's pick beside the nickname in a match's chat; the highlighted live match beside the home banner.
-3. Post-match recap: highlights from official YouTube channels (1 quota unit per channel check); then picks and bans for LoL
-   (Leaguepedia's API, CC BY-SA, credit it) and Dota 2 (OpenDota, 3,000 requests a day, 60 a minute, seen in its answers).
+3. Post-match recap. Dota 2 game by game and live (OpenDota), and what a playoff match is worth: **done and pushed on
+   2026-12-13**. Next for Dota: each player's numbers live, from Valve's Web API, when the owner has the Steam key. Still to do: highlights from official
+   YouTube channels (1 quota unit per channel check), picks and bans for LoL (Leaguepedia's API, CC BY-SA, credit it).
 4. Weekly summary of followed teams and "add to calendar".
 
 Ruled out: GRID (commercial plans), FACEIT (its own platform), scraping HLTV. No free source for CS2 or Valorant player stats.

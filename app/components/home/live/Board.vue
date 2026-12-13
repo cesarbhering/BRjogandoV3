@@ -79,7 +79,7 @@ const expanded = ref(false);
 
 .board-grid {
   display: grid;
-  grid-auto-rows: 136px;
+  grid-auto-rows: 158px; /* a tile with a percentage and what the match is worth */
   /* Each column is always 1/--cols of the board, even when only --used of them are there. */
   grid-template-columns: repeat(var(--used), calc((100% - (var(--cols) - 1) * 16px) / var(--cols)));
   gap: 16px;

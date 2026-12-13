@@ -2,6 +2,7 @@
 // and the phone list (components/home/live/List.vue). Viewer counts are not here: they change every
 // minute and come from useViewers in the components.
 import { translateRound } from "#shared/utils/rounds";
+import { stakeOf } from "#shared/utils/stakes";
 import { scoreOf } from "~/utils/schedule";
 import { gameColor, gameArt } from "~/utils/games";
 import { streamPlatform, streamChannel, pickPrimaryStream } from "~/utils/streamInfo";
@@ -55,5 +56,6 @@ export function liveLabel(match, view, viewers, { t, locale }) {
   const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : match.name;
   const watching = viewers != null ? `, ${t("match.viewers", { n: formatViewers(viewers, locale) })}` : "";
   const tier = view.sTier ? t("cards.sTier") : null;
-  return `${teams}, ${view.sides[0].score} – ${view.sides[1].score}, ${t("cards.live")}${watching}. ${[view.game, view.event, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
+  const stake = stakeOf(match);
+  return `${teams}, ${view.sides[0].score} – ${view.sides[1].score}, ${t("cards.live")}${watching}. ${[view.game, view.event, tier, stake && t(`stakes.${stake}`)].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
 }

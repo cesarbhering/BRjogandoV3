@@ -11,6 +11,7 @@
           <v-icon size="15" aria-hidden="true">mdi-eye</v-icon>{{ formatViewers(viewers, locale) }}
         </span>
         <CardsTierTag :match-info="match" />
+          <StakeLine :match="match" pill />
         <img v-if="view.brazilian" class="flag" src="~/assets/image/br-flag.svg" :alt="$t('cards.national')" />
       </span>
       <span class="hero-event">{{ view.game }} · {{ view.event }}</span>

@@ -74,6 +74,7 @@
             </div>
             <div v-else class="score is-pending">VS</div>
           </template>
+          <StakeLine :match="d.match.value" pill class="center-stake" />
           <span class="center-meta">
             <span v-if="d.bestOf.value">{{ $t("matchView.bestOf", { n: d.bestOf.value }) }}</span>
             <span>{{ formatDate(d.match.value.begin_at) }}</span>
@@ -93,7 +94,7 @@
 
       <div class="arena-body">
         <!-- Everything about the match, in one column. Each section is an accordion, open at first
-             (the road to the title starts closed). -->
+             (the lineups and the road to the title start closed). -->
         <div class="arena-main">
           <!-- Watch: streams grouped by platform, as compact chips; the highlighted one (a Portuguese stream
                for Portuguese visitors, else the official one; see useMatchDetails) first, with an accent. -->
@@ -134,8 +135,17 @@
             </div>
           </ModalsMatchSection>
 
+          <!-- Game by game, when there is more than the score (Dota 2). -->
+          <v-expand-transition>
+            <div v-if="gameDetails.games.length || gameDetails.live">
+              <ModalsMatchSection class="block" :title="$t('match.gameByGame')">
+                <GameDetails :match="d.match.value" :details="gameDetails" />
+              </ModalsMatchSection>
+            </div>
+          </v-expand-transition>
+
           <!-- Lineups -->
-          <ModalsMatchSection class="block lineups-block" :title="$t('matchView.tabLineups')">
+          <ModalsMatchSection class="block lineups-block" :start-open="false" :title="$t('matchView.tabLineups')">
             <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
             <div v-else class="lineups">
               <div v-for="index in [0, 1]" :key="index" class="lineup">
@@ -262,6 +272,7 @@ const { t, locale } = useI18n();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
 const d = useMatchDetails(() => props.matchInfo);
+const gameDetails = useGameDetails(() => props.matchInfo);
 // The player card stays on screen while its dialog closes (useLingering).
 const { shown: shownPlayer, settle: settlePlayer } = useLingering(d.selectedPlayer);
 // Phones: the chat opened as a layer over the modal (the "detach" of small screens).
