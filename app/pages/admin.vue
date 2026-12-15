@@ -20,6 +20,18 @@
 
       <!-- Matches -->
       <template v-else>
+        <!-- The phone app's notifications: a test, to the phones that opened the app lately (api/admin/push-test). -->
+        <section class="push-test" aria-labelledby="push-test-title">
+          <h2 id="push-test-title">{{ $t("admin.pushTitle") }}</h2>
+          <p>{{ $t("admin.pushHelp") }}</p>
+          <div class="admin-row">
+            <button type="button" class="admin-button" :disabled="pushTest.sending" @click="sendPushTest">
+              {{ pushTest.sending ? $t("admin.pushSending") : $t("admin.pushTest") }}
+            </button>
+          </div>
+          <p v-if="pushTest.text" class="push-result" :class="{ 'admin-error': pushTest.bad }" role="status">{{ pushTest.text }}</p>
+        </section>
+
         <p class="admin-intro">{{ $t("admin.intro", { section: $t("match.peopleSaying") }) }}</p>
         <input v-model="search" type="search" class="admin-search" :placeholder="$t('admin.search')" :aria-label="$t('admin.search')" />
 
@@ -150,6 +162,31 @@ const loginError = ref("");
 
 const api = (path, options = {}) =>
   $fetch(path, { ...options, headers: { "x-admin-token": token.value || password.value } });
+
+// ---- Test notification -----------------------------------------------------
+const pushTest = reactive({ sending: false, text: "", bad: false });
+async function sendPushTest() {
+  pushTest.sending = true;
+  pushTest.text = "";
+  try {
+    const r = await api("/api/admin/push-test", { method: "POST" });
+    const parts = [];
+    if (!r.configured) parts.push(t("admin.pushNotConfigured"));
+    if (!r.devices) parts.push(t("admin.pushNone"));
+    else {
+      parts.push(t("admin.pushResult", { sent: r.sent, devices: r.devices }));
+      if (r.gone) parts.push(t("admin.pushGone", { n: r.gone }));
+      if (r.failed) parts.push(t("admin.pushFailed", { n: r.failed }));
+    }
+    pushTest.bad = !r.configured || !r.sent;
+    pushTest.text = parts.join(" ");
+  } catch (error) {
+    pushTest.bad = true;
+    pushTest.text = error?.statusCode === 429 ? t("admin.pushTooMany") : t("admin.pushError");
+  } finally {
+    pushTest.sending = false;
+  }
+}
 
 async function signIn() {
   signingIn.value = true;
@@ -421,6 +458,26 @@ function describeError(error) {
 
 .admin-intro {
   margin: 0 0 16px;
+}
+
+.push-test {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid var(--brj-fog);
+  border-radius: var(--brj-radius-md);
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  .push-result {
+    margin: 10px 0 0;
+  }
 }
 
 .admin-row {

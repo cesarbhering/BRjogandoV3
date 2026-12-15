@@ -32,6 +32,11 @@ export function saveDevice(db, device, now = Date.now()) {
   }
 }
 
+/** Devices that opened the app since `since` (ms): the app says so each time it opens. For the admin's test. */
+export function recentDevices(db, since) {
+  return db.prepare("SELECT address, platform, locale FROM push_devices WHERE seen_at >= ? ORDER BY seen_at DESC").all(since);
+}
+
 export function deleteDevice(db, address) {
   return db.prepare("DELETE FROM push_devices WHERE address = ?").run(address).changes > 0;
 }

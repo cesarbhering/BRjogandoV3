@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openChatDb } from "../server/chat/db.js";
-import { claimEvent, cleanUp, deleteDevice, recipients, saveDevice } from "../server/push/store.js";
+import { claimEvent, cleanUp, deleteDevice, recentDevices, recipients, saveDevice } from "../server/push/store.js";
 import { parseDevice } from "../server/push/validate.js";
 import { buildMessage } from "../server/push/message.js";
 import { createDispatcher, dueEvents } from "../server/push/dispatch.js";
@@ -164,4 +164,15 @@ test("Firebase: signing, the request, retries and errors", async () => {
   assert.deepEqual(waits, [3000, 2000]);
   answers = [fcmError(500, "INTERNAL"), fcmError(500, "INTERNAL"), fcmError(500, "INTERNAL")];
   assert.equal(await send(address(1), message), "INTERNAL");
+});
+
+test("the admin's test goes only to devices that opened the app lately", () => {
+  const now = Date.parse("2026-12-15T15:00:00Z");
+  saveDevice(db, device(901), now - 60 * 60 * 1000); // an hour ago
+  saveDevice(db, device(902, { locale: "en" }), now - 5 * 60 * 1000); // five minutes ago
+  const recent = recentDevices(db, now - 15 * 60 * 1000).map((d) => d.address);
+  assert.ok(recent.includes(address(902)));
+  assert.ok(!recent.includes(address(901)));
+  deleteDevice(db, address(901));
+  deleteDevice(db, address(902));
 });
