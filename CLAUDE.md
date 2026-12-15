@@ -314,6 +314,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Phones and game pages (`home/live/List.vue`): a live board, one row per match (game, flag, tier,
   audience; teams around a score pill; event and a direct watch link), four rows then "Show all".
 - Order (`pages/index.vue`, `pages/jogos/[game].vue`): S-tier first, then most watched.
+- **The home page's upcoming list shows only the next 72 hours** (owner, 2026-12-15): cards, phone agenda, the game cards'
+  counts and surf's events. Game and team pages keep their whole lists.
 - **What a live playoff match is worth** ("Vale o título", "Quem perder está fora"; owner, 2026-12-13): `StakeLine`, from the stage and
   round names (`shared/utils/stakes.js`), saying only what is true of every event. Live cards, spotlight and modal.
 - What a card shows comes from `liveView` (`utils/liveMatch.js`), the highlighted stream from

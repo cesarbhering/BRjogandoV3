@@ -310,8 +310,27 @@ const notHighlighted = (matches) => matches.filter((match) => match.id !== highl
 const boardMatches = computed(() => notHighlighted(liveMatches.value));
 const wide = computed(() => width.value > 960);
 
+// ---- The next 72 hours (owner, 2026-12-15) --------------------------------------
+// The upcoming list, its game counts and surf's events show only what starts within UPCOMING_WINDOW_MS: a match
+// weeks away isn't news on the home page (game and team pages keep theirs). "now" is the server's render time until
+// hydration, so both renders agree, then the visitor's clock, a minute at a time, so matches come in as time passes.
+const UPCOMING_WINDOW_MS = 72 * 60 * 60 * 1000;
+const { initialNow } = useClientTime();
+const now = ref(initialNow());
+let nowTimer = null;
+onMounted(() => {
+  now.value = Date.now();
+  nowTimer = setInterval(() => (now.value = Date.now()), 60_000);
+});
+onBeforeUnmount(() => clearInterval(nowTimer));
+const startsSoon = (match) => {
+  const at = Date.parse(match.begin_at || match.scheduled_at || "");
+  return at > 0 && at - now.value <= UPCOMING_WINDOW_MS;
+};
+const soonUpcoming = computed(() => gamesStore.upcomingMatches.filter(startsSoon));
+
 const upcomingMatches = computed(() => {
-  return byGame(brazilFilter(gamesStore.upcomingMatches));
+  return byGame(brazilFilter(soonUpcoming.value));
 });
 
 // ---- Surf (option B, owner 2026-12-15) -----------------------------------------
@@ -341,7 +360,7 @@ const surfUpcoming = computed(() => {
   if (!surfShown.value) return [];
   const last = hiddenUpcomingCount.value > 0 ? visibleUpcoming.value.at(-1) : null;
   const until = last ? new Date(last.begin_at || last.scheduled_at).toISOString().slice(0, 10) : "9999";
-  return surf.value.upcoming.filter((event) => event.start <= until);
+  return surf.value.upcoming.filter((event) => event.start <= until && Date.parse(`${event.start}T00:00:00Z`) - now.value <= UPCOMING_WINDOW_MS);
 });
 // Cards in time order: an event before the matches of its first day.
 const upcomingCards = computed(() => {
@@ -408,7 +427,7 @@ function countBySlug(matches) {
   }
   return counts;
 }
-const upcomingCountBySlug = computed(() => countBySlug(gamesStore.upcomingMatches));
+const upcomingCountBySlug = computed(() => countBySlug(soonUpcoming.value));
 const liveCountBySlug = computed(() => countBySlug(gamesStore.runningMatches));
 
 // A game card without live or upcoming matches can't filter; it explains why instead.

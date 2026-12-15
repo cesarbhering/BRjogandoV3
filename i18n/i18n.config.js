@@ -87,7 +87,7 @@ export default defineI18nConfig(() => ({
         filtersLabel: 'Filters',
         resetFilters: 'Reset filters',
         sidebarLabel: 'Chat and recent matches',
-        noUpcomingMatches: 'No upcoming matches for these filters.',
+        noUpcomingMatches: 'No matches in the next 72 hours.',
         noPastMatches: 'No recent matches.',
       },
       cards: {
@@ -708,7 +708,7 @@ export default defineI18nConfig(() => ({
         filtersLabel: 'Filtros',
         resetFilters: 'Limpar filtros',
         sidebarLabel: 'Chat e últimas partidas',
-        noUpcomingMatches: 'Nenhuma partida próxima com esses filtros.',
+        noUpcomingMatches: 'Nenhuma partida nas próximas 72 horas.',
         noPastMatches: 'Nenhuma partida recente.',
       },
       cards: {
