@@ -228,6 +228,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - `usePageSeo` renders the title, description, `og:*`, `twitter:*`, canonical/hreflang and JSON-LD
   on the server: the home page's (`pages/index.vue`), or a match's on its own page
   (`pages/partida/[id].vue`) or on the home page with `?match=<id>` (canonical to the match's page).
+- Google checks every Event in the JSON-LD, nested ones too: each needs `startDate` and `location`, and wants image, endDate,
+  description, organizer and offers (watching is free: price 0). The tournament (`superEvent`) has all of it or isn't there.
 - A match's image is drawn on demand at `/og/match/<id>.png` (`server/og/render.js`: satori → SVG,
   resvg → PNG). Fonts and the logo live in `server/assets/`; team logos and flags are fetched and
   embedded by the server. resvg can't read WebP, so a WebP logo falls back to initials. The home
@@ -250,7 +252,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - `@nuxtjs/i18n` strategy `prefix_except_default`: Portuguese at `/…`, English at `/en/…`. Every page
   renders its canonical and hreflang links (`useAlternateLinks`, called by `app.vue`; a match
-  overrides them with its `/partida/<id>` addresses). `sitemap.xml` lists both languages.
+  overrides them with its `/partida/<id>` addresses). `sitemap.xml` lists both languages; `/sitemap.html` shows the
+  same list to people (`server/live/sitemap.js`), to check what search engines are told.
 - Internal links use `<NuxtLinkLocale>` or `useLocalePath()`, never a bare `"/"` or a route name
   (route names carry the locale now). The header switch is a real link to the other language.
 - Never redirect by Accept-Language: crawlers would lose a language. Only the visitor's explicit

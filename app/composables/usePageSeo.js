@@ -149,6 +149,10 @@ export function usePageSeo(options = {}) {
 // schema.org SportsEvent for a PandaScore match. Online events get a VirtualLocation (the main stream,
 // or our page); LAN events the host country, the only place PandaScore gives (no city or venue).
 // gamePage: the absolute address of the match's game page (pages/jogos/[game].vue), when it has one.
+//
+// Google checks every Event in the page, the tournament (superEvent) too: each needs startDate and location, and
+// image, endDate, description, organizer and offers are recommended (Search Console, 2026-12-15). So the tournament
+// has all of it or isn't there, and a match without a date has no event, only its breadcrumbs.
 function matchJsonLd(m, { origin, url, image, description, home, homeName, locale, gamePage }) {
   const teams = (m.opponents || []).map((o) => o?.opponent).filter(Boolean);
   const stream = (m.streams_list || []).find((s) => s.main) || (m.streams_list || [])[0];
@@ -156,7 +160,45 @@ function matchJsonLd(m, { origin, url, image, description, home, homeName, local
   const country = m.tournament?.country;
   const players = m.opponents?.[0]?.type === "Player";
   const name = teams.length === 2 ? `${teams[0].name} vs ${teams[1].name}` : m.name;
-  const event = {
+  const start = m.begin_at || m.scheduled_at;
+  const where = {
+    eventAttendanceMode: online ? "https://schema.org/OnlineEventAttendanceMode" : "https://schema.org/MixedEventAttendanceMode",
+    location: online || !country
+      ? { "@type": "VirtualLocation", url: stream?.raw_url || url }
+      : [{ "@type": "Place", name: m.tournament?.name || m.league?.name, address: { "@type": "PostalAddress", addressCountry: country } }, ...(stream ? [{ "@type": "VirtualLocation", url: stream.raw_url }] : [])],
+  };
+  const organizer = { "@type": "Organization", name: m.league?.name || "PandaScore", ...(m.league?.url ? { url: m.league.url } : {}) };
+  // Watching is free: the streams are open to anyone.
+  const offers = { "@type": "Offer", price: "0", priceCurrency: "BRL", availability: "https://schema.org/InStock", url: stream?.raw_url || url, ...(start ? { validFrom: start } : {}) };
+  // One-on-one games (StarCraft) have players, not teams; a Person has an image, a team a logo.
+  const competitors = teams.map((team) =>
+    players
+      ? { "@type": "Person", name: team.name, ...(team.image_url ? { image: team.image_url } : {}) }
+      : { "@type": "SportsTeam", name: team.name, ...(team.image_url ? { logo: team.image_url } : {}) }
+  );
+  const status = m.status === "canceled" ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled";
+
+  // The tournament: the series' dates, else the stage's.
+  const parent = [m.serie, m.tournament].find((p) => p?.begin_at);
+  const parentName = [m.league?.name, m.serie?.full_name || m.serie?.name, m.tournament?.name].filter(Boolean).join(" · ");
+  const superEvent = parent && parentName
+    ? {
+        "@type": "SportsEvent",
+        name: parentName,
+        description: parentName,
+        url: gamePage || url,
+        image: m.league?.image_url || image,
+        sport: m.videogame?.name,
+        startDate: parent.begin_at,
+        ...(parent.end_at ? { endDate: parent.end_at } : {}),
+        eventStatus: "https://schema.org/EventScheduled",
+        ...where,
+        organizer,
+        offers: { ...offers, validFrom: parent.begin_at },
+      }
+    : null;
+
+  const event = start && {
     "@type": "SportsEvent",
     "@id": `${url}#event`,
     name,
@@ -165,21 +207,15 @@ function matchJsonLd(m, { origin, url, image, description, home, homeName, local
     image,
     inLanguage: locale,
     sport: m.videogame?.name,
-    startDate: m.begin_at || m.scheduled_at,
+    startDate: start,
     ...(m.end_at ? { endDate: m.end_at } : {}),
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: online ? "https://schema.org/OnlineEventAttendanceMode" : "https://schema.org/MixedEventAttendanceMode",
-    location: online || !country
-      ? { "@type": "VirtualLocation", url: stream?.raw_url || url }
-      : [{ "@type": "Place", name: m.tournament?.name || m.league?.name, address: { "@type": "PostalAddress", addressCountry: country } }, ...(stream ? [{ "@type": "VirtualLocation", url: stream.raw_url }] : [])],
-    // One-on-one games (StarCraft) have players, not teams; a Person has an image, a team a logo.
-    competitor: teams.map((team) =>
-      players
-        ? { "@type": "Person", name: team.name, ...(team.image_url ? { image: team.image_url } : {}) }
-        : { "@type": "SportsTeam", name: team.name, ...(team.image_url ? { logo: team.image_url } : {}) }
-    ),
-    organizer: { "@type": "Organization", name: m.league?.name || "PandaScore" },
-    ...(m.serie || m.tournament ? { superEvent: { "@type": "SportsEvent", name: [m.league?.name, m.serie?.full_name || m.serie?.name, m.tournament?.name].filter(Boolean).join(" · ") } } : {}),
+    eventStatus: status,
+    ...where,
+    competitor: competitors,
+    performer: competitors,
+    organizer,
+    offers,
+    ...(superEvent ? { superEvent } : {}),
   };
   const breadcrumbs = {
     "@type": "BreadcrumbList",
@@ -189,5 +225,5 @@ function matchJsonLd(m, { origin, url, image, description, home, homeName, local
       { "@type": "ListItem", position: gamePage ? 3 : 2, name, item: url },
     ],
   };
-  return { "@context": "https://schema.org", "@graph": [event, breadcrumbs] };
+  return { "@context": "https://schema.org", "@graph": [event, breadcrumbs].filter(Boolean) };
 }
