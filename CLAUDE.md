@@ -253,7 +253,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - `@nuxtjs/i18n` strategy `prefix_except_default`: Portuguese at `/…`, English at `/en/…`. Every page
   renders its canonical and hreflang links (`useAlternateLinks`, called by `app.vue`; a match
   overrides them with its `/partida/<id>` addresses). `sitemap.xml` lists both languages; `/sitemap.html` shows the
-  same list to people (`server/live/sitemap.js`), to check what search engines are told.
+  same list to people (`server/live/sitemap.js`), to check what search engines are told. Browsers dropped XSLT (Chrome,
+  November 2026), so `public/sitemap.css` makes `sitemap.xml` show its own tags; never an XSL stylesheet.
 - Internal links use `<NuxtLinkLocale>` or `useLocalePath()`, never a bare `"/"` or a route name
   (route names carry the locale now). The header switch is a real link to the other language.
 - Never redirect by Accept-Language: crawlers would lose a language. Only the visitor's explicit

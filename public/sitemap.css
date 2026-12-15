@@ -1,0 +1,102 @@
+/* How /sitemap.xml looks in a browser (server/routes/sitemap.xml.js attaches it with <?xml-stylesheet?>). Search
+   engines ignore it. Browsers dropped XSLT, and with it Chrome's tree view of XML (November 2026), so a bare sitemap
+   showed only its text run together; CSS still applies to XML everywhere. It writes the tags back around each
+   element, indented and coloured, so the file reads as what it is (owner, 2026-12-15). /sitemap.html is the table. */
+@namespace url(http://www.sitemaps.org/schemas/sitemap/0.9);
+@namespace xhtml url(http://www.w3.org/1999/xhtml);
+
+urlset {
+  display: block;
+  padding: 16px;
+  background: #fff;
+  color: #1d2433;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  word-break: break-all;
+}
+
+urlset::before,
+urlset::after,
+url::before,
+url::after,
+loc::before,
+loc::after,
+lastmod::before,
+lastmod::after,
+changefreq::before,
+changefreq::after,
+priority::before,
+priority::after,
+xhtml|link::before {
+  color: #881280;
+}
+
+urlset::before {
+  content: '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
+  display: block;
+}
+
+urlset::after {
+  content: "</urlset>";
+  display: block;
+}
+
+url {
+  display: block;
+  margin: 0 0 6px 2ch;
+}
+
+url::before {
+  content: "<url>";
+  display: block;
+}
+
+url::after {
+  content: "</url>";
+  display: block;
+}
+
+loc,
+lastmod,
+changefreq,
+priority,
+xhtml|link {
+  display: block;
+  margin-left: 2ch;
+}
+
+loc::before { content: "<loc>"; }
+loc::after { content: "</loc>"; }
+lastmod::before { content: "<lastmod>"; }
+lastmod::after { content: "</lastmod>"; }
+changefreq::before { content: "<changefreq>"; }
+changefreq::after { content: "</changefreq>"; }
+priority::before { content: "<priority>"; }
+priority::after { content: "</priority>"; }
+
+/* An element in the XHTML namespace is a real HTML <link> to the browser, hidden by default: shown here as written. */
+xhtml|link::before {
+  content: '<xhtml:link rel="' attr(rel) '" hreflang="' attr(hreflang) '" href="' attr(href) '"/>';
+}
+
+@media (prefers-color-scheme: dark) {
+  urlset {
+    background: #111317;
+    color: #e6e8ec;
+  }
+
+  urlset::before,
+  urlset::after,
+  url::before,
+  url::after,
+  loc::before,
+  loc::after,
+  lastmod::before,
+  lastmod::after,
+  changefreq::before,
+  changefreq::after,
+  priority::before,
+  priority::after,
+  xhtml|link::before {
+    color: #d38cf2;
+  }
+}
