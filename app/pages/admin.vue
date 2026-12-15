@@ -20,16 +20,33 @@
 
       <!-- Matches -->
       <template v-else>
-        <!-- The phone app's notifications: a test, to the phones that opened the app lately (api/admin/push-test). -->
+        <!-- The phone app's notifications: the registered phones, each with a test (api/admin/push-devices, push-test). -->
         <section class="push-test" aria-labelledby="push-test-title">
-          <h2 id="push-test-title">{{ $t("admin.pushTitle") }}</h2>
-          <p>{{ $t("admin.pushHelp") }}</p>
-          <div class="admin-row">
-            <button type="button" class="admin-button" :disabled="pushTest.sending" @click="sendPushTest">
-              {{ pushTest.sending ? $t("admin.pushSending") : $t("admin.pushTest") }}
-            </button>
+          <div class="push-head">
+            <h2 id="push-test-title">{{ $t("admin.pushTitle") }}</h2>
+            <button type="button" class="admin-button is-ghost" :disabled="phones.loading" @click="loadPhones">{{ $t("admin.pushRefresh") }}</button>
           </div>
-          <p v-if="pushTest.text" class="push-result" :class="{ 'admin-error': pushTest.bad }" role="status">{{ pushTest.text }}</p>
+          <p>{{ $t("admin.pushHelp") }}</p>
+          <p v-if="phones.error" class="admin-error" role="alert">{{ $t("admin.pushError") }}</p>
+          <p v-else-if="phones.loaded && !phones.configured" class="admin-error">{{ $t("admin.pushNotConfigured") }}</p>
+          <p v-if="phones.loaded && !phones.list.length" class="push-none">{{ $t("admin.pushNone") }}</p>
+          <ul v-else class="phones">
+            <li v-for="phone in phones.list" :key="phone.id" class="phone">
+              <div class="phone-text">
+                <strong>{{ phone.platform === "ios" ? "iPhone" : "Android" }} · {{ phone.locale }} · {{ phone.start }}…</strong>
+                <span>{{ $t("admin.pushSeen", { created: when(phone.createdAt), seen: when(phone.seenAt) }) }}</span>
+                <span>
+                  {{ $t("admin.pushSaved", { matches: phone.matches, follows: phone.follows }) }} ·
+                  {{ [phone.soon && $t("admin.pushSoon"), phone.live && $t("admin.pushLive"), phone.result && $t("admin.pushResultSwitch")].filter(Boolean).join(", ") || $t("admin.pushNothingOn") }}
+                </span>
+                <span v-if="tests[phone.id]" class="phone-result" :class="{ 'admin-error': tests[phone.id] !== 'sent' }" role="status">{{ outcomeText(tests[phone.id]) }}</span>
+              </div>
+              <button type="button" class="admin-button" :disabled="tests[phone.id] === 'sending'" @click="testPhone(phone)">
+                {{ tests[phone.id] === "sending" ? $t("admin.pushSending") : $t("admin.pushTest") }}
+              </button>
+            </li>
+          </ul>
+          <p v-if="phones.total > phones.list.length" class="push-none">{{ $t("admin.pushMore", { n: phones.total - phones.list.length }) }}</p>
         </section>
 
         <p class="admin-intro">{{ $t("admin.intro", { section: $t("match.peopleSaying") }) }}</p>
@@ -163,30 +180,34 @@ const loginError = ref("");
 const api = (path, options = {}) =>
   $fetch(path, { ...options, headers: { "x-admin-token": token.value || password.value } });
 
-// ---- Test notification -----------------------------------------------------
-const pushTest = reactive({ sending: false, text: "", bad: false });
-async function sendPushTest() {
-  pushTest.sending = true;
-  pushTest.text = "";
+// ---- Test notifications: the registered phones, each with its own test ---------------
+const phones = reactive({ loading: false, loaded: false, error: false, configured: true, total: 0, list: [] });
+const tests = reactive({}); // phone id -> "sending" | the outcome
+async function loadPhones() {
+  phones.loading = true;
+  phones.error = false;
   try {
-    const r = await api("/api/admin/push-test", { method: "POST" });
-    const parts = [];
-    if (!r.configured) parts.push(t("admin.pushNotConfigured"));
-    if (!r.devices) parts.push(t("admin.pushNone"));
-    else {
-      parts.push(t("admin.pushResult", { sent: r.sent, devices: r.devices }));
-      if (r.gone) parts.push(t("admin.pushGone", { n: r.gone }));
-      if (r.failed) parts.push(t("admin.pushFailed", { n: r.failed }));
-    }
-    pushTest.bad = !r.configured || !r.sent;
-    pushTest.text = parts.join(" ");
-  } catch (error) {
-    pushTest.bad = true;
-    pushTest.text = error?.statusCode === 429 ? t("admin.pushTooMany") : t("admin.pushError");
+    const r = await api("/api/admin/push-devices");
+    Object.assign(phones, { configured: r.configured, total: r.total, list: r.devices, loaded: true });
+  } catch {
+    phones.error = true;
   } finally {
-    pushTest.sending = false;
+    phones.loading = false;
   }
 }
+async function testPhone(phone) {
+  tests[phone.id] = "sending";
+  try {
+    const r = await api("/api/admin/push-test", { method: "POST", body: { device: phone.id } });
+    tests[phone.id] = r.outcome;
+    if (r.outcome === "gone" || r.outcome === "missing") loadPhones();
+  } catch (error) {
+    tests[phone.id] = error?.statusCode === 429 ? "too-many" : "error";
+  }
+}
+const OUTCOMES = { sent: "pushSent", gone: "pushGoneOne", missing: "pushMissing", "not-configured": "pushNotConfigured", "too-many": "pushTooMany" };
+const outcomeText = (outcome) => t(`admin.${OUTCOMES[outcome] || "pushFailedOne"}`, { reason: outcome });
+const when = (ms) => (ms ? new Date(ms).toLocaleString(undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–");
 
 async function signIn() {
   signingIn.value = true;
@@ -220,6 +241,8 @@ onMounted(() => {
   gamesStore.fetchRunningMatches();
   gamesStore.fetchUpcomingMatches();
 });
+// The registered phones, as soon as there is a password (signing in, or a tab that already had one).
+watch(token, (value) => value && loadPhones());
 
 // ---- Matches ------------------------------------------------------------------
 
@@ -475,9 +498,55 @@ function describeError(error) {
     margin: 0 0 12px;
   }
 
-  .push-result {
-    margin: 10px 0 0;
+  .push-none {
+    color: var(--brj-smoke);
   }
+}
+
+.push-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.phones {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--brj-radius-md);
+  background: color-mix(in srgb, currentcolor 5%, transparent);
+}
+
+.phone-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--brj-text-caption);
+
+  strong {
+    font-size: var(--brj-text-body);
+  }
+}
+
+.phone-result {
+  font-weight: var(--brj-weight-bold);
 }
 
 .admin-row {
