@@ -1,7 +1,7 @@
 // Dota 2: finding a series' games on OpenDota and what is kept of them. Run with npm test.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addReading, findLiveGame, toDetails } from "../server/live/dotaMatch.js";
+import { addReading, findLiveGame, fromLeagueGames, leagueCandidates, toDetails } from "../server/live/dotaMatch.js";
 import { findGames, gamesToFind } from "../server/live/gameMatch.js";
 
 const at = (iso) => Date.parse(iso) / 1000;
@@ -79,6 +79,47 @@ test("a live game that ended, or the one before, isn't it", () => {
 test("a team and its academy in the same match don't get swapped", () => {
   const derby = { ...playing, opponents: [{ opponent: { id: 1, name: "Spirit Academy" } }, { opponent: { id: 2, name: "Team Spirit" } }] };
   assert.deepEqual(findLiveGame(derby, [live({ team_name_dire: "Team Spirit Academy" })]).sides.map((s) => s.radiant), [false, true]);
+});
+
+// Valve's live league game (GetLiveLeagueGames), trimmed to what we read.
+const valvePlayer = (account_id, hero_id, kills, net_worth) => ({ account_id, hero_id, kills, death: 2, assists: 7, last_hits: 150, level: 14, gold_per_min: 480, net_worth });
+const valveGame = {
+  match_id: 202,
+  league_id: 777,
+  stream_delay_s: 120,
+  radiant_team: { team_name: "1win" },
+  dire_team: { team_name: "Team Spirit" },
+  players: [{ account_id: 1, name: "Rad" }, { account_id: 2, name: "Dire" }, { account_id: 3, name: "caster" }],
+  scoreboard: {
+    duration: 1199.6,
+    radiant: { score: 5, bans: [{ hero_id: 7 }], players: [valvePlayer(1, 5, 4, 9000)] },
+    dire: { score: 11, bans: [{ hero_id: 8 }], players: [valvePlayer(2, 0, 9, 14000)] },
+  },
+};
+
+test("Valve's live game gives each player's numbers, and wins over OpenDota's", () => {
+  const now = Date.parse("2026-12-12T12:58:00Z") + 120_000; // Valve's numbers are the broadcast's, two minutes behind; "at" is when it answered
+  const [converted] = fromLeagueGames([valveGame, { match_id: 9 }], now); // one without a scoreboard is left out
+  const game = findLiveGame(playing, [converted, live()]);
+  assert.deepEqual([game.sourceId, game.valve, game.seconds, game.at, game.lead], [202, true, 1199, now, -5000]);
+  assert.equal(game.leagueId, 777);
+  assert.deepEqual(game.sides.map((s) => [s.teamId, s.radiant, s.kills, s.bans]), [[10, true, 5, [7]], [20, false, 11, [8]]]);
+  assert.deepEqual(game.sides[1].players, [{ name: "Dire", hero: null, level: 14, kills: 9, deaths: 2, assists: 7, netWorth: 14000, goldPerMin: 480, lastHits: 150 }]);
+  // Without Valve, OpenDota's still does.
+  assert.equal(findLiveGame(playing, [live()]).valve, false);
+});
+
+test("a smaller league's games: those that started near PandaScore's start, closest first, not taken", () => {
+  const start = at("2026-12-15T13:09:15Z");
+  const history = [
+    { match_id: 1, start_time: start + 1800 },
+    { match_id: 2, start_time: start + 300 },
+    { match_id: 3, start_time: start - 7200 }, // the series before
+    { match_id: 4, start_time: start + 600 },
+  ];
+  assert.deepEqual(leagueCandidates(history, start), [2, 4, 1]);
+  assert.deepEqual(leagueCandidates(history, start, new Set([2]), 1), [4]);
+  assert.deepEqual(leagueCandidates(undefined, start), []);
 });
 
 test("the live gold has one value a minute, whatever the readings", () => {

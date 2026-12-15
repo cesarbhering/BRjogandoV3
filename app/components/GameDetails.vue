@@ -24,7 +24,7 @@
     </div>
 
     <div :id="`${uid}-panel`" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? `${uid}-tab-${game.position}` : undefined" class="panel">
-      <!-- The game being played: what OpenDota has of it, about once a minute. -->
+      <!-- The game being played: what Valve or OpenDota has of it, about once a minute. -->
       <!-- A game without details: they're on their way, or the source doesn't have it. It still happened. -->
       <template v-if="game.bare">
         <p v-if="game.winnerId" class="result">{{ game.seconds ? $t("gameDetails.resultBare", { team: teamOf(game.winnerId).name, time: length(game.seconds) }) : $t("gameDetails.resultForfeit", { team: teamOf(game.winnerId).name }) }}</p>
@@ -56,52 +56,57 @@
             <dd><span :class="{ more: total.a > total.b }">{{ total.show(total.a) }}</span><span :class="{ more: total.b > total.a }">{{ total.show(total.b) }}</span></dd>
           </div>
         </dl>
-
-        <div class="sides">
-          <section v-for="side in game.sides" :key="side.teamId" class="side">
-            <table>
-              <caption>
-                {{ teamOf(side.teamId).name }}
-                <span class="muted">{{ sideName(side) }}</span>
-                <span v-if="side.teamId === game.winnerId" class="won">{{ $t("gameDetails.won") }}</span>
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ $t(isLol ? "gameDetails.playerChampion" : "gameDetails.player") }}</th>
-                  <th scope="col"><abbr :title="$t('gameDetails.kdaLong')">{{ $t("gameDetails.kda") }}</abbr></th>
-                  <th scope="col">{{ $t(isLol ? "gameDetails.goldTotal" : "gameDetails.netWorth") }}</th>
-                  <th v-if="!isLol" scope="col" class="extra">{{ $t("gameDetails.goldPerMin") }}</th>
-                  <th scope="col" class="extra">{{ $t(isLol ? "gameDetails.cs" : "gameDetails.lastHits") }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(player, i) in side.players" :key="i">
-                  <th scope="row">
-                    <span class="player">
-                      <img v-if="heroImage(player.hero)" :src="heroImage(player.hero)" alt="" width="64" height="36" loading="lazy" />
-                      <span v-else class="no-image" aria-hidden="true">?</span>
-                      <span class="player-text">
-                        <strong>{{ player.name || "–" }}</strong>
-                        <span class="muted">{{ heroName(player.hero) }}<template v-if="player.level"> · {{ $t("gameDetails.level", { n: player.level }) }}</template></span>
-                      </span>
-                    </span>
-                  </th>
-                  <td>{{ player.kills }}/{{ player.deaths }}/{{ player.assists }}</td>
-                  <td>{{ gold(player.netWorth) }}</td>
-                  <td v-if="!isLol" class="extra">{{ player.goldPerMin ?? "–" }}</td>
-                  <td class="extra">{{ player.lastHits ?? "–" }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p v-if="side.bans.length" class="bans">
-              <span class="muted">{{ $t("gameDetails.bans") }}</span>
-              <img v-for="hero in side.bans.filter(heroImage)" :key="hero" :src="heroImage(hero)" :alt="heroName(hero)" :title="heroName(hero)" width="43" height="24" loading="lazy" />
-            </p>
-          </section>
-        </div>
       </template>
 
-      <p v-if="details.source && !game.bare" class="muted credit">
+      <!-- Each player's numbers: of a game that's over, or of the one being played when Valve gives them (not while picking). -->
+      <div v-if="!game.bare && (!game.playing || liveNumbers)" class="sides">
+        <section v-for="side in game.sides" :key="side.teamId" class="side">
+          <table>
+            <caption>
+              {{ teamOf(side.teamId).name }}
+              <span class="muted">{{ sideName(side) }}</span>
+              <span v-if="side.teamId === game.winnerId" class="won">{{ $t("gameDetails.won") }}</span>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ $t(isLol ? "gameDetails.playerChampion" : "gameDetails.player") }}</th>
+                <th scope="col"><abbr :title="$t('gameDetails.kdaLong')">{{ $t("gameDetails.kda") }}</abbr></th>
+                <th scope="col">{{ $t(isLol ? "gameDetails.goldTotal" : "gameDetails.netWorth") }}</th>
+                <th v-if="!isLol" scope="col" class="extra">{{ $t("gameDetails.goldPerMin") }}</th>
+                <th scope="col" class="extra">{{ $t(isLol ? "gameDetails.cs" : "gameDetails.lastHits") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(player, i) in side.players" :key="i">
+                <th scope="row">
+                  <span class="player">
+                    <img v-if="heroImage(player.hero)" :src="heroImage(player.hero)" alt="" width="64" height="36" loading="lazy" />
+                    <span v-else class="no-image" aria-hidden="true">?</span>
+                    <span class="player-text">
+                      <strong>{{ player.name || "–" }}</strong>
+                      <span class="muted">{{ heroName(player.hero) }}<template v-if="player.level"> · {{ $t("gameDetails.level", { n: player.level }) }}</template></span>
+                    </span>
+                  </span>
+                </th>
+                <td>{{ player.kills }}/{{ player.deaths }}/{{ player.assists }}</td>
+                <td>{{ gold(player.netWorth) }}</td>
+                <td v-if="!isLol" class="extra">{{ player.goldPerMin ?? "–" }}</td>
+                <td class="extra">{{ player.lastHits ?? "–" }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="side.bans?.length" class="bans">
+            <span class="muted">{{ $t("gameDetails.bans") }}</span>
+            <img v-for="hero in side.bans.filter(heroImage)" :key="hero" :src="heroImage(hero)" :alt="heroName(hero)" :title="heroName(hero)" width="43" height="24" loading="lazy" />
+          </p>
+        </section>
+      </div>
+
+      <p v-if="game.playing && game.valve" class="muted credit">
+        {{ $t("gameDetails.liveSource") }}
+        <a href="https://steamcommunity.com/dev" target="_blank" rel="noopener">Valve (Steam Web API)</a>
+      </p>
+      <p v-else-if="details.source && !game.bare" class="muted credit">
         {{ $t("gameDetails.source") }}
         <a :href="sourceUrl" target="_blank" rel="noopener">{{ details.source.name }}</a>
         <template v-if="details.source.license"> (<a :href="details.source.license.url" target="_blank" rel="noopener license">{{ details.source.license.name }}</a>)</template>
@@ -159,6 +164,8 @@ const heroImage = (id) => props.details.heroes[id]?.image || null;
 const gold = (n) => (n == null ? "–" : new Intl.NumberFormat(locale.value, { notation: "compact", maximumFractionDigits: 1 }).format(n));
 
 const isLol = computed(() => props.match.videogame?.slug === "league-of-legends");
+// Valve's live game has each player's numbers once the game clock runs.
+const liveNumbers = computed(() => game.value.playing && game.value.seconds > 0 && game.value.sides.some((side) => side.players.some((p) => p.kills != null)));
 const sideName = (side) => (isLol.value ? t(side.blue ? "gameDetails.blueSide" : "gameDetails.redSide") : side.radiant ? "Radiant" : "Dire");
 const totals = computed(() =>
   [["goldTotal", "gold", gold], ["towers", "towers"], ["dragons", "dragons"], ["barons", "barons"]]

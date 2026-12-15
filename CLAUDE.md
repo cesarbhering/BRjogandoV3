@@ -391,9 +391,14 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Every game of the series has its tab, also without details ("a caminho"): a missing number reads as a mistake (owner).
 - **Dota 2: OpenDota** (`dota.js`, `dotaMatch.js`; free, no key), with the gold advantage per minute. Matches up to 60 days old. Requests only through
   `server/utils/opendota.js` (30 a minute, 2,500 a day; they allow 60 and 3,000). Dotabuff has no public API; don't scrape it.
-- Dota's game being played: OpenDota's `/live`, once a minute while a Dota match is live (kills, gold lead, time, heroes; in memory), shown as
-  a hero duel (`LiveDuel`; owner's choice). It has no history, so the graph starts when we first saw the game. Per-player
-  numbers live need a (free) Steam key, `STEAM_API_KEY`: the owner is getting it; not used yet.
+- Dota's game being played, once a minute while a Dota match is live (in memory), shown as a hero duel (`LiveDuel`; owner's choice):
+  **Valve's `GetLiveLeagueGames`** (Steam Web API, `STEAM_API_KEY`, through `server/utils/steam.js` only: 10 a minute, 5,000 a day of
+  Valve's 100,000) gives each player's numbers (the table under the duel), the bans and the net-worth lead, and has games OpenDota's
+  `/live` misses; OpenDota's is the fallback (kills, gold lead, heroes). Valve's numbers are the broadcast's, up to 15 minutes
+  behind the game (`stream_delay_s`), and come only once the game clock runs. Neither has history, so the graph starts when we first saw the game.
+- Finished Dota games are looked up in OpenDota's pro list, which leaves out smaller leagues (tier C and D). For those, the
+  game ids and Valve's league id seen live are kept (`.data/live/dota-seen.json`), and the league's games come from Valve
+  (`GetMatchHistory`), each checked on OpenDota by its length. A small league's match never seen live stays without details.
 - **League of Legends: Leaguepedia** (`lol.js`, `lolMatch.js`; free, no key), through its MediaWiki API only, never its pages. People fill it in, so
   a game can take hours to appear; matches of any age work. **One request per match**, 8 s apart (`server/utils/leaguepedia.js`): it
   refused us after about seven in a row. CC BY-SA 3.0: the credit must link to it and to the licence. Champion names and
@@ -462,4 +467,5 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a Confidential Twitch app (viewer counts) |
 | `KICK_API_KEY` | `<client id>:<client secret>` of a Kick app (viewer counts) |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 key (viewer counts) |
+| `STEAM_API_KEY` | Steam Web API key (Dota 2's game being played: each player's numbers) |
 | `STARTGG_TOKEN` | start.gg token (fighting games); expires after a year |

@@ -50,9 +50,11 @@ const closeness = (opponent, name) =>
   Math.max(...[opponent?.name, opponent?.acronym].map((own) => (plain(own) && plain(own) === plain(name) ? 2 : sameTeam(own, name) ? 1 : 0)));
 
 /**
- * The live game of a running match among OpenDota's live games (/live), as we show it, or null. A team plays one game
- * at a time, so one name is enough; the names also say who is Radiant ("Spirit" and "Spirit Academy" can be in the same match).
- * { position, sourceId, seconds, at (ms), lead (gold, for the first opponent), sides: [{ teamId, radiant, kills, players: [{ name, hero }] }] }
+ * The live game of a running match among the live games (OpenDota's /live, or Valve's through fromLeagueGames), as we
+ * show it, or null. A team plays one game at a time, so one name is enough; the names also say who is Radiant ("Spirit"
+ * and "Spirit Academy" can be in the same match). On a tie the first in the list wins: put Valve's first, it has more.
+ * { position, sourceId, seconds, at (ms), lead (gold, for the first opponent), valve, leagueId (Valve's, when known),
+ *   sides: [{ teamId, radiant, kills, bans, players: [{ name, hero, and from Valve: level, kills, deaths, assists, netWorth, goldPerMin, lastHits }] }] }
  */
 export function findLiveGame(match, live) {
   const game = (match.games || []).find((g) => g.status === "running" && g.begin_at);
@@ -77,17 +79,82 @@ export function findLiveGame(match, live) {
       teamId: opponents[index].id,
       radiant: isRadiant,
       kills: number(isRadiant ? g.radiant_score : g.dire_score) ?? 0,
-      players: (g.players || []).filter((p) => (p.team === 0) === isRadiant).map((p) => ({ name: p.name || null, hero: p.hero_id || null })),
+      bans: (isRadiant ? g.radiant_bans : g.dire_bans) || [],
+      players: (g.players || []).filter((p) => (p.team === 0) === isRadiant).map((p) => ({ name: p.name || null, hero: p.hero_id || null, ...p.stats })),
     };
   };
   return {
     position: game.position,
     sourceId: Number(g.match_id),
     seconds: Math.max(0, g.game_time),
-    at: g.last_update_time * 1000,
+    at: (g.updated_at ?? g.last_update_time) * 1000,
     lead: (radiant === 0 ? g.radiant_lead : -g.radiant_lead) || 0,
+    valve: !!g.valve,
+    leagueId: Number(g.league_id) || null,
     sides: [side(0), side(1)],
   };
+}
+
+/**
+ * Valve's live league games (Steam Web API, IDOTA2Match_570/GetLiveLeagueGames: result.games) in the shape of OpenDota's
+ * /live, so findLiveGame reads both, plus each player's numbers (stats) and the bans. Valve's numbers are those of the
+ * spectators' broadcast, stream_delay_s behind the game (up to 15 minutes): last_update_time is that moment, to find the
+ * game's start; updated_at is when Valve answered, so a long delay doesn't make the reading look stale. The lead is the
+ * difference in net worth.
+ */
+export function fromLeagueGames(games, now = Date.now()) {
+  return (games || [])
+    .filter((g) => g.scoreboard?.radiant && g.scoreboard?.dire)
+    .map((g) => {
+      const board = g.scoreboard;
+      const names = new Map((g.players || []).map((p) => [p.account_id, p.name]));
+      const players = (team, side) =>
+        (side.players || []).map((p) => ({
+          team,
+          name: names.get(p.account_id) || null,
+          hero_id: p.hero_id || null,
+          stats: {
+            level: number(p.level),
+            kills: number(p.kills),
+            deaths: number(p.death),
+            assists: number(p.assists),
+            netWorth: number(p.net_worth),
+            goldPerMin: number(p.gold_per_min),
+            lastHits: number(p.last_hits),
+          },
+        }));
+      const worth = (side) => (side.players || []).reduce((sum, p) => sum + (number(p.net_worth) || 0), 0);
+      return {
+        valve: true,
+        match_id: g.match_id,
+        league_id: g.league_id,
+        game_time: Math.max(0, Math.floor(number(board.duration) || 0)),
+        last_update_time: Math.floor(now / 1000) - (number(g.stream_delay_s) || 0),
+        updated_at: Math.floor(now / 1000),
+        deactivate_time: 0,
+        team_name_radiant: g.radiant_team?.team_name || null,
+        team_name_dire: g.dire_team?.team_name || null,
+        radiant_score: board.radiant.score,
+        dire_score: board.dire.score,
+        radiant_lead: worth(board.radiant) - worth(board.dire),
+        radiant_bans: (board.radiant.bans || []).map((b) => b.hero_id).filter(Boolean),
+        dire_bans: (board.dire.bans || []).map((b) => b.hero_id).filter(Boolean),
+        players: [...players(0, board.radiant), ...players(1, board.dire)],
+      };
+    });
+}
+
+/**
+ * The games of a league (Valve's GetMatchHistory: result.matches) that may be this one, closest start first. Valve gives
+ * no length or names, so whoever asks checks each on OpenDota by its length, to the second. start: PandaScore's, in seconds
+ * (it counts from the draft; the game's own start comes minutes later).
+ */
+export function leagueCandidates(matches, start, taken = new Set(), max = 3) {
+  return (matches || [])
+    .filter((m) => !taken.has(m.match_id) && m.start_time - start > -3600 && m.start_time - start < 5400)
+    .sort((a, b) => Math.abs(a.start_time - start) - Math.abs(b.start_time - start))
+    .slice(0, max)
+    .map((m) => m.match_id);
 }
 
 /** Adds a reading to the gold of a live game, one value a minute: { start (first minute seen), values }. */

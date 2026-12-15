@@ -1,9 +1,15 @@
 // Dota 2, game by game and live, from OpenDota (api.opendota.com, free, no key). One of the sources of
 // server/live/gameDetails.js, which decides when to look, stores what is found and answers the pages.
 //
-// The game being played comes from OpenDota's list of live games, read once a minute while a Dota match is live: kills,
-// gold lead and heroes. It has no history, so the graph starts when we first saw the game.
-import { addReading, findLiveGame, toDetails } from "./dotaMatch";
+// The game being played comes from Valve's live league games (Steam Web API, with STEAM_API_KEY: each player's numbers and
+// the bans too) and from OpenDota's list of live games (kills, gold lead and heroes), both read once a minute while a Dota
+// match is live; Valve's wins when both have it. Neither has history, so the graph starts when we first saw the game.
+//
+// A finished game is found in OpenDota's list of pro games, which leaves out the smaller leagues. For those, what we saw
+// live is kept (SEEN_FILE: the game ids and Valve's league id of each match), and the league's games come from Valve
+// (GetMatchHistory), each checked on OpenDota by its length.
+import { steam, hasSteamKey } from "../utils/steam";
+import { addReading, findLiveGame, fromLeagueGames, leagueCandidates, toDetails } from "./dotaMatch";
 import { findGames } from "./gameMatch";
 import { getList } from "./matches";
 import { readJson, writeJson } from "./store";
@@ -16,6 +22,7 @@ const INDEX_PAGES = 20; // at most, per lookup: 100 games each, about two days
 const INDEX_FILE = "dota-index.json";
 const HEROES_FILE = "dota-heroes.json";
 const HEROES_MS = 7 * 24 * 60 * 60 * 1000;
+const SEEN_FILE = "dota-seen.json";
 // Valve's own pictures, from where the game's site loads them.
 const HERO_IMAGES = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/";
 
@@ -97,17 +104,39 @@ export const dota = {
     const first = Math.min(...games.map((g) => Date.parse(g.begin_at))) / 1000;
     const list = (await proGames(first - 3600)).map((g) => ({ id: g.id, start: g.start, seconds: g.seconds, teams: [g.radiant, g.dire] }));
     const ids = findGames(match, list);
+    const seen = seenOf(match.id);
     const found = new Map();
-    for (const game of games) {
-      // Not in their list yet, but seen live: that one's id is known.
-      const id = ids.get(game.position) || seenLive.get(match.id)?.get(game.position);
-      if (!id) continue;
+    const read = async (id, game) => {
       try {
         const raw = await opendota(`/matches/${id}`);
         const details = Math.abs(raw.duration - game.length) <= 2 ? toDetails(raw, game, match) : null;
         if (details) found.set(game.position, details);
+        return !!details;
       } catch (error) {
         console.warn(`[dota] game ${id}: ${error.message}`); // the other games still count
+        return false;
+      }
+    };
+    const missing = [];
+    for (const game of games) {
+      // Not in their list (yet), but seen live: that one's id is known.
+      const id = ids.get(game.position) || seen?.ids[game.position];
+      if (!id || !(await read(id, game))) missing.push(game);
+    }
+    // A smaller league: its games from Valve, when we know which league it is.
+    if (missing.length && seen?.league && hasSteamKey()) {
+      try {
+        const history = await steam("/IDOTA2Match_570/GetMatchHistory/v1/", { league_id: seen.league, matches_requested: 100 });
+        const taken = new Set([...found.values()].map((d) => d.sourceId));
+        for (const game of missing.filter((g) => g.length)) {
+          for (const id of leagueCandidates(history?.result?.matches, Date.parse(game.begin_at) / 1000, taken))
+            if (await read(id, game)) {
+              taken.add(id);
+              break;
+            }
+        }
+      } catch (error) {
+        console.warn(`[dota] Valve's league ${seen.league}: ${error.message}`);
       }
     }
     return found;
@@ -129,8 +158,23 @@ export const dota = {
 // ---- The games being played -------------------------------------------------------------------------
 
 const liveGames = new Map(); // match id -> findLiveGame's, with gold: { start, values }
-const seenLive = new Map(); // match id -> Map(position -> OpenDota match id)
 const SEEN_MAX = 200;
+let seenLive = null; // Map(match id -> { league, ids: { position: game id } }), kept in SEEN_FILE across restarts
+
+function seenOf(matchId) {
+  seenLive ||= new Map(readJson(SEEN_FILE) || []);
+  return seenLive.get(matchId) || null;
+}
+
+function see(matchId, game) {
+  const before = seenOf(matchId);
+  const now = { league: game.leagueId || before?.league || null, ids: { ...before?.ids, [game.position]: game.sourceId } };
+  if (JSON.stringify(now) === JSON.stringify(before)) return; // once a minute, nearly always the same
+  seenLive.delete(matchId); // newest last, so the oldest go first
+  seenLive.set(matchId, now);
+  while (seenLive.size > SEEN_MAX) seenLive.delete(seenLive.keys().next().value);
+  writeJson(SEEN_FILE, [...seenLive]);
+}
 
 function liveGame(matchId) {
   const game = liveGames.get(matchId);
@@ -143,16 +187,24 @@ async function readLive() {
   if (!matches.some((m) => (m.games || []).some((g) => g.status === "running"))) return;
   try {
     await loadHeroes();
-    const live = await opendota("/live");
+    // Each source on its own: one failing leaves the other.
+    const [valve, open] = await Promise.all([
+      hasSteamKey()
+        ? steam("/IDOTA2Match_570/GetLiveLeagueGames/v1/")
+            .then((answer) => fromLeagueGames(answer?.result?.games))
+            .catch((error) => (console.warn(`[dota] Valve's live games: ${error.message}`), []))
+        : [],
+      opendota("/live").catch((error) => (console.warn(`[dota] OpenDota's live games: ${error.message}`), [])),
+    ]);
+    const live = [...valve, ...open];
+    if (!live.length) return; // the last reading stays until it's stale
     for (const match of matches) {
       const game = findLiveGame(match, live);
       if (!game) continue;
       const before = liveGames.get(match.id);
       const gold = addReading(before?.sourceId === game.sourceId ? before.gold : null, game.seconds, game.lead);
       liveGames.set(match.id, { ...game, gold });
-      if (!seenLive.has(match.id)) seenLive.set(match.id, new Map());
-      seenLive.get(match.id).set(game.position, game.sourceId);
-      if (seenLive.size > SEEN_MAX) seenLive.delete(seenLive.keys().next().value);
+      see(match.id, game);
     }
   } catch (error) {
     console.warn(`[dota] live games: ${error.message}`); // the last reading stays until it's stale
