@@ -4,6 +4,7 @@
     <slot />
      <AppFooter /> 
     <ModalsMatchModalHost />
+    <SurfEventModalHost />
     <AppToast />
   </v-app>
 </template>

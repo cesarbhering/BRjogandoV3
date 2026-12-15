@@ -44,6 +44,13 @@
       {{ toast.text }}
     </v-snackbar>
 
+    <!-- Surf (useSurf): an event on now, above the filters (owner, 2026-12-15); not under a game or the bookmarks filter. -->
+    <v-expand-transition>
+      <div v-if="surfLive.length" class="home-container surf-live">
+        <SurfLiveStrip v-for="event in surfLive" :key="event.key" :event="event" />
+      </div>
+    </v-expand-transition>
+
     <!-- PARTIDAS EM ALTA (live matches) -->
     <!-- Filters for both lists (live and upcoming), so they sit above the first one. -->
     <div class="filter-chips home-container" role="group" :aria-label="$t('home.filtersLabel')">
@@ -133,15 +140,12 @@
         </p>
         <!-- Phones: an agenda (matches by day on a timeline) instead of the cards. -->
         <div v-else-if="phone" class="phone-upcoming">
-          <HomeUpcomingAgenda :matches="visibleUpcoming" />
+          <HomeUpcomingAgenda :matches="visibleUpcoming" :events="surfUpcoming" />
         </div>
-        <CardsBig
-          v-for="(match, index) in visibleUpcoming"
-          v-else
-          :key="match.id"
-          :match-info="match"
-          :class="{ 'is-revealed': index >= revealedFrom }"
-        />
+        <template v-for="(item, index) in upcomingCards" v-else :key="item.key">
+          <SurfEventCard v-if="item.event" :event="item.event" :class="{ 'is-revealed': index >= revealedFrom }" />
+          <CardsBig v-else :match-info="item.match" :class="{ 'is-revealed': index >= revealedFrom }" />
+        </template>
         <!-- Inside the grid, so on phones it stays with the cards, before the chat and recent results. -->
         <div v-if="hiddenUpcomingCount > 0" class="load-more">
           <button
@@ -193,6 +197,7 @@ import { isSTier } from "~/utils/liveMatch";
 import { pickHighlight } from "#shared/utils/highlight";
 import { cancelSmoothScroll } from "~/utils/smoothScroll";
 import newsData from "~/data/news.json";
+import { isApp } from "~/utils/platform";
 
 // A constant in the production build, which then leaves the component out.
 const HighlightDemo = import.meta.dev ? defineAsyncComponent(() => import("~/components/dev/HighlightDemo.vue")) : null;
@@ -309,6 +314,14 @@ const upcomingMatches = computed(() => {
   return byGame(brazilFilter(gamesStore.upcomingMatches));
 });
 
+// ---- Surf (option B, owner 2026-12-15) -----------------------------------------
+// Events on now get a strip above the live matches; the next ones a card among the upcoming matches, by their first
+// day. Surf always has Brazilians, so the Brazilian filter keeps it; a game or the bookmarks filter hides it.
+// Not in the phone app yet (MOBILE.md).
+const surf = useSurf();
+const surfShown = computed(() => !isApp && !selectedGame.value && !showOnlyBookmarked.value);
+const surfLive = computed(() => (surfShown.value ? surf.value.live : []));
+
 // ---- Upcoming: load more ----------------------------------------------------
 // The grid starts with the cards beside the sidebar plus one full row under it, so the news below
 // isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
@@ -323,6 +336,22 @@ const initialUpcoming = computed(() => {
 const extraBatches = ref(0);
 const upcomingLimit = computed(() => initialUpcoming.value + extraBatches.value * gridColumns.value * 3);
 const visibleUpcoming = computed(() => upcomingMatches.value.slice(0, upcomingLimit.value));
+// The events up to the last match shown (all of them once every match is): "Load more" brings later ones in order.
+const surfUpcoming = computed(() => {
+  if (!surfShown.value) return [];
+  const last = hiddenUpcomingCount.value > 0 ? visibleUpcoming.value.at(-1) : null;
+  const until = last ? new Date(last.begin_at || last.scheduled_at).toISOString().slice(0, 10) : "9999";
+  return surf.value.upcoming.filter((event) => event.start <= until);
+});
+// Cards in time order: an event before the matches of its first day.
+const upcomingCards = computed(() => {
+  const cards = visibleUpcoming.value.map((match) => ({ key: match.id, match, day: new Date(match.begin_at || match.scheduled_at).toISOString().slice(0, 10) }));
+  for (const event of surfUpcoming.value) {
+    const at = cards.findIndex((card) => card.match && card.day >= event.start);
+    cards.splice(at === -1 ? cards.length : at, 0, { key: `surf-${event.key}`, event });
+  }
+  return cards;
+});
 const hiddenUpcomingCount = computed(() => upcomingMatches.value.length - visibleUpcoming.value.length);
 // A new filter starts from the first batch again.
 watch([selectedGame, showOnlyBrazilian, showOnlyBookmarked], () => {
@@ -346,7 +375,7 @@ async function loadMoreUpcoming() {
   const grid = upcomingGrid.value;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const from = grid.offsetHeight;
-  revealedFrom.value = visibleUpcoming.value.length;
+  revealedFrom.value = upcomingCards.value.length; // cards, surf events among them
   if (!reducedMotion) {
     grid.style.height = `${from}px`;
     grid.style.overflow = "hidden";
@@ -434,6 +463,13 @@ $gap: 24px;
 .home-section {
   margin-top: 48px;
   scroll-margin-top: 96px;
+}
+
+/* Surf's strip, above the live matches. */
+.surf-live {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
 }
 
 /* Holds the section's top margin, so it grows and shrinks with it. */

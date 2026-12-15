@@ -81,8 +81,10 @@ it opens the app on a virtual phone, with screenshots in the run's `virtual-phon
 
 New features go to the website first (owner, 2026-12-13). For a later version, after the first one is public:
 
-- **Team pages** (`/times`, `/times/<slug>`): needs screens in `app/mobile/pages/`, then `TeamLink` can link there (it shows plain text when
-  `isApp`). The data is ready: `/api/teams` and `/api/teams/<slug>`.
+- **Team pages** (`/times`, `/times/<game>/<team>`): needs screens in `app/mobile/pages/`, then `TeamLink` can link there (it shows plain text when
+  `isApp`). The data is ready: `/api/teams` and `/api/teams/<game>/<team>`.
+- **Surf** (WSL Championship Tour, 2026-12-15): the home page's strip and event cards, and `/surfe/<key>`. The home page hides them
+  when `isApp`. The data is ready: `/api/surf` and `/api/surf/<key>`.
 - **Predictions** (`/palpites`, `MatchPrediction`): needs a screen, PUT and DELETE for `/api/predictions` and its `x-prediction-key` header
   in `server/middleware/app-cors.js`, and the result as a notification. Update Google's data safety form with that version.
 - Dota 2 and LoL game by game come with the match modal in the next version built from this code; nothing to do.

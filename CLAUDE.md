@@ -40,6 +40,7 @@ server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilia
 server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
 server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
 server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
+server/surf/             parse.js (worldsurfleague.com's pages), surf.js (events, the job, what the pages get)
 server/plugins/          socket.io (chat), news (cache warm-up), retention (data cleanup), live (match jobs)
 ```
 
@@ -434,6 +435,26 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Their terms: credit start.gg wherever its data shows (`MatchSource`, the footer), no gambling, only the data we need. 80 requests a minute, 1,000
   objects each. Their filter by two players doesn't work: `fightingHeadToHead` reads one's last matches and picks the other.
 - The artwork is ours (`scripts/fighting-art.mjs`), nothing of the publishers'.
+
+### Surf: the WSL Championship Tour (2026-12-15)
+
+- Brazilians outside esports start with surf (owner), shown only where a Brazilian competes. **Option B** of three mock-ups (owner):
+  the event at the centre. A strip on the home page above the live matches while an event's window is open (`SurfLiveStrip`: the day's
+  call, the Brazilian in the water, the next one); each upcoming event as one card among the upcoming matches by its first day
+  (`SurfEventCard`; an entry in the phone agenda); and the event's page `/surfe/<name>-<year>` (the Brazilians' path round by round,
+  every heat with the surfers' flags). A game or the bookmarks filter hides surf; the Brazilian filter keeps it. Web only for now.
+- **Read from worldsurfleague.com, which has no API. Its terms of use forbid automated copying; the owner chose to read the facts
+  anyway** (who surfs which heat, countries, scores, results; never texts, photos or videos), within these limits, kept in
+  `server/utils/wsl.js`: one request at a time, 2 s apart, at most 300 an hour; our bot named honestly (robots.txt blocks only AI
+  crawlers by name); WSL credited with a link wherever its data shows; **stop if they put up bot protection or ask us to**. Paid
+  alternatives looked at: ALT Sports Data (WSL's official partner, for betting), DataSportsGroup (quote only).
+- `server/surf/parse.js` follows their markup as of 2026-12-15 (tested in `tests/surf.test.mjs` on hand-written HTML of the same
+  shape): a redesign breaks it, and the log says `[surf] … no heats read`. Quirks: two spaces in some tags; quotes plain or `&quot;`;
+  older heats show only short names ("M. Pupo"), completed from each heat's analytics data; empty draw slots ("Event seed #23") are
+  placeholders. Heats have no times: each morning WSL calls the day on, off or standby.
+- `server/surf/surf.js`: the schedule twice a day; an open event every 2 min while a heat is live, 15 min otherwise (the rounds still
+  in play; all of them every 3 h); a past event never read, once. Kept in `.data/live/surf.json`, no table. Brazilian = country
+  "Brazil" as WSL writes it. An event that's over shows only once read; one whose draw has no Brazilian isn't listed.
 
 ### Streams added by the admin (2026-12-13)
 

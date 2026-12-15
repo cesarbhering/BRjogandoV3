@@ -16,6 +16,8 @@ import { listIndexableArchive } from "./archive";
 import { ACTIVE_MS, listBrazilianTeams } from "./teams";
 import { FEATURED_GAMES, findGame } from "#shared/utils/games";
 import { findGameBySegment } from "#shared/utils/teams";
+import { surfEventPath } from "#shared/utils/surf";
+import { surfEvents } from "../surf/surf";
 
 const ARCHIVE_MAX = 5000;
 
@@ -38,7 +40,8 @@ export const inLocale = (path, code) => (code === "en" ? `/en${path === "/" ? ""
 
 /**
  * The pages, once each (both languages are written from it): { path, kind, label?, changefreq, priority, lastmod? }.
- * kind: page, team-list, team, match (live lists) or archived; label: what it is, for people (not in the XML).
+ * kind: page, team-list, team, surf (an event of the WSL tour), match (live lists) or archived; label: what it is, for
+ * people (not in the XML).
  */
 export function sitemapEntries() {
   const matches = ["running", "upcoming", "past"].flatMap((occurrence) =>
@@ -67,5 +70,6 @@ export function sitemapEntries() {
     changefreq: "daily",
     priority: "0.6",
   }));
-  return [...PAGES.map((page) => ({ ...page, kind: "page" })), ...lists, ...teams, ...matches, ...archived];
+  const surf = surfEvents().map((event) => ({ path: surfEventPath(event.key), kind: "surf", label: `${event.name} · ${event.start}`, changefreq: "daily", priority: "0.6" }));
+  return [...PAGES.map((page) => ({ ...page, kind: "page" })), ...lists, ...teams, ...surf, ...matches, ...archived];
 }
