@@ -30,7 +30,7 @@
           <img v-if="logos[index]" :src="logos[index]" alt="" width="56" height="56" />
           <span v-else class="initials">{{ teamInitials(team.name) }}</span>
         </span>
-        <TeamLink :slug="team.isPlayer ? null : team.slug" class="side-name">{{ team.acronym }}</TeamLink>
+        <TeamLink :slug="team.isPlayer ? null : team.slug" :name="team.name" :game="d.match.value.videogame?.slug" class="side-name">{{ team.acronym }}</TeamLink>
         <FollowButton :match="match" :index="index" />
       </div>
       <div class="center">
@@ -75,7 +75,7 @@
       <h2 id="lineups-title">{{ $t("matchPage.lineups") }}</h2>
       <div class="lineups">
         <div v-for="team in lineups" :key="team.id" class="lineup">
-          <h3><TeamLink :slug="d.teams.value.find((side) => side.id === team.id)?.slug">{{ team.name }}</TeamLink></h3>
+          <h3><TeamLink :slug="d.teams.value.find((side) => side.id === team.id)?.slug" :name="d.teams.value.find((side) => side.id === team.id)?.name" :game="d.match.value.videogame?.slug">{{ team.name }}</TeamLink></h3>
           <ul>
             <li v-for="player in team.players" :key="player.id">
               <strong>{{ player.name }}</strong>

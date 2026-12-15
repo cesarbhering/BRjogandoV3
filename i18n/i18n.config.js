@@ -412,6 +412,10 @@ export default defineI18nConfig(() => ({
         next: 'Plays {when}',
         rank: 'No. {n} in the world',
         otherGames: 'Other games',
+        gameHeading: '{game} teams',
+        gameTitle: 'Brazilian {game} teams',
+        gameLede: 'Brazilian teams, and teams with Brazilian players, in {game}.',
+        gameDescription: 'Brazilian {game} teams: next matches, results and squads.',
       },
       predictions: {
         title: 'Prediction',
@@ -992,6 +996,10 @@ export default defineI18nConfig(() => ({
         next: 'Joga {when}',
         rank: '{n}º do mundo',
         otherGames: 'Outros jogos',
+        gameHeading: 'Times de {game}',
+        gameTitle: 'Times brasileiros de {game}',
+        gameLede: 'Times brasileiros, e times com jogadores brasileiros, no {game}.',
+        gameDescription: 'Os times brasileiros de {game}: próximas partidas, resultados e elencos.',
       },
       predictions: {
         title: 'Palpite',

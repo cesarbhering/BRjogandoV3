@@ -27,7 +27,7 @@ app/components/modals/   MatchModal (the match modal), MatchModalHost, PlayerCar
 app/composables/         useMatchDetails (all match modal logic), useMatchModal (?match= in the URL),
                          useChat, useChatWindow (detached chat windows), useDarkMode, useLocaleSwitch
 app/components/home/live/ Board (desktop live matches), Tile (its tiles), List (phones, game pages)
-app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]), times (+ [slug]), palpites,
+app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]), times (+ [slug], [game]/[team]), palpites,
                          institutional/*
 app/utils/               liveMatch (what live cards show), streamInfo (stream platform, channel,
                          highlighted stream), games (art, colours), brazil, schedule…
@@ -342,10 +342,14 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 ### Team pages (2026-12-13)
 
-- `/times` lists the Brazilian teams by game; `/times/<slug>` is one team: next matches, squad, last 20 results, news and,
+- `/times` lists the Brazilian teams by game, `/times/<game>` one game's (`/times/cs2`); `/times/<game>/<team>` is one team
+  (`/times/cs2/furia`; owner, 2026-12-15, for search): next matches, squad, last 20 results, news and,
   in Counter-Strike, its world ranking. PandaScore has one team per organisation and game, so FURIA has several pages.
-  Names link there through `TeamLink` (modal, match page, followed teams).
-- `server/live/teams.js`: tables `teams` and `team_slugs` (an old address redirects). Only teams seen in a match have a page;
+  Names link there through `TeamLink` (modal, match page, followed teams). The address is worked out from the game (our short
+  name, `teams` in `FEATURED_GAMES`: cs2, lol, r6…) and the name without "Esports", "Gaming" and the like (`shared/utils/teams.js`),
+  so links never go through a redirect. Breadcrumb: Home › Teams › CS2.
+- `server/live/teams.js`: tables `teams` and `team_slugs`, which keeps every address a team had, by name (`cs2/furia`) and
+  PandaScore's slug (the older `/times/<slug>`): an old address redirects (301). Only teams seen in a match have a page;
   an unknown one is a 404 without asking PandaScore. Two requests per team, at most every 12 h, 100 teams an hour. Once per
   installation it also looks up who played in the last 120 days (about 50 requests; `.data/live/teams-seeded.json`).
 - Indexed only when Brazilian, like matches. The sitemap has the ones that played in the last 120 days.

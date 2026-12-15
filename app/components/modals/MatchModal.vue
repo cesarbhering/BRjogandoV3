@@ -42,7 +42,7 @@
             />
           </div>
           <div class="side-text">
-            <TeamLink :slug="team.isPlayer ? null : team.slug" class="side-acronym">{{ team.acronym }}</TeamLink>
+            <TeamLink :slug="team.isPlayer ? null : team.slug" :name="team.name" :game="d.match.value.videogame?.slug" class="side-acronym">{{ team.acronym }}</TeamLink>
             <span class="side-name">{{ team.name }}</span>
             <span
               v-if="team.id && d.match.value.game_advantage === team.id"
@@ -150,7 +150,7 @@
             <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
             <div v-else class="lineups">
               <div v-for="index in [0, 1]" :key="index" class="lineup">
-                <h4 class="lineup-team"><TeamLink :slug="d.teams.value[index].slug">{{ d.teams.value[index].name }}</TeamLink></h4>
+                <h4 class="lineup-team"><TeamLink :slug="d.teams.value[index].slug" :name="d.teams.value[index].name" :game="d.match.value.videogame?.slug">{{ d.teams.value[index].name }}</TeamLink></h4>
                 <p v-if="!d.activePlayers(index).length" class="muted">{{ $t("matchView.noLineup") }}</p>
                 <button
                   v-for="(player, n) in d.activePlayers(index)"

@@ -1,5 +1,5 @@
 // The Brazilian teams with a match in the last months or coming up, for /times (pages/times/index.vue):
-// GET /api/teams -> { teams: [{ id, slug, name, acronym, image_url, location, game, live, next, rank }] }
+// GET /api/teams -> { teams: [{ id, slug, path, name, acronym, image_url, location, game, live, next, rank }] }
 //
 // From memory and SQLite, never PandaScore. Put together at most once a minute.
 import { getList } from "../../live/matches";
@@ -18,6 +18,7 @@ function listTeams() {
   return listBrazilianTeams(Date.now() - ACTIVE_MS).map((team) => ({
     id: team.id,
     slug: team.slug,
+    path: team.path,
     name: team.name,
     acronym: team.acronym,
     image_url: team.image_url,

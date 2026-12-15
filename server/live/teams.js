@@ -1,4 +1,6 @@
-// Teams, for their pages (/times/<slug>, app/pages/times/): who they are, their squad and latest results.
+// Teams, for their pages (/times/<game>/<team>, app/pages/times/): who they are, their squad and latest results.
+// The address is worked out from the game and the name (shared/utils/teams.js); team_slugs keeps every address a
+// team has had (old names, and PandaScore's slugs of the older /times/<slug>), so old links still find it.
 //
 // A team is known once it's seen in a match (the live lists, the archive, an old match somebody opened), and
 // only known teams have a page: an invented address is a 404 that never reaches PandaScore. PandaScore has
@@ -15,6 +17,7 @@ import { brazilianTeamIds, isBrazilianTeam } from "./brazil";
 import { CS_VIDEOGAME_ID, withValveSquad } from "./csSquads";
 import { withGame } from "./game";
 import { readJson, writeJson } from "./store";
+import { teamGameSegment, teamNameSlug, teamPath, teamPathKey } from "#shared/utils/teams";
 
 const RESULTS = 20;
 const FRESH_MS = 12 * 60 * 60 * 1000;
@@ -28,6 +31,27 @@ const db = () => openChatDb(useRuntimeConfig().chatDbPath);
 const timeOf = (match) => Date.parse(match.begin_at || match.scheduled_at || 0) || 0;
 
 // ---- Which teams exist ------------------------------------------------------------------------
+
+// The key of a team's address now: by name, or PandaScore's slug for a name that gives none (Chinese letters, say).
+const pathKeyOf = (team, videogameSlug) => teamPathKey(teamGameSegment(videogameSlug), teamNameSlug(team.name) || team.slug);
+
+// Teams known before the addresses by name (2026-12-15) get theirs once per start, the newest last, so when two teams
+// of a game have the same name the address is the one that played last, as for new ones.
+let pathKeysAdded = false;
+function addPathKeys() {
+  if (pathKeysAdded) return;
+  pathKeysAdded = true;
+  const save = db().prepare("INSERT INTO team_slugs (slug, team_id) VALUES (?, ?) ON CONFLICT (slug) DO UPDATE SET team_id = excluded.team_id WHERE team_id <> excluded.team_id");
+  db().exec("BEGIN");
+  try {
+    for (const row of db().prepare("SELECT team_id, slug, name, videogame FROM teams ORDER BY last_match_at").all()) save.run(pathKeyOf(row, row.videogame), row.team_id);
+    db().exec("COMMIT");
+  } catch (error) {
+    db().exec("ROLLBACK");
+    pathKeysAdded = false;
+    console.warn(`[teams] addresses by name: ${error.message}`);
+  }
+}
 
 const remembered = new Map(); // team id -> what was last written, to skip the unchanged (nearly all)
 
@@ -61,6 +85,7 @@ export function rememberTeams(matches) {
       for (const { opponent: o, game, at } of changed) {
         saveTeam.run(o.id, o.slug, o.name, o.acronym || null, o.image_url || null, o.location || null, game?.id || null, game?.slug || null, game?.name || null, at);
         saveSlug.run(o.slug, o.id);
+        saveSlug.run(pathKeyOf(o, game?.slug), o.id);
       }
       db().exec("COMMIT");
     } catch (error) {
@@ -112,6 +137,7 @@ const toTeam = (row) =>
   row && {
     id: row.team_id,
     slug: row.slug,
+    path: teamPath(row, row.videogame), // its page now (before the language prefix)
     name: row.name,
     acronym: row.acronym,
     image_url: row.image,
@@ -181,8 +207,12 @@ function startLoading({ id, videogame }) {
   return promise;
 }
 
-/** A team by any address it has had, with its squad and results when known. Null when there is no such team. */
+/**
+ * A team by any address it has had, with its squad and results when known. Null when there is no such team.
+ * slug: PandaScore's (the older /times/<slug>) or a teamPathKey ("cs2/furia").
+ */
 export async function findTeam(slug) {
+  addPathKeys();
   const id = db().prepare("SELECT team_id FROM team_slugs WHERE slug = ?").get(slug)?.team_id;
   const team = id && readTeam(id);
   if (!team) return null;
