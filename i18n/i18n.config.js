@@ -109,6 +109,7 @@ export default defineI18nConfig(() => ({
         watchOn: 'Watch on {platform}',
       },
       admin: {
+        language: 'Português',
         pushTitle: 'App notifications',
         pushHelp: 'The phones registered for notifications, the last heard from first. Each test goes only to that phone: leave the app in the background to see it as a real notification. A phone checks in when something changes in the app (a bookmark, a switch), or once a week.',
         pushRefresh: 'Refresh',
@@ -750,6 +751,7 @@ export default defineI18nConfig(() => ({
         watchOn: 'Assistir em: {platform}',
       },
       admin: {
+        language: 'English',
         pushTitle: 'Notificações do app',
         pushHelp: 'Os celulares cadastrados para notificações, o mais recente primeiro. Cada teste vai só para aquele celular: deixe o app em segundo plano para vê-lo como notificação de verdade. Um celular dá sinal quando algo muda no app (um salvo, um botão), ou uma vez por semana.',
         pushRefresh: 'Atualizar',

@@ -5,7 +5,11 @@
     <div class="admin-container">
       <header class="admin-header">
         <h1>{{ $t("admin.title") }}</h1>
-        <button v-if="token" type="button" class="admin-button is-ghost" @click="signOut">{{ $t("admin.signOut") }}</button>
+        <div class="admin-header-actions">
+          <!-- No site header here (layout: false): the language switch of its own, remembered like the header's. -->
+          <NuxtLink :to="nextLocalePath" class="admin-button is-ghost" :aria-label="$t('admin.language')" @click="rememberLocale">{{ nextLocaleLabel }}</NuxtLink>
+          <button v-if="token" type="button" class="admin-button is-ghost" @click="signOut">{{ $t("admin.signOut") }}</button>
+        </div>
       </header>
 
       <!-- Sign in -->
@@ -164,6 +168,7 @@ import { useGamesStore } from "~/stores/games";
 definePageMeta({ layout: false });
 
 const { t } = useI18n();
+const { nextLocaleLabel, nextLocalePath, rememberLocale } = useLocaleSwitch();
 const { formatDate } = useFormatDate();
 const gamesStore = useGamesStore();
 
@@ -456,6 +461,16 @@ function describeError(error) {
   max-width: 960px;
   margin: 0 auto;
   padding: 0 16px;
+}
+
+.admin-header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  a {
+    text-decoration: none;
+  }
 }
 
 .admin-header {
