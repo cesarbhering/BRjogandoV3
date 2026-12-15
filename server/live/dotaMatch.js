@@ -1,7 +1,7 @@
 // Dota 2: what we keep of an OpenDota game, and the game being played. Plain functions; the requests are in dota.js and
 // how a game is found in gameMatch.js. Who was on which side needs no names: the side that won is the team
 // PandaScore says won.
-import { plain, sameTeam } from "./gameMatch.js";
+import { closeness } from "./gameMatch.js";
 
 const number = (value) => (Number.isFinite(value) ? value : null);
 
@@ -46,8 +46,6 @@ export function toDetails(raw, game, match) {
 // ---- The game being played ---------------------------------------------------------------------
 
 const LIVE_START_SLACK_S = 45 * 60;
-const closeness = (opponent, name) =>
-  Math.max(...[opponent?.name, opponent?.acronym].map((own) => (plain(own) && plain(own) === plain(name) ? 2 : sameTeam(own, name) ? 1 : 0)));
 
 /**
  * The live game of a running match among the live games (OpenDota's /live, or Valve's through fromLeagueGames), as we

@@ -15,6 +15,10 @@ export const sameTeam = (a, b) => {
   return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
 };
 
+/** How well a source's team name fits a PandaScore opponent (its name or acronym): 2 the same, 1 close, 0 not at all. */
+export const closeness = (opponent, name) =>
+  Math.max(...[opponent?.name, opponent?.acronym].map((own) => (plain(own) && plain(own) === plain(name) ? 2 : sameTeam(own, name) ? 1 : 0)));
+
 /** The games of a match that are over and have what identifies them. */
 export const gamesToFind = (match) => (match.games || []).filter((g) => g.status === "finished" && !g.forfeit && g.length > 0 && g.winner?.id && g.begin_at);
 

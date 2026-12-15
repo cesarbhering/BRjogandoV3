@@ -23,6 +23,7 @@ const INDEX_FILE = "dota-index.json";
 const HEROES_FILE = "dota-heroes.json";
 const HEROES_MS = 7 * 24 * 60 * 60 * 1000;
 const SEEN_FILE = "dota-seen.json";
+const VALVE_CREDIT = { name: "Valve (Steam Web API)", url: "https://steamcommunity.com/dev" };
 // Valve's own pictures, from where the game's site loads them.
 const HERO_IMAGES = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/";
 
@@ -203,7 +204,7 @@ async function readLive() {
       if (!game) continue;
       const before = liveGames.get(match.id);
       const gold = addReading(before?.sourceId === game.sourceId ? before.gold : null, game.seconds, game.lead);
-      liveGames.set(match.id, { ...game, gold });
+      liveGames.set(match.id, { ...game, gold, credit: game.valve ? VALVE_CREDIT : null });
       see(match.id, game);
     }
   } catch (error) {

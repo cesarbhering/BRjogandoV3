@@ -1,7 +1,7 @@
 <template>
-  <!-- A Dota 2 game being played: the heroes face to face, with the team ahead in gold lit up (owner, 2026-12-13: chosen over a TV
+  <!-- A game being played (Dota 2, League of Legends): the heroes or champions face to face, with the team ahead in gold lit up (owner, 2026-12-13: chosen over a TV
        scoreboard, tug-of-war bars, a sentence and three numbers). Always dark, like the game. Updated about once a minute. -->
-  <section class="duel" :aria-label="text">
+  <section class="duel" :class="{ square }" :aria-label="text">
     <div v-for="(side, i) in game.sides" :key="side.teamId" class="team" :class="[`side-${i}`, { ahead: leader === i, behind: leader === 1 - i }]">
       <span class="logo">
         <img v-if="teams[i].image" :src="teams[i].image" alt="" />
@@ -35,6 +35,7 @@ const props = defineProps({
   heroImage: { type: Function, required: true },
   gold: { type: String, required: true }, // the lead, written
   text: { type: String, required: true }, // all of it in a sentence, for screen readers
+  square: { type: Boolean, default: false }, // square pictures: League of Legends' champions
 });
 
 const leader = computed(() => (props.game.lead ? (props.game.lead > 0 ? 0 : 1) : null));
@@ -202,6 +203,16 @@ const heroOf = (i, line) => props.heroes[props.game.sides[i].players[line - 1]?.
   &.side-1 {
     order: 3;
   }
+}
+
+/* Champions are square, and their pictures aren't mirrored. */
+.square .hero {
+  width: auto;
+  aspect-ratio: 1;
+}
+
+.square img.hero.side-1 {
+  transform: none;
 }
 
 /* Faces the other one. */

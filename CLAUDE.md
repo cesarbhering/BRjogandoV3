@@ -409,7 +409,13 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - **League of Legends: Leaguepedia** (`lol.js`, `lolMatch.js`; free, no key), through its MediaWiki API only, never its pages. People fill it in, so
   a game can take hours to appear; matches of any age work. **One request per match**, 8 s apart (`server/utils/leaguepedia.js`): it
   refused us after about seven in a row. CC BY-SA 3.0: the credit must link to it and to the licence. Champion names and
-  pictures are Riot's Data Dragon. No live data: LoL's live feed is undocumented, so we don't use it.
+  pictures are Riot's Data Dragon.
+- **LoL's game being played: LoL Esports** (`server/utils/lolesports.js`, `lolLiveMatch.js`; the live part of `lol.js`), the API and
+  live feed of lolesports.com. **Undocumented** (owner's choice, 2026-12-15, knowing it can change or stop): once a minute while a
+  LoL match is live, its event (`getLive`, by team names), the game in progress (`getEventDetails`) and its newest frame (feed,
+  a minute back), shown like Dota's (duel, gold graph, totals, players' table). The key is the one their site sends from every
+  browser. When it breaks, the page just has no live data; check `[lol]` lines in the log. Tested on the 2026 Worlds final: the
+  season is off until January, so it hasn't been seen on a live match yet.
 - CS2 and Valorant have no free source we trust.
 - **PUBG isn't on the site**: PandaScore lists it, but its matches end in 2020, and 16 teams at once don't fit a site made for two sides.
 

@@ -24,7 +24,7 @@
     </div>
 
     <div :id="`${uid}-panel`" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? `${uid}-tab-${game.position}` : undefined" class="panel">
-      <!-- The game being played: what Valve or OpenDota has of it, about once a minute. -->
+      <!-- The game being played: what Valve or OpenDota (Dota 2) or LoL Esports has of it, about once a minute. -->
       <!-- A game without details: they're on their way, or the source doesn't have it. It still happened. -->
       <template v-if="game.bare">
         <p v-if="game.winnerId" class="result">{{ game.seconds ? $t("gameDetails.resultBare", { team: teamOf(game.winnerId).name, time: length(game.seconds) }) : $t("gameDetails.resultForfeit", { team: teamOf(game.winnerId).name }) }}</p>
@@ -39,6 +39,7 @@
           :hero-image="heroImage"
           :gold="gold(Math.abs(game.lead))"
           :text="liveText"
+          :square="isLol"
         />
         <GoldChart v-if="game.gold.values.length > 2" :values="game.gold.values" :start="game.gold.start" :teams="game.sides.map((side) => teamOf(side.teamId).name)" />
       </template>
@@ -48,15 +49,15 @@
 
         <GoldChart v-if="game.gold" :values="game.gold" :teams="game.sides.map((side) => teamOf(side.teamId).name)" />
         <p v-else-if="!isLol" class="muted">{{ $t("gameDetails.noGold") }}</p>
-
-        <!-- League of Legends has no gold per minute, but has what each team took. -->
-        <dl v-if="isLol" class="totals">
-          <div v-for="total in totals" :key="total.key">
-            <dt>{{ $t(`gameDetails.${total.key}`) }}</dt>
-            <dd><span :class="{ more: total.a > total.b }">{{ total.show(total.a) }}</span><span :class="{ more: total.b > total.a }">{{ total.show(total.b) }}</span></dd>
-          </div>
-        </dl>
       </template>
+
+      <!-- League of Legends: what each team took, in a game that's over or the one being played. -->
+      <dl v-if="isLol && !game.bare && (!game.playing || liveNumbers) && totals.length" class="totals">
+        <div v-for="total in totals" :key="total.key">
+          <dt>{{ $t(`gameDetails.${total.key}`) }}</dt>
+          <dd><span :class="{ more: total.a > total.b }">{{ total.show(total.a) }}</span><span :class="{ more: total.b > total.a }">{{ total.show(total.b) }}</span></dd>
+        </div>
+      </dl>
 
       <!-- Each player's numbers: of a game that's over, or of the one being played when Valve gives them (not while picking). -->
       <div v-if="!game.bare && (!game.playing || liveNumbers)" class="sides">
@@ -102,9 +103,9 @@
         </section>
       </div>
 
-      <p v-if="game.playing && game.valve" class="muted credit">
+      <p v-if="game.playing && game.credit" class="muted credit">
         {{ $t("gameDetails.liveSource") }}
-        <a href="https://steamcommunity.com/dev" target="_blank" rel="noopener">Valve (Steam Web API)</a>
+        <a :href="game.credit.url" target="_blank" rel="noopener">{{ game.credit.name }}</a>
       </p>
       <p v-else-if="details.source && !game.bare" class="muted credit">
         {{ $t("gameDetails.source") }}
@@ -164,7 +165,7 @@ const heroImage = (id) => props.details.heroes[id]?.image || null;
 const gold = (n) => (n == null ? "–" : new Intl.NumberFormat(locale.value, { notation: "compact", maximumFractionDigits: 1 }).format(n));
 
 const isLol = computed(() => props.match.videogame?.slug === "league-of-legends");
-// Valve's live game has each player's numbers once the game clock runs.
+// Valve's live Dota game and LoL Esports' have each player's numbers once the game clock runs.
 const liveNumbers = computed(() => game.value.playing && game.value.seconds > 0 && game.value.sides.some((side) => side.players.some((p) => p.kills != null)));
 const sideName = (side) => (isLol.value ? t(side.blue ? "gameDetails.blueSide" : "gameDetails.redSide") : side.radiant ? "Radiant" : "Dire");
 const totals = computed(() =>

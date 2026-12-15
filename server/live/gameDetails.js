@@ -9,7 +9,7 @@ import { openChatDb } from "../chat/db";
 import { listArchivedByGame } from "./archive";
 import { dota, startLiveDotaJob, stopLiveDotaJob } from "./dota";
 import { gamesToFind } from "./gameMatch";
-import { lol } from "./lol";
+import { lol, startLiveLolJob, stopLiveLolJob } from "./lol";
 import { getList } from "./matches";
 
 const JOB_MS = 4 * 60 * 1000;
@@ -119,9 +119,11 @@ export function startGameDetailsJob() {
   timer = setTimeout(loop, 90_000); // the match lists first
   timer.unref?.();
   startLiveDotaJob();
+  startLiveLolJob();
 }
 
 export function stopGameDetailsJob() {
   clearTimeout(timer);
   stopLiveDotaJob();
+  stopLiveLolJob();
 }
