@@ -75,7 +75,7 @@ version of its own, once its first version is public. Until then:
 - Don't change an API answer in a way that breaks the app version on people's phones: add fields, don't rename or remove.
 - Write what the app is missing in `MOBILE.md`, "On the website, not in the app yet".
 
-## Phone app: where it stands (2026-12-13)
+## Phone app: where it stands (2026-12-15)
 
 Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. Worked on in the branch
 `mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`, and merged into `master` for its server part.
@@ -84,25 +84,33 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
 - **On Google Play: build 4 (`18b359d`) is awaiting Google's review for production (sent 2026-12-13)**, Brazil only. It goes
-  live by itself once approved. Don't send other changes meanwhile unless something is broken: they can restart the
-  review. Never go back to build 2: its Back button leaves the app when a match was opened by a link or a notification.
-- **Done**: the app's screens (matches, results, saved, news, settings); following teams; the notifications
-  server (`server/push/`), live on the site; the app's side of it (`app/mobile/push.js`). On GitHub's virtual phone the
-  app opens, shows the live matches and opens a match from a link.
-- Turning notifications on and off with the real Firebase passed on GitHub's virtual phone (build 4).
-- **Never tested yet**: receiving a notification, and any real device. The owner is preparing an Android tablet for it.
+  live by itself once approved. **Build 4 has a bug: the home page doesn't scroll by touch** (fixed in build 5). The plan
+  (owner, 2026-12-15): don't touch the production review; when build 4 is approved, promote build 6 to production at
+  once, and don't announce the app before. Never go back to build 2: its Back button leaves the app.
+- **Builds on internal testing**: 5 (run #5, `e1c9662`: the scroll fix) and 6 (run #6, `4bcf5ab`: the question at the
+  first save). The build number is GitHub's run number. A new build updates in place: never uninstall to update (an
+  uninstall left the Play Store answering "try again" until its data was cleared).
+- **Notifications work on a real device** (owner's Android 10 tablet, 2026-12-15): a match's notification and the
+  admin's test both arrived. A phone registers only when one of the app's switches is on; the app checks in when
+  something changes, or once a week, not every time it opens. Since build 6 it asks once, at the first save, whether
+  to notify when matches start (`AskOnSave.vue`); never on by default, because the policy's basis is consent.
+- **Testing notifications**: `/admin` (and `/en/admin`), "Notificações do app": the registered phones with a "Testar"
+  each (`server/api/admin/push-devices.get.js`, `push-test.post.js`). It also says when the Firebase key is missing.
+  While the app is on screen, a notification shows as a toast inside it, not in Android's shade.
+- **Scrolling**: `overscroll-behavior-y` must stay on `html`, never on `body` (`app/mobile/style.scss`): on body,
+  which `overflow-x: hidden` turns into a box of its own, it swallowed every vertical swipe. Reproduced and checked
+  in headless Chrome with touch emulation (CDP `Input.synthesizeScrollGesture`); worth repeating after layout changes.
 - **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
   config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
   Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
 - **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
   (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
 - **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
-- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file). Set by
-  the owner (2026-12-12); a variable only counts from the next deploy or restart. No real notification has been sent
-  yet, so it isn't proven to work. The owner keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file), working. The owner
+  keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
-- **Next**: the first real notification, then what `MOBILE.md` lists under "To do".
+- **Next**: build 6 checked on the tablet, then production as above; then what `MOBILE.md` lists under "To do".
 - The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by
