@@ -145,8 +145,10 @@
           </v-expand-transition>
 
           <!-- Lineups -->
-          <!-- One against one has no lineups. -->
-          <ModalsMatchSection v-if="!d.teams.value[0].isPlayer" class="block lineups-block" :start-open="false" :title="$t('matchView.tabLineups')">
+          <!-- One against one has no lineups. Nor does a live game whose source gives each player's numbers (Valve's Dota,
+               LoL Esports): "game by game" above already lists them, with more (owner, 2026-12-15). The match's own page
+               keeps its squads: search engines read them. -->
+          <ModalsMatchSection v-if="!d.teams.value[0].isPlayer && !liveRoster" class="block lineups-block" :start-open="false" :title="$t('matchView.tabLineups')">
             <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
             <div v-else class="lineups">
               <div v-for="index in [0, 1]" :key="index" class="lineup">
@@ -276,6 +278,11 @@ const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
 const d = useMatchDetails(() => props.matchInfo);
 const gameDetails = useGameDetails(() => props.matchInfo);
+// The game being played comes with each player and their numbers: the lineups would only repeat the names.
+const liveRoster = computed(() => {
+  const live = gameDetails.value.live;
+  return props.matchInfo.status === "running" && !!live?.sides?.every((side) => side.players.length && side.players.some((p) => p.kills != null));
+});
 // The player card stays on screen while its dialog closes (useLingering).
 const { shown: shownPlayer, settle: settlePlayer } = useLingering(d.selectedPlayer);
 // Phones: the chat opened as a layer over the modal (the "detach" of small screens).
