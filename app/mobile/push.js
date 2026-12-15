@@ -2,6 +2,10 @@
 // to send to this phone (server/push/). Everything is off until the person turns something on: only then does
 // Firebase give the phone an address, and turning everything off deletes it there and here.
 //
+// The first time the person saves a match or follows a team, the app asks once whether to tell them when their matches
+// start (AskOnSave.vue; owner, 2026-12-15): "Yes" turns on "when it starts". Never on by itself: the privacy policy's
+// legal basis is consent, which takes an action (LGPD).
+//
 // One instance for the whole app. App.vue starts it (startPush); screens use usePush.
 import { Capacitor } from "@capacitor/core";
 import { FirebaseMessaging } from "./messaging";
@@ -17,6 +21,8 @@ const prefs = reactive({ soon: false, live: false, result: false });
 // "unsupported" (a browser), "prompt" (not asked yet), "granted" or "denied" (only the phone's settings change it).
 const permission = ref("unsupported");
 const failed = ref(false); // the last attempt didn't reach Firebase or our server; tried again by itself
+let asked = false; // the question at the first save was already shown (yes or no)
+const askNow = ref(false); // show it now
 // What the server has: the address it knows, and the last state sent to it.
 let sent = { address: null, state: null, at: 0 };
 
@@ -29,7 +35,7 @@ const anyOn = () => PUSH_EVENTS.some((event) => prefs[event]);
 
 function store() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ prefs: { ...prefs }, sent }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ prefs: { ...prefs }, sent, asked }));
   } catch {
     // Storage blocked: until the app closes.
   }
@@ -40,6 +46,7 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     for (const event of PUSH_EVENTS) prefs[event] = saved.prefs?.[event] === true;
     if (typeof saved.sent?.address === "string") sent = saved.sent;
+    asked = saved.asked === true;
   } catch {
     // Nothing valid: all off.
   }
@@ -119,6 +126,14 @@ async function set(events, on) {
   return true;
 }
 
+/** The question at the first save, answered: yes turns on "when it starts". Never shown again either way. */
+async function answerAsk(yes) {
+  askNow.value = false;
+  asked = true;
+  store();
+  if (yes) await set(["live"], true);
+}
+
 export const usePush = () => ({
   prefs: readonly(prefs),
   supported: computed(() => permission.value !== "unsupported"),
@@ -126,6 +141,8 @@ export const usePush = () => ({
   anyOn: computed(anyOn),
   failed: readonly(failed),
   set,
+  askNow: readonly(askNow),
+  answerAsk,
 });
 
 // ---- Starting ----------------------------------------------------------------------------------
@@ -162,6 +179,20 @@ export function startPush({ onForeground }) {
       if (anyOn()) await messaging.requestPermissions();
     } else return;
     await checkPermission();
+
+    // The first save (a match bookmarked, a team followed) after the lists were read: what was already saved when the
+    // app opened doesn't count, so it isn't asked at start. Not when something is on already, or the phone blocks them.
+    let counted = null;
+    watch(
+      [ready, () => bookmarks.value.length, () => follows.value.length],
+      ([isReady, matches, teams]) => {
+        if (!isReady) return;
+        const more = counted && (matches > counted[0] || teams > counted[1]);
+        counted = [matches, teams];
+        if (more && !asked && !anyOn() && permission.value !== "denied") askNow.value = true;
+      },
+      { immediate: true }
+    );
 
     // Only with the saved lists read from the phone: before that they're empty, and the server would believe it.
     watch(

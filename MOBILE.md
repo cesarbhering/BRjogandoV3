@@ -50,6 +50,11 @@ The plugin is `@capacitor-firebase/messaging` 8.x (works with Capacitor 8; 9.x i
 Only its native part is used (`app/mobile/messaging.js`), so Firebase's web library isn't needed.
 The Android notification channel has to be called `matches`.
 
+Everything starts off. The first time someone saves a match or follows a team, the app asks once "Avisar quando suas
+partidas começarem?" (`components/AskOnSave.vue`; owner, 2026-12-15): "Sim" turns on "when it starts", "Agora não"
+leaves it off, and it's never asked again. Not on by default: the privacy policy's legal basis is consent, which takes
+an action (LGPD); a switch already on would need another basis and a lawyer.
+
 ### Firebase, step by step
 
 Steps 1 to 3 are done (project `brjogando-def70`); step 5 waits for Apple. The plist is already in the Xcode project.

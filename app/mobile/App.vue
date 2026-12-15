@@ -18,6 +18,7 @@
       </nav>
     </div>
     <ModalsMatchModalHost />
+    <AskOnSave />
     <AppToast />
   </v-app>
 </template>
@@ -25,6 +26,7 @@
 <script setup>
 import { useGamesStore } from "~/stores/games";
 import { startPush } from "./push";
+import AskOnSave from "./components/AskOnSave.vue";
 import "./style.scss";
 
 const TABS = [

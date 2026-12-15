@@ -26,6 +26,10 @@ export default defineI18nConfig(() => ({
         turnOn: 'Turn on notifications',
         open: 'Open',
         channel: 'Matches',
+        askTitle: 'Tell you when your matches start?',
+        askText: 'For the matches you save and every match of the teams you follow. You can change it any time in Settings.',
+        askYes: 'Yes',
+        askNo: 'Not now',
       },
       app: {
         matches: 'Matches',
@@ -442,6 +446,10 @@ export default defineI18nConfig(() => ({
         turnOn: 'Ativar notificações',
         open: 'Abrir',
         channel: 'Partidas',
+        askTitle: 'Avisar quando suas partidas começarem?',
+        askText: 'Das partidas que você salvar e de todas as partidas dos times que você segue. Dá para mudar quando quiser em Ajustes.',
+        askYes: 'Sim',
+        askNo: 'Agora não',
       },
       app: {
         matches: 'Partidas',
