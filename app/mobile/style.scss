@@ -6,10 +6,12 @@
 
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  /* No pull-to-refresh glow. On html, the page's real scroller: on body (a box of its own because of overflow-x)
+     it stopped every swipe from reaching the page, which then never scrolled by touch (owner's tablet, 2026-12-15). */
+  overscroll-behavior-y: none;
 
   body {
     overflow-x: hidden;
-    overscroll-behavior-y: none;
   }
 
   /* Always navy behind the clock and battery, whose icons are always white: over the modals too. */
