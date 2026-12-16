@@ -1,7 +1,7 @@
 // Lets the phone app use our API: its pages live on the phone, at these two addresses (iPhone and
 // Android), so for the browser inside it every request is to another site. Reading, and registering its
 // device for notifications (/api/push/); never /api/admin.
-const APP_ORIGINS = new Set(["capacitor://localhost", "https://localhost"]);
+import { APP_ORIGINS } from "../security/apiAccess";
 
 export default defineEventHandler((event) => {
   if (!event.path.startsWith("/api/") || event.path.startsWith("/api/admin")) return;

@@ -9,7 +9,7 @@ below; the session logs after them are newest first.
 **Focus is the website** (owner, 2026-12-16): build 6 works on the tablet; Google's review of build 4 and Apple's of the
 account are still running. Back to the app when Google approves (promote build 6 at once).
 
-**Built and committed on 2026-12-16, not pushed (the owner is looking at it first):**
+**Built on 2026-12-16 and pushed to `master` that evening:**
 
 - **Icons are inline SVG**, both icon fonts gone: `app/utils/mdiIcons.js` and `faIcons.js` list what's used;
   `tests/icons.test.mjs` fails on a missing one.
@@ -17,6 +17,13 @@ account are still running. Back to the app when Google approves (promote build 6
 - **No JSON endpoint for agents, dropped from the plan**: PandaScore's terms (clauses 6.3 and 6.4, read 2026-12-16) allow
   its data only on our own site, credited "Source: PandaScore", and no raw data passed on. start.gg's are reported to
   restrict redistribution (a search excerpt; their page didn't load), so `llms.txt` has no fighting-game matches.
+- **Slim answers**: `/api/matches`, `/api/matches/<id>`, `/api/rosters` and so the pages' HTML carry only the fields
+  screens read (`server/live/slim.js`). **A new field used in the browser must be added there.** Builds 4, 5 and 6 of
+  the app were compared before and after.
+- **Footer**: "Source: PandaScore" (its words; don't translate them). The app gets it in a later version.
+- **`/api` answers only our pages and the app** (`server/middleware/api-guard.js`): a plain curl gets 403, so to try
+  a route use `curl -H 'Sec-Fetch-Site: same-origin' …`. The Docker and Coolify health check is the one exception.
+- **No app builds or app work until Google approves** (owner, 2026-12-16): just don't break its API.
 - **With the owner**: a review of the data providers' terms. Ask before adding public data routes.
 - **Surf, where to watch** (`shared/utils/surfWatch.js`): ge tv (free, Brazil only, some events: add each to `ON_GE_TV`),
   WSL's YouTube (free; some 2026 finals days blocked in Brazil), sportv 3 and Globoplay (paid). Check again in March.

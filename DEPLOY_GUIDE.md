@@ -133,6 +133,9 @@ asked. Then:
    Without it, every deploy starts with an empty database (chat history, X posts and links lost).
 6. **Health check** (Advanced / Health Check): enabled, path `/api/matches?occurrence=running`,
    port `3000`, method GET. (The image also declares the same check as a Docker `HEALTHCHECK`.)
+   Keep that path and query exactly: `/api` refuses whatever doesn't come from our pages (403), except this one
+   address asked from inside the container (`server/security/apiAccess.js`). An outside uptime monitor should
+   watch `/` or `/robots.txt`, not `/api`.
    It answers from memory, so it's cheap and doesn't touch PandaScore.
 
 ---
