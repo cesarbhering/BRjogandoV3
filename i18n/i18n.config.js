@@ -308,6 +308,7 @@ export default defineI18nConfig(() => ({
         openPlayer: 'Open {name}',
       },
       footer: {
+        pandascore: 'Esports data.',
         startgg: 'Fighting game data:',
         about: 'About',
         contact: 'Contact',
@@ -962,6 +963,7 @@ export default defineI18nConfig(() => ({
         openPlayer: 'Abrir {name}',
       },
       footer: {
+        pandascore: 'Dados de esports.',
         startgg: 'Dados dos jogos de luta:',
         about: 'Sobre',
         contact: 'Contato',
