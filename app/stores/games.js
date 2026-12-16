@@ -51,7 +51,7 @@ export const useGamesStore = defineStore("games-store", {
     // The lists for the server's render of the home page, so its HTML has the matches (crawlers,
     // AI agents and the first paint don't wait for JavaScript). Pinia hands this state to the browser.
     //
-    // The upcoming list is about 3 KB per match and 200+ matches; only the first ones (those the page
+    // The upcoming list is about 1.5 KB per match and 200+ matches; only the first ones (those the page
     // shows first, from pickUpcoming) go in the page. Its version stays 0, so the browser's first
     // fetch (fetchAll) downloads the whole list.
     async loadForServer(pickUpcoming) {

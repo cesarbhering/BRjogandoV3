@@ -85,6 +85,9 @@ New features go to the website first (owner, 2026-12-13). For a later version, a
   `isApp`). The data is ready: `/api/teams` and `/api/teams/<game>/<team>`.
 - **Surf** (WSL Championship Tour, 2026-12-15): the home page's strip and event cards, and `/surfe/<key>`. The home page hides them
   when `isApp`. The data is ready: `/api/surf` and `/api/surf/<key>`. Where to watch comes from `shared/utils/surfWatch.js`.
+- **"Source: PandaScore"** is in the site's footer; the app has no footer, so put it in its Settings.
+- **The API sends only the fields screens read** (`publicMatch` and `publicRoster`, `server/live/slim.js`): a field a
+  new screen needs is added there. Before removing one, check every build still installed (4, 5, 6).
 - **Icons as SVG** (2026-12-16) reach the app with the next merge of `master`: a new `mdi-` name must also be in
   `app/utils/mdiIcons.js` (`npm test` says so). In that merge keep `mobile-app`'s `body::after` block of
   `app/mobile/style.scss` (the navy status bar): `master` doesn't have it.
