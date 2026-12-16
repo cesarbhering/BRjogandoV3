@@ -1,10 +1,30 @@
-# Handoff: sessions of 2026-12-10 to 2026-12-15
+# Handoff: sessions of 2026-12-10 to 2026-12-16
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the three sections
 below; the session logs after them are newest first.
 
-## Start here (2026-12-15)
+## Start here (2026-12-16)
+
+**Focus is the website** (owner, 2026-12-16): build 6 works on the tablet; Google's review of build 4 and Apple's of the
+account are still running. Back to the app when Google approves (promote build 6 at once).
+
+**Built and committed on 2026-12-16, not pushed (the owner is looking at it first):**
+
+- **Icons are inline SVG**, both icon fonts gone: `app/utils/mdiIcons.js` and `faIcons.js` list what's used;
+  `tests/icons.test.mjs` fails on a missing one.
+- **`/llms.txt`** (`server/seo/llms.js`) and a real **FAQ** at `/institutional/questions` (FAQPage JSON-LD, in the sitemap).
+- **No JSON endpoint for agents, dropped from the plan**: PandaScore's terms (clauses 6.3 and 6.4, read 2026-12-16) allow
+  its data only on our own site, credited "Source: PandaScore", and no raw data passed on. start.gg's are reported to
+  restrict redistribution (a search excerpt; their page didn't load), so `llms.txt` has no fighting-game matches.
+- **With the owner**: a review of the data providers' terms. Ask before adding public data routes.
+- **Surf, where to watch** (`shared/utils/surfWatch.js`): ge tv (free, Brazil only, some events: add each to `ON_GE_TV`),
+  WSL's YouTube (free; some 2026 finals days blocked in Brazil), sportv 3 and Globoplay (paid). Check again in March.
+- **Surf's last day** now lasts until midnight in Hawaii (`surfEventState`): it was over at 14:00 there.
+
+After deploying: open `/llms.txt`, ask for indexing of the FAQ in Search Console, submit the sitemap in Bing.
+
+## As of 2026-12-15
 
 **The Android app's build 4 is still in Google's production review (sent 2026-12-13), and it has a bug: the home page
 doesn't scroll by touch.** Fixed in build 5; build 6 adds the question at the first save. Both were built by GitHub
@@ -87,8 +107,7 @@ Engineering:
 
 - Dark theme: black team logos (FURIA, Spirit…) are hard to see on dark rows (live list, agenda,
   ticket-like surfaces). A light backdrop behind logos in dark mode hasn't been tried.
-- CSS is still 146 KB gzipped, mostly the two complete icon fonts (Material Design Icons and Font
-  Awesome). Trimming them to the icons used is the next size win.
+- The icon fonts are gone (2026-12-16). The next size wins: Poppins as WOFF2, the phone-sized hero, the image proxy.
 - PandaScore sometimes leaves out bracket links and records walkovers as "canceled" with a winner;
   `useRoad` works around both, but odd brackets can show a team as "still standing" too long.
 - Nuxt wants `"type": "module"` in `package.json`; nothing blocks it any more (check build and dev).
@@ -369,8 +388,8 @@ Accessibility and agentic findings (both reports):
      privacy policy line
 5. Game hub pages: **done and pushed (2026-12-11)**, `/jogos` and `/jogos/<game>` (see "Game
    pages" in `CLAUDE.md`). Next: team pages.
-6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
-   WebMCP tools.
+6. `/llms.txt` and FAQ content: **built 2026-12-16**. The agents' endpoint: dropped (PandaScore's terms, see "Start
+   here"). Still open: Bing Webmaster Tools; then WebMCP tools.
 
 ## Follow teams (2026-12-12), step 1 of the app plan
 
