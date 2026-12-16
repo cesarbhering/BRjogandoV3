@@ -8,9 +8,10 @@
 
 <script setup>
 import { surfEventPath } from "#shared/utils/surf";
+import { surfWatch } from "#shared/utils/surfWatch";
 
 const route = useRoute();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const surfAnswer = useSurfAnswer();
 
@@ -58,7 +59,11 @@ useHead({
             endDate: event.value.end,
             eventStatus: "https://schema.org/EventScheduled",
             eventAttendanceMode: "https://schema.org/MixedEventAttendanceMode",
-            location: { "@type": "Place", name: event.value.location, address: { "@type": "PostalAddress", addressLocality: event.value.location } },
+            // At the beach and online ("mixed"), so both places.
+            location: [
+              { "@type": "Place", name: event.value.location, address: { "@type": "PostalAddress", addressLocality: event.value.location } },
+              ...surfWatch(event.value, locale.value).slice(0, 1).map(({ url }) => ({ "@type": "VirtualLocation", url })),
+            ],
             organizer: { "@type": "Organization", name: "World Surf League", url: "https://www.worldsurfleague.com" },
             offers: { "@type": "Offer", price: "0", priceCurrency: "BRL", availability: "https://schema.org/InStock", url: event.value.source || origin + localePath(surfEventPath(event.value.key)), validFrom: event.value.start },
             performer: event.value.brazilians.map((name) => ({ "@type": "Person", name, nationality: "BR" })),

@@ -24,6 +24,8 @@
     </header>
 
     <div class="body">
+      <SurfWatch :event="event" />
+
       <!-- Each Brazilian's way through the draw, one column per round. -->
       <section v-if="paths.length" class="panel" aria-labelledby="path-title">
         <h2 id="path-title">{{ $t("surf.path") }}</h2>

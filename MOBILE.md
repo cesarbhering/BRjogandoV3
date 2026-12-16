@@ -84,7 +84,10 @@ New features go to the website first (owner, 2026-12-13). For a later version, a
 - **Team pages** (`/times`, `/times/<game>/<team>`): needs screens in `app/mobile/pages/`, then `TeamLink` can link there (it shows plain text when
   `isApp`). The data is ready: `/api/teams` and `/api/teams/<game>/<team>`.
 - **Surf** (WSL Championship Tour, 2026-12-15): the home page's strip and event cards, and `/surfe/<key>`. The home page hides them
-  when `isApp`. The data is ready: `/api/surf` and `/api/surf/<key>`.
+  when `isApp`. The data is ready: `/api/surf` and `/api/surf/<key>`. Where to watch comes from `shared/utils/surfWatch.js`.
+- **Icons as SVG** (2026-12-16) reach the app with the next merge of `master`: a new `mdi-` name must also be in
+  `app/utils/mdiIcons.js` (`npm test` says so). In that merge keep `mobile-app`'s `body::after` block of
+  `app/mobile/style.scss` (the navy status bar): `master` doesn't have it.
 - **Predictions** (`/palpites`, `MatchPrediction`): needs a screen, PUT and DELETE for `/api/predictions` and its `x-prediction-key` header
   in `server/middleware/app-cors.js`, and the result as a notification. Update Google's data safety form with that version.
 - Dota 2 and LoL game by game come with the match modal in the next version built from this code; nothing to do.
@@ -99,6 +102,6 @@ New features go to the website first (owner, 2026-12-13). For a later version, a
    (`NUXT_FIREBASE_SERVICE_ACCOUNT` is already in Coolify).
 2. Match links opening the app: `assetlinks.json` (needs the signing certificate from the Play Console) and
    `apple-app-site-association` on the site.
-3. Nobody has used it on a real device yet: notifications (first test: the owner's Android tablet), back button, notch, share sheet.
+3. On a real device (the owner's Android tablet): notifications (2026-12-15) and build 6 (2026-12-16) work. Not yet: an iPhone.
 4. iPhone, after Apple approves: in Xcode, Signing & Capabilities → add Push Notifications (not added yet, because an
    unapproved account can't sign an app with it), and the `.p8` key in Firebase.

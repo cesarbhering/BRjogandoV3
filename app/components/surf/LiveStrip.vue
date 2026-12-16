@@ -1,7 +1,9 @@
 <template>
   <!-- A surf event on now, on the home page (option B, chosen 2026-12-15): which event and day, the day's call (WSL
        decides each morning, by the waves, whether it runs), the Brazilian in the water and the next one. The whole strip
-       is a link to the event's page; a plain click opens it in a modal (useSurfModal). Data: useSurf (server/surf/surf.js). -->
+       is a link to the event's page; a plain click opens it in a modal (useSurfModal). Data: useSurf (server/surf/surf.js).
+       "Watch" is that link's sibling, above it, and is there only when one stream is sure to suit the visitor
+       (shared/utils/surfWatch.js); the event's page lists every way. -->
   <section class="surf-strip" :aria-label="$t('surf.stripLabel')">
     <a class="strip-hit" :href="surfPath(event.key)" :aria-label="`${event.name}: ${$t('surf.seeEvent')}`" @click="openFromLink($event, event.key)" />
     <div class="main">
@@ -29,12 +31,18 @@
       <p v-if="!live && !next" class="sub">{{ $t("surf.noBrazilianHeat") }}</p>
     </div>
 
-    <span class="see" aria-hidden="true">{{ $t("surf.seeEvent") }}</span>
+    <div class="actions">
+      <a v-if="stream" class="watch-link" :href="stream.url" target="_blank" rel="noopener" :aria-label="$t('surf.watch.on', { name: stream.name })">
+        <FaIcon name="youtube" />{{ $t("surf.watch.action") }}
+      </a>
+      <span class="see" :class="{ secondary: stream }" aria-hidden="true">{{ $t("surf.seeEvent") }}</span>
+    </div>
   </section>
 </template>
 
 <script setup>
 import { surfRoundName } from "#shared/utils/surf";
+import { surfWatch } from "#shared/utils/surfWatch";
 import { translateRound } from "#shared/utils/rounds";
 
 const props = defineProps({ event: { type: Object, required: true } }); // one of useSurf().live
@@ -44,6 +52,7 @@ const { surfPath, openFromLink } = useSurfModal();
 const { timeZone, initialNow } = useClientTime();
 const { range, at } = useSurfDates();
 
+const stream = computed(() => surfWatch(props.event, locale.value).find((option) => option.primary) || null);
 const live = computed(() => props.event.heats.find((h) => h.state === "live") || null);
 const next = computed(() => props.event.heats.find((h) => h.state === "upcoming") || null);
 const heatName = (heat) => `${translateRound(surfRoundName(heat.round), locale.value)} · ${t("surf.heat", { n: heat.number })}${/women/i.test(heat.division) ? ` · ${t("surf.women")}` : ""}`;
@@ -160,6 +169,38 @@ const nextCall = computed(() => {
   background: #ff3b4f;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* The way to the stream, over the link that covers the strip. */
+.watch-link {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: var(--brj-radius-pill);
+  background: var(--brj-flag-yellow);
+  color: var(--brj-alt-blue);
+  font-weight: var(--brj-weight-bold);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--brj-alt-yellow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brj-white);
+    outline-offset: 2px;
+  }
+}
+
 .see {
   padding: 10px 18px;
   border-radius: var(--brj-radius-pill);
@@ -168,6 +209,12 @@ const nextCall = computed(() => {
   font-weight: var(--brj-weight-bold);
   text-decoration: none;
   white-space: nowrap;
+}
+
+.see.secondary,
+.surf-strip:hover .see.secondary {
+  background: rgb(255 255 255 / 16%);
+  color: var(--brj-white);
 }
 
 @media (max-width: 960px) {
@@ -179,9 +226,17 @@ const nextCall = computed(() => {
     grid-column: 1 / -1;
   }
 
-  .see {
+  .actions {
     grid-column: 1 / -1;
     justify-self: start;
+    justify-content: flex-start;
+  }
+}
+
+/* Phones: one column, or the day's call squeezes the event's name until they overlap. */
+@media (max-width: 520px) {
+  .surf-strip {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

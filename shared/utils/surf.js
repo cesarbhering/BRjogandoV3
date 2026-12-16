@@ -40,10 +40,14 @@ export const surfEventPath = (key) => `/surfe/${key}`;
 /** Today as "YYYY-MM-DD" in UTC; event dates are plain days, compared as text. */
 export const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 
+// Days at the beach end up to 10 hours after UTC's (Hawaii, Tahiti): the window's last day too, or the event would be
+// "over" at 14:00 there, in the middle of the finals. WSL's "completed" still ends it at once.
+const LAST_DAY_GRACE_MS = 10 * 60 * 60 * 1000;
+
 /** An event's state by its dates and what WSL says: "upcoming", "live" (its window is open) or "over". */
 export function surfEventState(event, now = Date.now()) {
   const day = today(now);
-  if (event.status === "completed" || event.call?.status === "Completed" || day > event.end) return "over";
+  if (event.status === "completed" || event.call?.status === "Completed" || today(now - LAST_DAY_GRACE_MS) > event.end) return "over";
   if (day >= event.start) return "live";
   return "upcoming";
 }
