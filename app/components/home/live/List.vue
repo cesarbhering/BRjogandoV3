@@ -44,7 +44,7 @@
           rel="noopener"
           :aria-label="$t('cards.watchOn', { platform: item.view.stream.platform })"
         >
-          <i :class="item.view.stream.icon" aria-hidden="true" />{{ item.view.stream.platform }}
+          <FaIcon :name="item.view.stream.icon" />{{ item.view.stream.platform }}
         </a>
         <BookmarkButton :match="item.match" variant="live" class="row-bookmark" />
       </div>

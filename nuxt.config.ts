@@ -119,8 +119,6 @@ const config = defineNuxtConfig({
     "@fontsource/saira-condensed/700.css",
     "@fontsource/saira-condensed/800.css",
     "vuetify/lib/styles/main.sass",
-    "@mdi/font/css/materialdesignicons.min.css",
-    "@fortawesome/fontawesome-free/css/all.css",
     "@/assets/style/main.scss",
   ],
 

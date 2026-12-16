@@ -43,7 +43,7 @@
       rel="noopener"
       :aria-label="$t('cards.watchOn', { platform: view.stream.platform })"
     >
-      <i :class="view.stream.icon" aria-hidden="true" />
+      <FaIcon :name="view.stream.icon" />
       <span>{{ $t("matchView.watch") }}</span>
       <span v-if="view.stream.channel" class="hero-watch-channel">{{ view.stream.channel }}</span>
     </a>

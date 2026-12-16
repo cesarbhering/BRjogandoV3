@@ -22,7 +22,7 @@ Brazilian esports fans who want to know when their teams play next, follow live 
 | Layer | Technology |
 |---|---|
 | Framework | [Nuxt 4](https://nuxt.com) with server-side rendering, Vue 3 |
-| UI | [Vuetify 3](https://vuetifyjs.com), Sass, Material Design Icons, Font Awesome |
+| UI | [Vuetify 3](https://vuetifyjs.com), Sass, Material Design Icons and Font Awesome (inline SVG, only the icons used) |
 | State | [Pinia](https://pinia.vuejs.org) |
 | i18n | `@nuxtjs/i18n`, English by default with a Portuguese (pt-BR) switch in the header |
 | Backend | Nitro (Nuxt's server): APIs, Socket.IO chat, SQLite (`node:sqlite`), live match jobs |

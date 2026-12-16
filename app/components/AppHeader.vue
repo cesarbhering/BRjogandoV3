@@ -13,7 +13,7 @@
           <template #activator="{ props }">
             <button type="button" class="nav-item nav-games" :class="{ 'is-open': gamesOpen, 'is-active': onGamePages }" v-bind="props">
               {{ $t("nav.games") }}
-              <i class="fa-solid" :class="gamesOpen ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true" />
+              <FaIcon :name="gamesOpen ? 'chevron-up' : 'chevron-down'" />
             </button>
           </template>
           <div class="games-menu">
@@ -205,7 +205,7 @@ const onGamePages = computed(() => /^(\/en)?\/jogos(\/|$)/.test(route.path));
     font-weight: var(--brj-weight-bold);
   }
 
-  .fa-solid {
+  .fa-icon {
     font-size: var(--brj-icon-sm);
   }
 }

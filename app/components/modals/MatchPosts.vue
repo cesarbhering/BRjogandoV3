@@ -26,13 +26,13 @@
             </span>
             <span v-if="post.author?.handle" class="post-handle">@{{ post.author.handle }}</span>
           </span>
-          <i class="fa-brands fa-x-twitter post-logo" aria-hidden="true" />
+          <FaIcon name="x-twitter" class="post-logo" />
         </header>
         <p v-if="post.text" class="post-text">{{ post.text }}</p>
         <footer v-if="post.postedLabel || post.hasMedia" class="post-footer">
           <span v-if="post.postedLabel">{{ post.postedLabel }}</span>
           <span v-if="post.hasMedia" class="post-media">
-            <i class="fa-regular fa-image" aria-hidden="true" />
+            <FaIcon name="image" />
             {{ $t("match.postHasMedia") }}
           </span>
         </footer>

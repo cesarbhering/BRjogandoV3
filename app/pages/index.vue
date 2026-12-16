@@ -162,7 +162,7 @@
             </template>
             <template v-else>
               {{ $t("home.loadMore") }}
-              <i class="fa-solid fa-chevron-down" aria-hidden="true" />
+              <FaIcon name="chevron-down" />
             </template>
           </button>
         </div>
@@ -628,7 +628,7 @@ $gap: 24px;
   font-size: var(--brj-text-small);
   cursor: pointer;
 
-  .fa-solid {
+  .fa-icon {
     font-size: var(--brj-icon-sm);
   }
 
@@ -802,7 +802,7 @@ $gap: 24px;
   cursor: pointer;
   transition: background-color 0.15s;
 
-  .fa-solid {
+  .fa-icon {
     font-size: var(--brj-icon-sm);
   }
 

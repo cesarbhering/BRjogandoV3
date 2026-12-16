@@ -2,19 +2,19 @@
 // Shared by the match modal (useMatchDetails) and the home page's live matches (utils/liveMatch.js).
 
 const STREAM_PLATFORMS = [
-  [/twitch\.tv/, "Twitch", "fab fa-twitch"],
-  [/youtube\.com|youtu\.be/, "YouTube", "fab fa-youtube"],
-  [/kick\.com/, "Kick", "fas fa-play"],
-  [/sooplive\.com|afreecatv\.com/, "SOOP", "fas fa-play"],
-  [/bilibili\.com/, "Bilibili", "fas fa-play"],
-  [/huya\.com/, "Huya", "fas fa-play"],
-  [/facebook\.com/, "Facebook", "fab fa-facebook"],
-  [/tiktok\.com/, "TikTok", "fab fa-tiktok"],
+  [/twitch\.tv/, "Twitch", "twitch"],
+  [/youtube\.com|youtu\.be/, "YouTube", "youtube"],
+  [/kick\.com/, "Kick", "play"],
+  [/sooplive\.com|afreecatv\.com/, "SOOP", "play"],
+  [/bilibili\.com/, "Bilibili", "play"],
+  [/huya\.com/, "Huya", "play"],
+  [/facebook\.com/, "Facebook", "facebook"],
+  [/tiktok\.com/, "TikTok", "tiktok"],
 ];
 
 /** { platform, icon } of a stream URL: "Twitch" and its icon, or "Stream" for an unknown host. */
 export function streamPlatform(url) {
-  const [, platform, icon] = STREAM_PLATFORMS.find(([pattern]) => pattern.test(url)) || [null, "Stream", "fas fa-play"];
+  const [, platform, icon] = STREAM_PLATFORMS.find(([pattern]) => pattern.test(url)) || [null, "Stream", "play"];
   return { platform, icon };
 }
 

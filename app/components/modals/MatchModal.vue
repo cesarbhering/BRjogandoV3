@@ -109,7 +109,7 @@
             <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
             <div v-else class="stream-groups">
               <div v-for="group in d.streamGroups.value" :key="group.platform" class="stream-group">
-                <span class="stream-provider"><i :class="group.icon" aria-hidden="true" />{{ group.platform }}</span>
+                <span class="stream-provider"><FaIcon :name="group.icon" />{{ group.platform }}</span>
                 <ul class="stream-chips">
                   <li v-for="stream in group.streams" :key="stream.url">
                     <a
@@ -1038,9 +1038,8 @@ const countdownUnits = computed(() => {
   font-size: 13px;
   font-weight: 600;
 
-  i {
+  .fa-icon {
     width: 16px;
-    text-align: center;
   }
 
   .mobile & {

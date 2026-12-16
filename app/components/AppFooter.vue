@@ -19,9 +19,9 @@
           <p>{{ $t("footer.socialMedia") }}</p>
           <!-- TODO: point these at the real profiles. They keep the links the footer had before. -->
           <div class="footer-social-icons">
-            <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter" aria-hidden="true" /></NuxtLinkLocale>
-            <NuxtLinkLocale :to="{ name: 'institutional-about' }" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true" /></NuxtLinkLocale>
-            <NuxtLinkLocale :to="{ name: 'institutional-support' }" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><FaIcon name="x-twitter" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-about' }" aria-label="Instagram"><FaIcon name="instagram" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-support' }" aria-label="Facebook"><FaIcon name="facebook" /></NuxtLinkLocale>
           </div>
         </div>
       </div>

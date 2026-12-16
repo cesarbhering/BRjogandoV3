@@ -177,6 +177,8 @@ Switch from desktop to mobile styles below 960px (the breakpoint the site alread
 
 ## Iconography
 
+- **In code, icons are inline SVG, never an icon font**: `<v-icon>mdi-…</v-icon>` (add the icon to
+  `app/utils/mdiIcons.js`) or `<FaIcon name="…" />` (add it to `app/utils/faIcons.js`).
 - **UI icons: Font Awesome, Solid style** (the design uses Font Awesome 6 Free Solid). Default size
   17px (desktop) and 14px inside chips; 24px for the modal close icon. Color follows the text it sits
   next to.
