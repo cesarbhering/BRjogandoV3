@@ -83,9 +83,9 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
-- **Google rejected build 4 for production (told on 2026-12-17): "users cannot scroll"**, the bug fixed in build 5.
-  Build 7 replaces it: the fix, plus surf and UFC (owner, 2026-12-17). It has to take build 4's place on every track
-  that still has 4. Never send 2 or 4 again.
+- **On Google Play: build 7 (`66f22bc`) is in Google's review (sent 2026-12-17).** Build 4 was rejected ("users cannot
+  scroll", fixed in build 5); 7 has the fix, plus surf and UFC (owner, 2026-12-17). Build 4 mustn't stay on any track.
+  Never send 2 or 4 again. Until the review ends, don't push to `mobile-app` without a reason (each push is a build).
 - **Builds on internal testing before that**: 5 (run #5, `e1c9662`: the scroll fix) and 6 (run #6, `4bcf5ab`: the
   question at the first save). The build number is GitHub's run number. A new build updates in place: never uninstall
   to update (an uninstall left the Play Store answering "try again" until its data was cleared).
@@ -112,7 +112,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
-- **Next**: build 7 checked on the tablet, then production; then what `MOBILE.md` lists under "To do".
+- **Next**: Google's answer on build 7 (`HANDOFF.md`, "Start here"); then what `MOBILE.md` lists under "To do".
 - The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by

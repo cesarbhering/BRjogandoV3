@@ -6,16 +6,39 @@ below; the session logs after them are newest first.
 
 ## Start here (2026-12-17)
 
-**Google rejected build 4: Broken Functionality, "users cannot scroll".** Reproduced with that build's own files: no
-page scrolled by touch; build 6 scrolls on all. The owner asked for build 7, with surf and UFC (branch `mobile-app`):
+**Build 7 of the Android app is in Google's review** (the owner sent it on 2026-12-17). It answers the rejection of
+build 4 (Broken Functionality, "users cannot scroll"): reproduced with that build's own files, no page scrolled by touch.
 
-- surf and UFC in the app (`MOBILE.md`, "Surf and UFC"), and what `master` had since build 6;
-- Back: from a player's card it closes the card only; a closed modal no longer leaves a second copy of the page;
-- "Nenhum post ainda." without the invitation to add one; "Source: PandaScore" in Settings;
-- the cloud build swipes the screens, and asks `/api` with the header the guard wants.
+- **Build 7** (`66f22bc`, run #7, version code 7), the `google-play` artifact, until 2027-01-16:
+  https://github.com/cesarbhering/BRjogandoV3/actions/runs/50125472463/artifacts/17149446908
+- **What's in it**: the scroll fix (since build 5); surf and UFC (`MOBILE.md`, "Surf and UFC"); what `master` had since
+  build 6; Back closes one thing at a time; no invitation to add X posts; "Source: PandaScore" in Settings.
+- **Checked before sending**: touch swipes and Back in headless Chrome at several sizes; on GitHub's virtual phone
+  scrolling, surf, UFC, a match, notifications on and off. UFC's fight week was simulated.
+- **Not confirmed**: build 7 on the owner's tablet, a notification arriving on it, and that build 4 is off every track
+  (Play Console, App bundle explorer, version 4).
 
-Next: the owner checks build 7 on the tablet and sends it to production, replacing 4 on every track. `master` doesn't
-have build 7's changes: merge `mobile-app` into it (a push to `master` deploys the site).
+While it's in review:
+
+- Sending other changes in the Play Console can restart the review.
+- The reviewer uses the live API: don't break it for build 7.
+- A push to `mobile-app` starts build 8, so don't push there just for notes: `master` has the current ones.
+- If managed publishing is still off, it goes live by itself once approved:
+  https://play.google.com/store/apps/details?id=br.com.brjogando.app stops being a 404. Nothing by 2026-12-24: suggest
+  Play Console support to the owner.
+- If it's rejected again: ask for the issue's details and the version code they name.
+
+**`master` has build 7's code since 2026-12-17, merged locally and not pushed.** A push deploys the site. What changes
+there is small: a failed refresh no longer closes the surf modal; the rest is behind `isApp`. The site wasn't tried in
+a browser after the merge (it builds, tests pass).
+
+Open, found while making build 7:
+
+- On screens wider than 1280 px the surf modal's close button scrolls away with the event.
+- The site's modals still have Vuetify's close-on-back, which in the app left a second copy of the page in the history.
+  Not checked on the site.
+- The store listing and the content rating were written for esports only; UFC is a combat sport. The WSL and UFC
+  names in a store app are a risk of complaints (the owner was told before sending).
 
 ## As of 2026-12-16
 
@@ -72,15 +95,15 @@ Next:
 **New features: website first, the app later** (owner). Still on the plan: highlights from official YouTube channels;
 weekly summary of followed teams and "add to calendar"; other sports with Brazilians (surf was the first).
 
-Waiting on others: Apple's review of the developer account. With the owner: the contato@brjogando.com.br
+Waiting on others: Google's review of build 7; Apple's review of the developer account. With the owner: the contato@brjogando.com.br
 mailbox (the terms, the privacy policy and the store page all point to it), the keys (`~/BRjogando-android-key` and the
 Firebase file in Downloads) into the password manager. Dev servers: `npm run dev` (site, 3000) was left running;
 `npm run app:dev` in `../BRjogandoV3-app` (app, 3200) was stopped.
 
-## Where things stand (2026-12-15)
+## Where things stand (2026-12-17)
 
-- **Branch `master`**: all code is pushed to GitHub and live (last: `d77a550`, 2026-12-16). `mobile-app` (`../BRjogandoV3-app`)
-  is pushed too (last: `4bcf5ab`, build 6). A push to `master` reaches production by
+- **Branch `master`**: live up to `d77a550` (2026-12-16); later commits are local (see "Start here"). `mobile-app` (`../BRjogandoV3-app`)
+  is pushed (last: `66f22bc`, build 7). A push to `master` reaches production by
   itself (seen on 2026-12-13: about 5 minutes). Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
   `YOUTUBE_API_KEY` in Coolify (the owner added them) for viewer counts; without them the counts
   simply don't show. The repository asks for
