@@ -6,6 +6,7 @@
     :fullscreen="mobile"
     :transition="mobile ? 'dialog-bottom-transition' : undefined"
     :max-width="mobile ? undefined : 1240"
+    :close-on-back="!isApp"
     @update:model-value="(open) => !open && close()"
     @after-leave="shown = current"
   >

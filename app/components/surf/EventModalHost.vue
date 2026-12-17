@@ -8,6 +8,7 @@
     :transition="mobile ? 'dialog-bottom-transition' : undefined"
     :max-width="mobile ? undefined : 1100"
     scrollable
+    :close-on-back="!isApp"
     @update:model-value="(open) => !open && close()"
     @after-leave="shown = null"
   >
@@ -36,7 +37,7 @@ async function load(key) {
   const found = await $fetch(`/api/surf/${encodeURIComponent(key)}`).catch(() => null);
   if (openKey.value !== key) return;
   if (found) shown.value = found;
-  else close();
+  else if (!shown.value) close(); // a failed refresh keeps what's on screen (phones lose their connection)
 }
 let timer = null;
 onMounted(() => {
