@@ -133,6 +133,9 @@ asked. Then:
    Without it, every deploy starts with an empty database (chat history, X posts and links lost).
 6. **Health check** (Advanced / Health Check): enabled, path `/api/matches?occurrence=running`,
    port `3000`, method GET. (The image also declares the same check as a Docker `HEALTHCHECK`.)
+   Keep that path and query exactly: `/api` refuses whatever doesn't come from our pages (403), except this one
+   address asked from inside the container (`server/security/apiAccess.js`). An outside uptime monitor should
+   watch `/` or `/robots.txt`, not `/api`.
    It answers from memory, so it's cheap and doesn't touch PandaScore.
 
 ---
@@ -166,6 +169,9 @@ own; without its key, its streams just show no count:
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a **Confidential** app at dev.twitch.tv (no OAuth redirect needed; any `https://localhost` works). |
 | `KICK_API_KEY` | `<client id>:<client secret>` of an app in Kick's Settings → Developer (scope "Read channel information"). |
 | `YOUTUBE_API_KEY` | A YouTube Data API v3 key from Google Cloud. Free quota 10,000 units a day; the job keeps searches under 6,000. |
+| `STARTGG_TOKEN` | start.gg token, for the fighting games; expires after a year |
+| `UFCALENDAR_API_KEY` | UFCalendar key, for UFC start times and main-event winners (free: 100 requests a month; runtime only) |
+| `STEAM_API_KEY` | Steam Web API key (steamcommunity.com/dev/apikey, domain brjogando.com.br), for each player's numbers in Dota 2's live games. Without it, OpenDota's live data only. |
 
 Already set by the image, change only if you know why:
 

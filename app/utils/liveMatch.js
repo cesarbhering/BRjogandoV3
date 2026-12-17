@@ -2,6 +2,7 @@
 // and the phone list (components/home/live/List.vue). Viewer counts are not here: they change every
 // minute and come from useViewers in the components.
 import { translateRound } from "#shared/utils/rounds";
+import { stakeOf } from "#shared/utils/stakes";
 import { scoreOf } from "~/utils/schedule";
 import { gameColor, gameArt } from "~/utils/games";
 import { streamPlatform, streamChannel, pickPrimaryStream } from "~/utils/streamInfo";
@@ -31,7 +32,7 @@ export function liveView(match, { opponentImage, locale }) {
 
   // The stream the "watch" button opens: the one the modal highlights.
   const raw = pickPrimaryStream((match.streams_list || []).filter((s) => s.raw_url), locale);
-  const stream = raw ? { url: raw.raw_url, channel: streamChannel(raw.raw_url), ...streamPlatform(raw.raw_url) } : null;
+  const stream = raw ? { url: raw.raw_url, channel: raw.name || streamChannel(raw.raw_url), ...streamPlatform(raw.raw_url) } : null;
 
   return {
     sides,
@@ -55,5 +56,6 @@ export function liveLabel(match, view, viewers, { t, locale }) {
   const teams = names.length === 2 ? t("cards.versusLabel", { a: names[0], b: names[1] }) : match.name;
   const watching = viewers != null ? `, ${t("match.viewers", { n: formatViewers(viewers, locale) })}` : "";
   const tier = view.sTier ? t("cards.sTier") : null;
-  return `${teams}, ${view.sides[0].score} – ${view.sides[1].score}, ${t("cards.live")}${watching}. ${[view.game, view.event, tier].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
+  const stake = stakeOf(match);
+  return `${teams}, ${view.sides[0].score} – ${view.sides[1].score}, ${t("cards.live")}${watching}. ${[view.game, view.event, tier, stake && t(`stakes.${stake}`)].filter(Boolean).join(", ")}. ${t("cards.openMatch")}`;
 }

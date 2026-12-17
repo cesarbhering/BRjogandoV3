@@ -30,6 +30,8 @@
               <span class="row-logo"><img v-if="item.view.sides[1].image" :src="item.view.sides[1].image" alt="" /><TeamInitials v-else :name="item.view.sides[1].name" /></span>
             </span>
           </span>
+          <PickSplit :match="item.match" />
+          <StakeLine :match="item.match" pill class="row-stake" />
           <span class="row-event" :class="{ 'has-watch': item.view.stream }">
             <template v-if="item.view.gameOf">{{ $t("cards.gameOf", item.view.gameOf) }} · </template>{{ item.view.event }}
           </span>
@@ -42,7 +44,7 @@
           rel="noopener"
           :aria-label="$t('cards.watchOn', { platform: item.view.stream.platform })"
         >
-          <i :class="item.view.stream.icon" aria-hidden="true" />{{ item.view.stream.platform }}
+          <FaIcon :name="item.view.stream.icon" />{{ item.view.stream.platform }}
         </a>
         <BookmarkButton :match="item.match" variant="live" class="row-bookmark" />
       </div>
@@ -65,6 +67,7 @@ const { t, locale } = useI18n();
 const { opponentImage } = useLogos();
 const { matchPath, openFromLink } = useMatchModal();
 const { matchViewers } = useViewers();
+const { pickSplitLabel } = usePickSplits();
 
 const shown = computed(() =>
   (expanded.value ? props.matches : props.matches.slice(0, LIMIT)).map((match) => ({
@@ -73,7 +76,7 @@ const shown = computed(() =>
     viewers: matchViewers(match),
   }))
 );
-const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t, locale: locale.value });
+const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t, locale: locale.value }) + pickSplitLabel(match);
 </script>
 
 <style lang="scss" scoped>
@@ -236,6 +239,10 @@ const label = ({ match, view, viewers }) => liveLabel(match, view, viewers, { t,
   font-weight: var(--brj-weight-black);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.row-stake {
+  align-self: flex-start;
 }
 
 .row-event {

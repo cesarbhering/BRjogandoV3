@@ -32,6 +32,28 @@ export function saveDevice(db, device, now = Date.now()) {
   }
 }
 
+/**
+ * The registered devices, last heard from first, for the admin's test (/admin): what each wants and saved, never its
+ * whole address (only its start, to tell them apart). seenAt: its last check-in; the app checks in when something
+ * changes, or once a week, not every time it opens.
+ */
+export function listDevices(db, limit = 50) {
+  return db
+    .prepare(
+      `SELECT d.id, d.platform, d.locale, d.soon, d.live, d.result, d.created_at AS createdAt, d.seen_at AS seenAt, substr(d.address, 1, 8) AS start,
+         (SELECT COUNT(*) FROM push_targets t WHERE t.device_id = d.id AND t.kind = 'match') AS matches,
+         (SELECT COUNT(*) FROM push_targets t WHERE t.device_id = d.id AND t.kind IN ('team', 'player')) AS follows
+       FROM push_devices d ORDER BY d.seen_at DESC LIMIT ?`
+    )
+    .all(limit)
+    .map((d) => ({ ...d, soon: !!d.soon, live: !!d.live, result: !!d.result }));
+}
+
+export const countDevices = (db) => db.prepare("SELECT COUNT(*) AS n FROM push_devices").get().n;
+
+/** One device's address and language, by its id (listDevices), or null. */
+export const deviceById = (db, id) => db.prepare("SELECT address, locale FROM push_devices WHERE id = ?").get(id) || null;
+
 export function deleteDevice(db, address) {
   return db.prepare("DELETE FROM push_devices WHERE address = ?").run(address).changes > 0;
 }

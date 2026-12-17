@@ -3,7 +3,7 @@
        box with two: one covering it that opens the match (with a single spoken label for the whole
        card) and the bookmark toggle on top. What the card shows is hidden from screen readers. -->
   <div class="big-card">
-    <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel" @click="openFromLink($event, matchInfo.id)" />
+    <a class="card-hit" :href="matchPath(matchInfo.id)" :aria-label="cardLabel + pickSplitLabel(matchInfo)" @click="openFromLink($event, matchInfo.id)" />
     <BookmarkButton :match="matchInfo" variant="card" class="card-bookmark" />
     <div class="card-header" :class="{ 'has-band': specialMatchName }" aria-hidden="true">
       <img v-if="gameArt" class="game-image" :class="{ 'is-lol': matchInfo.videogame.name === 'LoL' }" :src="gameArt" :alt="matchInfo.videogame.name" />
@@ -52,6 +52,7 @@
         </span>
         <span class="versus" aria-hidden="true">x</span>
       </div>
+      <PickSplit :match="matchInfo" class="card-split" />
     </div>
   </div>
 </template>
@@ -68,6 +69,7 @@ const { opponentImage } = useLogos();
 const { formatDate } = useFormatDate();
 const { matchPath, openFromLink } = useMatchModal();
 const { t } = useI18n();
+const { pickSplitLabel } = usePickSplits();
 
 const national = computed(() => hasBrazilianConnection(props.matchInfo));
 // One spoken label for the card: teams, game, league, date, stage (utils/upcomingMatch.js).
@@ -153,6 +155,10 @@ function videoGameImage(videogameName) {
       return new URL("~/assets/image/mobileLegendsBg.webp", import.meta.url);
     case "LoL Wild Rift":
       return new URL("~/assets/image/wildRiftBg.webp", import.meta.url);
+    case "Street Fighter 6":
+      return new URL("~/assets/image/streetFighter6Bg.webp", import.meta.url);
+    case "Tekken 8":
+      return new URL("~/assets/image/tekken8Bg.webp", import.meta.url);
     case "StarCraft Brood War":
       return new URL("~/assets/image/broodWarBg.webp", import.meta.url);
     default:
@@ -314,6 +320,11 @@ function videoGameImage(videogameName) {
   }
 }
 
+.card-split {
+  flex-shrink: 0;
+  color: var(--brj-smoke);
+}
+
 /* Team 0 · x · team 1, with the "x" centered whatever the name lengths. */
 .opponents {
   display: grid;
@@ -412,7 +423,8 @@ function videoGameImage(videogameName) {
     color: #ffffff;
   }
 
-  .match-info {
+  .match-info,
+  .card-split {
     color: #e0e0e0;
   }
 }

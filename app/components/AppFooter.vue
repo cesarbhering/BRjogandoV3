@@ -10,6 +10,7 @@
           <NuxtLinkLocale :to="{ name: 'institutional-contact' }">{{ $t("footer.contact") }}</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-terms' }">{{ $t("footer.terms") }}</NuxtLinkLocale>
           <NuxtLinkLocale to="/jogos">{{ $t("footer.games") }}</NuxtLinkLocale>
+          <NuxtLinkLocale to="/ufc">UFC</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-profile' }">{{ $t("footer.profile") }}</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-questions' }">{{ $t("footer.faq") }}</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-privacy' }">{{ $t("footer.privacy") }}</NuxtLinkLocale>
@@ -19,15 +20,22 @@
           <p>{{ $t("footer.socialMedia") }}</p>
           <!-- TODO: point these at the real profiles. They keep the links the footer had before. -->
           <div class="footer-social-icons">
-            <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter" aria-hidden="true" /></NuxtLinkLocale>
-            <NuxtLinkLocale :to="{ name: 'institutional-about' }" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true" /></NuxtLinkLocale>
-            <NuxtLinkLocale :to="{ name: 'institutional-support' }" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-cronogram' }" aria-label="X (Twitter)"><FaIcon name="x-twitter" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-about' }" aria-label="Instagram"><FaIcon name="instagram" /></NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ name: 'institutional-support' }" aria-label="Facebook"><FaIcon name="facebook" /></NuxtLinkLocale>
           </div>
         </div>
       </div>
 
       <div class="footer-bottom">
         <p>{{ $t("footer.rights", { year: new Date().getFullYear() }) }}</p>
+        <!-- PandaScore's terms (6.4) ask for these exact words, "Source: PandaScore", in both languages. Keep them. -->
+        <p class="footer-attribution">
+          {{ $t("footer.pandascore") }} <span lang="en">Source: <a href="https://www.pandascore.co" target="_blank" rel="noopener">PandaScore</a></span>.
+        </p>
+        <p class="footer-attribution">
+          {{ $t("footer.startgg") }} <a href="https://www.start.gg" target="_blank" rel="noopener">start.gg</a>.
+        </p>
         <!-- Required by the GeoLite2 license (chat flags come from server/chat/geo.js). Keep the wording. -->
         <p class="footer-attribution">
           This product includes GeoLite2 data created by MaxMind, available from

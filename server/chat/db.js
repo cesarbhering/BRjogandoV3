@@ -157,6 +157,68 @@ const MIGRATIONS = [
     PRIMARY KEY (match_id, event)
   ) WITHOUT ROWID;
   `,
+  // 11: the teams seen in matches, for their pages (server/live/teams.js). No visitor data in here.
+  // team_slugs keeps every address a team has had, so old links still find it.
+  `
+  CREATE TABLE teams (
+    team_id       INTEGER PRIMARY KEY,         -- PandaScore team id (one per organisation and game)
+    slug          TEXT NOT NULL,               -- its page: /times/<slug>
+    name          TEXT NOT NULL,
+    acronym       TEXT,
+    image         TEXT,
+    country       TEXT,
+    videogame_id  INTEGER,
+    videogame     TEXT,                        -- PandaScore slug (cs-go, valorant, …)
+    videogame_name TEXT,
+    last_match_at INTEGER NOT NULL DEFAULT 0,  -- ms, the latest match it was seen in
+    players       TEXT,                        -- JSON, the squad; NULL until its page was asked for
+    result_ids    TEXT,                        -- JSON, its latest finished matches (in match_snapshots)
+    loaded_at     INTEGER NOT NULL DEFAULT 0   -- ms, when players and result_ids were read
+  );
+  CREATE INDEX teams_last_match ON teams (last_match_at);
+  CREATE TABLE team_slugs (
+    slug     TEXT PRIMARY KEY,
+    team_id  INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  `,
+  // 12: predictions (server/predictions/store.js): one pick per visitor and match. voter is the hash of a random
+  // key only their browser has; no name or IP.
+  `
+  CREATE TABLE predictions (
+    match_id    INTEGER NOT NULL,  -- PandaScore match id
+    voter       TEXT NOT NULL,
+    side        INTEGER NOT NULL,  -- the opponent picked: a team id, or a player id in one-on-one games
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (match_id, voter)
+  ) WITHOUT ROWID;
+  CREATE INDEX predictions_voter ON predictions (voter, created_at);
+  CREATE INDEX predictions_created ON predictions (created_at);
+  `,
+  // 13: in a match's chat, the side the writer had predicted when they wrote (an opponent id), shown beside the nickname
+  `ALTER TABLE messages ADD COLUMN pick INTEGER;`,
+  // 14: games of a match in detail (server/live/gameDetails.js). data is NULL while the game wasn't found. No visitor data in here.
+  `
+  CREATE TABLE game_details (
+    match_id    INTEGER NOT NULL,            -- PandaScore match id
+    position    INTEGER NOT NULL,            -- which game of the series, from 1
+    data        BLOB,                        -- deflated JSON (toDetails in dotaMatch.js, toLolDetails in lolMatch.js)
+    complete    INTEGER NOT NULL DEFAULT 0,  -- 1: nothing more to look for
+    tries       INTEGER NOT NULL DEFAULT 0,
+    checked_at  INTEGER NOT NULL,
+    PRIMARY KEY (match_id, position)
+  ) WITHOUT ROWID;
+  `,
+  // 15: streams the admin adds to a match or a whole league (server/live/streams.js)
+  `
+  CREATE TABLE custom_streams (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope       TEXT NOT NULL,      -- match | league
+    target_id   INTEGER NOT NULL,   -- match id or league id
+    url         TEXT NOT NULL,
+    language    TEXT NOT NULL,      -- pt | en | es
+    created_at  INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openChatDb(path) {
@@ -164,7 +226,8 @@ export function openChatDb(path) {
   const file = resolve(path);
   mkdirSync(dirname(file), { recursive: true });
   db = new DatabaseSync(file);
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  // busy_timeout: waits for another writer (a backup, a script) instead of failing at once.
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   migrate(db);
   return db;
 }
@@ -236,12 +299,12 @@ export function getReplyTarget(id, room) {
 }
 
 // client is the sender's { ip, userAgent, browser, os, device } (server/chat/client-info.js).
-export function insertMessage({ room, userId, body, mentions, matchPhase, replyToId, client = {} }) {
+export function insertMessage({ room, userId, body, mentions, matchPhase, replyToId, pick = null, client = {} }) {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO messages (room, user_id, body, mentions, match_phase, reply_to_id, created_at,
+      `INSERT INTO messages (room, user_id, body, mentions, match_phase, reply_to_id, pick, created_at,
                              ip, user_agent, browser, os, device)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       room,
@@ -250,6 +313,7 @@ export function insertMessage({ room, userId, body, mentions, matchPhase, replyT
       mentions.length ? JSON.stringify(mentions) : null,
       matchPhase,
       replyToId,
+      pick,
       Date.now(),
       client.ip ?? null,
       client.userAgent ?? null,
@@ -261,7 +325,7 @@ export function insertMessage({ room, userId, body, mentions, matchPhase, replyT
 }
 
 const MESSAGE_SELECT = `
-  SELECT m.id, m.room, m.body, m.mentions, m.match_phase, m.created_at,
+  SELECT m.id, m.room, m.body, m.mentions, m.match_phase, m.pick, m.created_at,
          u.id AS user_id, u.nickname, u.country,
          r.id AS reply_id, substr(r.body, 1, ${REPLY_PREVIEW_LENGTH + 1}) AS reply_body,
          ru.id AS reply_user_id, ru.nickname AS reply_nickname, ru.country AS reply_country
@@ -300,6 +364,7 @@ function toMessage(row) {
     body: row.body,
     mentions: row.mentions ? JSON.parse(row.mentions) : [],
     matchPhase: row.match_phase,
+    pick: row.pick,
     createdAt: row.created_at,
     user: { id: row.user_id, nickname: row.nickname, country: row.country },
     replyTo: row.reply_id

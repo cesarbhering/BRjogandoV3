@@ -27,18 +27,20 @@ app/components/modals/   MatchModal (the match modal), MatchModalHost, PlayerCar
 app/composables/         useMatchDetails (all match modal logic), useMatchModal (?match= in the URL),
                          useChat, useChatWindow (detached chat windows), useDarkMode, useLocaleSwitch
 app/components/home/live/ Board (desktop live matches), Tile (its tiles), List (phones, game pages)
-app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]),
+app/pages/               index, chat (detached chat window), admin, partida/[id], jogos (+ [game]), times (+ [slug], [game]/[team]), palpites,
                          institutional/*
 app/utils/               liveMatch (what live cards show), streamInfo (stream platform, channel,
                          highlighted stream), games (art, colours), brazil, schedule…
-server/api/              matches (lists), matches/[id] (+ posts, links, summary, page), rosters,
+server/api/              matches (lists), matches/[id] (+ posts, links, summary, page), rosters, teams (+ [slug]),
                          tournaments/[id]/road, head-to-head, players/[id], news, games, viewers, admin/*
 server/live/             matches.js (lists, refresh + poll), brazil.js (Brazilian ids), store.js (.data/live/),
                          archive.js (matches that ended), rosters.js (roster cache), lookup.js (one match),
-                         viewers.js (stream audiences)
+                         viewers.js (stream audiences), teams.js (team pages), csRanking.js + csSquads.js (Valve),
+                         gameDetails.js (matches game by game: dota.js, lol.js, gameMatch.js)
 server/utils/            pandascore.js (every PandaScore call: shared rate limiter), rateLimit, requireAdmin
 server/chat/             db.js (schema + migrations), validate.js, geo.js, client-info.js
 server/news/             sources.js (sites and their HTML structure), feed.js (sitemap reader + cache)
+server/surf/             parse.js (worldsurfleague.com's pages), surf.js (events, the job, what the pages get)
 server/plugins/          socket.io (chat), news (cache warm-up), retention (data cleanup), live (match jobs)
 ```
 
@@ -64,7 +66,16 @@ before changing `app/mobile/`, `isApp` code or the shape of an API answer.
   none). Unregister it in DevTools → Application.
 - `/admin` takes the password `admin` in development only. Production needs `NUXT_ADMIN_TOKEN`.
 
-## Phone app: where it stands (2026-12-13)
+## Web first, then the app (owner, 2026-12-13)
+
+New features are built for the website first, because it's simpler to test and maintain; the app follows later, in a
+version of its own, once its first version is public. Until then:
+
+- A shared component that gets a web-only feature checks `isApp` (as `TeamLink` does), so the app's build still works.
+- Don't change an API answer in a way that breaks the app version on people's phones: add fields, don't rename or remove.
+- Write what the app is missing in `MOBILE.md`, "On the website, not in the app yet".
+
+## Phone app: where it stands (2026-12-15)
 
 Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. Worked on in the branch
 `mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`, and merged into `master` for its server part.
@@ -73,25 +84,33 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
 - **On Google Play: build 4 (`18b359d`) is awaiting Google's review for production (sent 2026-12-13)**, Brazil only. It goes
-  live by itself once approved. Don't send other changes meanwhile unless something is broken: they can restart the
-  review. Never go back to build 2: its Back button leaves the app when a match was opened by a link or a notification.
-- **Done**: the app's screens (matches, results, saved, news, settings); following teams; the notifications
-  server (`server/push/`), live on the site; the app's side of it (`app/mobile/push.js`). On GitHub's virtual phone the
-  app opens, shows the live matches and opens a match from a link.
-- Turning notifications on and off with the real Firebase passed on GitHub's virtual phone (build 4).
-- **Never tested yet**: receiving a notification, and any real device. The owner is preparing an Android tablet for it.
+  live by itself once approved. **Build 4 has a bug: the home page doesn't scroll by touch** (fixed in build 5). The plan
+  (owner, 2026-12-15): don't touch the production review; when build 4 is approved, promote build 6 to production at
+  once, and don't announce the app before. Never go back to build 2: its Back button leaves the app.
+- **Builds on internal testing**: 5 (run #5, `e1c9662`: the scroll fix) and 6 (run #6, `4bcf5ab`: the question at the
+  first save). The build number is GitHub's run number. A new build updates in place: never uninstall to update (an
+  uninstall left the Play Store answering "try again" until its data was cleared).
+- **Notifications work on a real device** (owner's Android 10 tablet, 2026-12-15): a match's notification and the
+  admin's test both arrived. A phone registers only when one of the app's switches is on; the app checks in when
+  something changes, or once a week, not every time it opens. Since build 6 it asks once, at the first save, whether
+  to notify when matches start (`AskOnSave.vue`); never on by default, because the policy's basis is consent.
+- **Testing notifications**: `/admin` (and `/en/admin`), "Notificações do app": the registered phones with a "Testar"
+  each (`server/api/admin/push-devices.get.js`, `push-test.post.js`). It also says when the Firebase key is missing.
+  While the app is on screen, a notification shows as a toast inside it, not in Android's shade.
+- **Scrolling**: `overscroll-behavior-y` must stay on `html`, never on `body` (`app/mobile/style.scss`): on body,
+  which `overflow-x: hidden` turns into a box of its own, it swallowed every vertical swipe. Reproduced and checked
+  in headless Chrome with touch emulation (CDP `Input.synthesizeScrollGesture`); worth repeating after layout changes.
 - **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
   config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
   Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
 - **Apple: waiting.** The developer account is in review. Until it's approved: no App ID, no push key
   (`.p8`, to upload to Firebase), so no notifications on iPhones. Don't block on it: Android comes first.
 - **Google Play**: the owner has a company account, so there is no 12-tester, 14-day requirement.
-- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file). Set by
-  the owner (2026-12-12); a variable only counts from the next deploy or restart. No real notification has been sent
-  yet, so it isn't proven to work. The owner keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
+- **Server key**: `NUXT_FIREBASE_SERVICE_ACCOUNT` in Coolify (base64 of the service account file), working. The owner
+  keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
-- **Next**: the first real notification, then what `MOBILE.md` lists under "To do".
+- **Next**: build 6 checked on the tablet, then production as above; then what `MOBILE.md` lists under "To do".
 - The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by
@@ -116,10 +135,10 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
     shows the host country for LAN and hybrid events only (for online ones it's the organiser's).
   - Budget: the list jobs use about 150/h (poll every 30 s while something is live, 90 s otherwise;
     full refresh every 10 min; Brazilian discovery about 35 requests a day). Visitor routes are
-    cached: head-to-head 1 h, players 1 h, rosters 1 h, finished match summaries 24 h, road to the
+    cached: head-to-head 1 h, players 1 h, rosters 1 h, team pages 12 h, finished match summaries 24 h, road to the
     title 1 min while live / 5 min / 6 h when over, a single match 1 min (and never again once it
     ended: it's archived). Any new call must be cached too.
-- **"Brazilian"** means a team with a Brazilian player (`nationality` BR) or location BR, or a
+- **"Brazilian"** means a team with a Brazilian player (`nationality` BR; in Counter-Strike, one in Valve's squad when Valve lists the team) or location BR, or a
   Brazilian player in a one-on-one game (`server/live/brazil.js`). So an international team with one
   Brazilian player counts (G2 Valorant, for example).
 - **Arena of Valor** comes from PandaScore as "King of Glory" (`kog`, Honor of Kings): `server/live/game.js`
@@ -168,6 +187,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 ### Data and storage
 
 - One SQLite file for everything (`users`, `messages`, `match_posts`, `custom_links`, `match_snapshots`).
+  (Also `teams`, `team_slugs`, `predictions` and the `push_*` tables.)
   **Migrations in `server/chat/db.js` are append-only**: add a new entry at the end, never edit an old one.
 - A chat room is only a label on its messages (`global`, `match:<id>`, `player:<id>`); nothing is
   stored for a room until someone sends its first message, so unopened rooms cost nothing.
@@ -185,7 +205,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   It has a broadcast scoreboard over the game artwork and the tournament as a lower third. Below that,
   every section is visible in one scrolling column, with no tabs: streams, lineups, head-to-head,
   posts from X, road to the title, relevant links. Each section is an accordion, open at first except
-  the road to the title. Chevrons point down/up, never sideways (sideways reads as "leave the modal").
+  the lineups (owner, 2026-12-13) and the road to the title. Chevrons point down/up, never sideways (sideways reads as "leave the modal").
   The live chat stays open beside the column; on phones it sits between the streams and the lineups,
   and its "detach" opens a layer over the modal (8px margin, rounded) instead of a new window.
 - **Motion (owner, 2026-12-11): every expand/shrink and every modal opening/closing uses a Vuetify
@@ -217,6 +237,8 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - `usePageSeo` renders the title, description, `og:*`, `twitter:*`, canonical/hreflang and JSON-LD
   on the server: the home page's (`pages/index.vue`), or a match's on its own page
   (`pages/partida/[id].vue`) or on the home page with `?match=<id>` (canonical to the match's page).
+- Google checks every Event in the JSON-LD, nested ones too: each needs `startDate` and `location`, and wants image, endDate,
+  description, organizer and offers (watching is free: price 0). The tournament (`superEvent`) has all of it or isn't there.
 - A match's image is drawn on demand at `/og/match/<id>.png` (`server/og/render.js`: satori → SVG,
   resvg → PNG). Fonts and the logo live in `server/assets/`; team logos and flags are fetched and
   embedded by the server. resvg can't read WebP, so a WebP logo falls back to initials. The home
@@ -239,7 +261,9 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - `@nuxtjs/i18n` strategy `prefix_except_default`: Portuguese at `/…`, English at `/en/…`. Every page
   renders its canonical and hreflang links (`useAlternateLinks`, called by `app.vue`; a match
-  overrides them with its `/partida/<id>` addresses). `sitemap.xml` lists both languages.
+  overrides them with its `/partida/<id>` addresses). `sitemap.xml` lists both languages; `/sitemap.html` shows the
+  same list to people (`server/live/sitemap.js`), to check what search engines are told. Browsers dropped XSLT (Chrome,
+  November 2026), so `public/sitemap.css` makes `sitemap.xml` show its own tags; never an XSL stylesheet.
 - Internal links use `<NuxtLinkLocale>` or `useLocalePath()`, never a bare `"/"` or a route name
   (route names carry the locale now). The header switch is a real link to the other language.
 - Never redirect by Accept-Language: crawlers would lose a language. Only the visitor's explicit
@@ -285,7 +309,10 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 ### Live matches on the home page (chosen 2026-12-11)
 
-- Desktop (`home/live/Board.vue`): the first match gets a spotlight (two columns, two rows) over its
+- **Highlighted match, beside the banner on desktop** (owner, 2026-12-13; `shared/utils/highlight.js`): any live match with a
+  Brazilian side, whatever the audience of the others; without one, the most watched, if over 20,000 viewers, with a line above it saying that no Brazilian is live. To see each case: `/?demo` in development (`components/dev/HighlightDemo.vue`). It
+  ignores the filters and isn't repeated in the board, which then has only tiles. Nobody qualifies: the board has the spotlight.
+- Desktop (`home/live/Board.vue`): the first match gets a spotlight (`Spotlight.vue`; two columns, two rows) over its
   game's art, with a "watch" button to the stream the modal would highlight; the others are tiles
   (`Tile.vue`) beside and below it. 3, 4 or 5 columns by window width only:
   cards keep their size however few matches there are, and few are centered (owner, 2026-12-11).
@@ -295,6 +322,10 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - Phones and game pages (`home/live/List.vue`): a live board, one row per match (game, flag, tier,
   audience; teams around a score pill; event and a direct watch link), four rows then "Show all".
 - Order (`pages/index.vue`, `pages/jogos/[game].vue`): S-tier first, then most watched.
+- **The home page's upcoming list shows only the next 72 hours** (owner, 2026-12-15): cards, phone agenda, the game cards'
+  counts and surf's events. Game and team pages keep their whole lists.
+- **What a live playoff match is worth** ("Vale o título", "Quem perder está fora"; owner, 2026-12-13): `StakeLine`, from the stage and
+  round names (`shared/utils/stakes.js`), saying only what is true of every event. Live cards, spotlight and modal.
 - What a card shows comes from `liveView` (`utils/liveMatch.js`), the highlighted stream from
   `pickPrimaryStream` (`utils/streamInfo.js`), shared with the modal. A link can't hold another link
   or a button: the watch link and the bookmark are siblings of the match link, never inside it.
@@ -323,6 +354,122 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   with the archive), server-rendered, with answer sentences and JSON-LD. The header's "Jogos" menu
   leads there; the logo goes to `/`. The old `/institutional/games` 301-redirects to `/jogos`.
 - `/api/games/<page>` slims the match objects (the page was ~140 KB before); keep new fields lean.
+
+### Team pages (2026-12-13)
+
+- `/times` lists the Brazilian teams by game, `/times/<game>` one game's (`/times/cs2`); `/times/<game>/<team>` is one team
+  (`/times/cs2/furia`; owner, 2026-12-15, for search): next matches, squad, last 20 results, news and,
+  in Counter-Strike, its world ranking. PandaScore has one team per organisation and game, so FURIA has several pages.
+  Names link there through `TeamLink` (modal, match page, followed teams). The address is worked out from the game (our short
+  name, `teams` in `FEATURED_GAMES`: cs2, lol, r6…) and the name without "Esports", "Gaming" and the like (`shared/utils/teams.js`),
+  so links never go through a redirect. Breadcrumb: Home › Teams › CS2.
+- `server/live/teams.js`: tables `teams` and `team_slugs`, which keeps every address a team had, by name (`cs2/furia`) and
+  PandaScore's slug (the older `/times/<slug>`): an old address redirects (301). Only teams seen in a match have a page;
+  an unknown one is a 404 without asking PandaScore. Two requests per team, at most every 12 h, 100 teams an hour. Once per
+  installation it also looks up who played in the last 120 days (about 50 requests; `.data/live/teams-seeded.json`).
+- Indexed only when Brazilian, like matches. The sitemap has the ones that played in the last 120 days.
+- **Counter-Strike squads come from Valve, PandaScore only as the fallback** (owner, 2026-12-13): `server/live/csSquads.js`, used by
+  the team pages and by every roster (`rosters.js`: modal, match pages, archive). PandaScore still gives photos, names
+  and flags. PandaScore lists coaches and people who left as active players, so never cut
+  a squad at five: it hid real players (molodoy, and sato, the only Brazilian of G2's Valorant team).
+- The ranking and the squads are Valve's Regional Standings on GitHub (`server/live/csRanking.js`), published about monthly and
+  checked once a day. The repository has no license: show positions and squads only, and credit Valve.
+- `npm test` also runs `tests/teams.test.mjs` (reading Valve's file, matching teams).
+
+### Predictions, "palpites" (2026-12-13)
+
+- `/palpites`, the match modal and match pages: pick who wins, see how everyone's picks are split, and hear how it went (a
+  toast at the next visit, `plugins/predictions.client.js`). **No accounts, money, prizes or betting links**: prizes may fall under
+  Brazil's promotion rules, so ask a lawyer before any.
+- The rules are in `shared/utils/predictions.js`, for the server and the browser: picks until the scheduled start; canceled matches and
+  draws don't count. The split is hidden until you pick (the server enforces it), so nobody just follows the majority, **until the match has
+  more than 10 picks** (`PUBLIC_OVER`, owner): then it's public, and shows on every live and upcoming card (`PickSplit`, `usePickSplits`,
+  `/api/predictions/splits`, asked once a minute after hydration like the viewer counts).
+- **In a match's chat, the side the writer had picked shows beside the nickname** (owner). Saved with the message (`messages.pick`)
+  as it was when they wrote. The browser sends its prediction key and the server looks the pick up, so it can't be faked; the
+  key isn't kept with the message. Deleting predictions also clears these.
+- A visitor is a random key made by the browser on the first pick (`usePredictions`), stored as a hash (`server/predictions/`).
+  No IP or name; the limits per address are in memory. Deleted after 12 months, or by the visitor on `/palpites`. The privacy policy says so.
+- `npm run mock:predictions` fills the local site with fake picks, results and chat; `-- --clean` removes only those.
+- Results aren't stored: worked out from the live lists and the archive whenever they're asked.
+
+### Match mentions in the chat
+
+- Once a match is over, the winner's name is in heavy type and the other side steps back (`chat/MatchMention.vue`). Results
+  no longer in the page's lists come from `/api/matches/results` (lists and archive, never PandaScore), asked in batches.
+
+### Matches game by game: Dota 2 and League of Legends (2026-12-13)
+
+- "Jogo a jogo" in the match modal and on match pages (`GameDetails`, `GoldChart`, `useGameDetails`): heroes or champions, bans and players'
+  numbers, which PandaScore's free plan doesn't have. `server/live/gameDetails.js` decides when to look, stores what is found
+  (`game_details`, about 1 KB a game) and answers `/api/matches/<id>/games`; each game title has a source.
+- **How a game is found** (`gameMatch.js`): PandaScore and both sources have **the same length, to the second**, plus a start close by
+  and a team's name. Who was on which side comes from the winner, not from names. Covered by `tests/dota.test.mjs` and `tests/lol.test.mjs`.
+- A job every 4 min reads finished games of live and recent series; older matches are looked up when opened. A game
+  not found is tried over a day or two (`retryMs` of each source), then never. Smaller events are often missing: then the section isn't there.
+- Every game of the series has its tab, also without details ("a caminho"): a missing number reads as a mistake (owner).
+- **Dota 2: OpenDota** (`dota.js`, `dotaMatch.js`; free, no key), with the gold advantage per minute. Matches up to 60 days old. Requests only through
+  `server/utils/opendota.js` (30 a minute, 2,500 a day; they allow 60 and 3,000). Dotabuff has no public API; don't scrape it.
+- Dota's game being played, once a minute while a Dota match is live (in memory), shown as a hero duel (`LiveDuel`; owner's choice):
+  **Valve's `GetLiveLeagueGames`** (Steam Web API, `STEAM_API_KEY`, through `server/utils/steam.js` only: 10 a minute, 5,000 a day of
+  Valve's 100,000) gives each player's numbers (the table under the duel), the bans and the net-worth lead, and has games OpenDota's
+  `/live` misses; OpenDota's is the fallback (kills, gold lead, heroes). Valve's numbers are the broadcast's, up to 15 minutes
+  behind the game (`stream_delay_s`), and come only once the game clock runs. Neither has history, so the graph starts when we first saw the game.
+- Finished Dota games are looked up in OpenDota's pro list, which leaves out smaller leagues (tier C and D). For those, the
+  game ids and Valve's league id seen live are kept (`.data/live/dota-seen.json`), and the league's games come from Valve
+  (`GetMatchHistory`), each checked on OpenDota by its length. A small league's match never seen live stays without details.
+- **League of Legends: Leaguepedia** (`lol.js`, `lolMatch.js`; free, no key), through its MediaWiki API only, never its pages. People fill it in, so
+  a game can take hours to appear; matches of any age work. **One request per match**, 8 s apart (`server/utils/leaguepedia.js`): it
+  refused us after about seven in a row. CC BY-SA 3.0: the credit must link to it and to the licence. Champion names and
+  pictures are Riot's Data Dragon.
+- **LoL's game being played: LoL Esports** (`server/utils/lolesports.js`, `lolLiveMatch.js`; the live part of `lol.js`), the API and
+  live feed of lolesports.com. **Undocumented** (owner's choice, 2026-12-15, knowing it can change or stop): once a minute while a
+  LoL match is live, its event (`getLive`, by team names), the game in progress (`getEventDetails`) and its newest frame (feed,
+  a minute back), shown like Dota's (duel, gold graph, totals, players' table). The key is the one their site sends from every
+  browser. When it breaks, the page just has no live data; check `[lol]` lines in the log. Tested on the 2026 Worlds final: the
+  season is off until January, so it hasn't been seen on a live match yet.
+- CS2 and Valorant have no free source we trust.
+- **PUBG isn't on the site**: PandaScore lists it, but its matches end in 2020, and 16 teams at once don't fit a site made for two sides.
+
+### Fighting games: Street Fighter 6 and Tekken 8 (2026-12-13)
+
+- From **start.gg** (`server/utils/startgg.js`; `STARTGG_TOKEN`, expires after a year; without it they're simply absent). PandaScore has none.
+  `server/live/fighting.js` turns its sets into matches in PandaScore's shape, which join the same lists, so cards, modal, chat, predictions
+  and archive treat them like StarCraft's. Their ids start at 900,000,000,000 (`shared/utils/fighting.js`): **never ask PandaScore about those**.
+- **Only S-tier and A-tier events** (owner). start.gg has no tiers: ours are in `tierOf` (`fightingMatch.js`), by name and size, from a year of events. S: Evo,
+  Capcom Cup, Tekken World Tour finals, Esports World Cup, Combo Breaker. A: known majors, in-person events with 256+ players, World Warrior in
+  Brazil or with 256+, Battle Coliseum and Treta. Online weeklies never. A new big event that's missing: add its name there.
+- Of each event: the top 8, and abroad every match of a Brazilian. Nationality is what players say on start.gg; `BRAZILIAN_PLAYERS` is for those who don't.
+- Matches seldom have a time, so few are "upcoming": the game's page lists the coming tournaments instead. A match shows as live only
+  if the organisers start it on start.gg. Once per installation the last 300 days' results go to the archive (`.data/live/fighting-seeded.json`).
+- Their terms: credit start.gg wherever its data shows (`MatchSource`, the footer), no gambling, only the data we need. 80 requests a minute, 1,000
+  objects each. Their filter by two players doesn't work: `fightingHeadToHead` reads one's last matches and picks the other.
+- The artwork is ours (`scripts/fighting-art.mjs`), nothing of the publishers'.
+
+### Surf: the WSL Championship Tour (2026-12-15)
+
+- Brazilians outside esports start with surf (owner), shown only where a Brazilian competes. **Option B** of three mock-ups (owner):
+  the event at the centre. A strip on the home page above the live matches while an event's window is open (`SurfLiveStrip`: the day's
+  call, the Brazilian in the water, the next one); each upcoming event as one card among the upcoming matches by its first day
+  (`SurfEventCard`; an entry in the phone agenda); and the event's page `/surfe/<name>-<year>` (the Brazilians' path round by round,
+  every heat with the surfers' flags). A game or the bookmarks filter hides surf; the Brazilian filter keeps it. Web only for now.
+- **Read from worldsurfleague.com, which has no API. Its terms of use forbid automated copying; the owner chose to read the facts
+  anyway** (who surfs which heat, countries, scores, results; never texts, photos or videos), within these limits, kept in
+  `server/utils/wsl.js`: one request at a time, 2 s apart, at most 300 an hour; our bot named honestly (robots.txt blocks only AI
+  crawlers by name); WSL credited with a link wherever its data shows; **stop if they put up bot protection or ask us to**. Paid
+  alternatives looked at: ALT Sports Data (WSL's official partner, for betting), DataSportsGroup (quote only).
+- `server/surf/parse.js` follows their markup as of 2026-12-15 (tested in `tests/surf.test.mjs` on hand-written HTML of the same
+  shape): a redesign breaks it, and the log says `[surf] … no heats read`. Quirks: two spaces in some tags; quotes plain or `&quot;`;
+  older heats show only short names ("M. Pupo"), completed from each heat's analytics data; empty draw slots ("Event seed #23") are
+  placeholders. Heats have no times: each morning WSL calls the day on, off or standby.
+- `server/surf/surf.js`: the schedule twice a day; an open event every 2 min while a heat is live, 15 min otherwise (the rounds still
+  in play; all of them every 3 h); a past event never read, once. Kept in `.data/live/surf.json`, no table. Brazilian = country
+  "Brazil" as WSL writes it. An event that's over shows only once read; one whose draw has no Brazilian isn't listed.
+
+### Streams added by the admin (2026-12-13)
+
+- `/admin`, "Transmissões": a link for one match or a whole league (many Brazilian streams aren't official). `server/live/streams.js` adds them to the match's own
+  `streams_list` when it's served, so they show in the modal, the "watch" buttons and the match page, and their viewers are counted.
 
 ### Code style
 
@@ -365,3 +512,5 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 | `TWITCH_API_KEY` | `<client id>:<client secret>` of a Confidential Twitch app (viewer counts) |
 | `KICK_API_KEY` | `<client id>:<client secret>` of a Kick app (viewer counts) |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 key (viewer counts) |
+| `STEAM_API_KEY` | Steam Web API key (Dota 2's game being played: each player's numbers) |
+| `STARTGG_TOKEN` | start.gg token (fighting games); expires after a year |

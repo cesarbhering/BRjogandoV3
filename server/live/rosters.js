@@ -1,7 +1,10 @@
 // Both teams of a match with their players: one PandaScore request per pair of teams, cached for an
 // hour (rosters rarely change mid-day). Used by /api/rosters (the modal's lineups), by the live job,
 // which fetches the lineups of matches worth archiving when they go live, and by the archive, which
-// keeps the lineup a match was played with (server/live/archive.js).
+// keeps the lineup a match was played with (server/live/archive.js). Counter-Strike squads are Valve's when it
+// lists the team (server/live/csSquads.js).
+import { CS_VIDEOGAME_ID, withValveSquad } from "./csSquads";
+
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_ENTRIES = 2000;
 const cache = new Map(); // "videogame:a:b" -> { at, teams (once loaded), promise }
@@ -16,7 +19,7 @@ export async function getRosters(videogame, a, b) {
   if (!hit || Date.now() - hit.at >= CACHE_MS) {
     hit = { at: Date.now(), teams: null, promise: null };
     hit.promise = pandascore(`/teams?filter[id]=${a},${b}&filter[videogame_id]=${videogame}&per_page=50`).then(
-      (teams) => (hit.teams = teams),
+      async (teams) => (hit.teams = videogame === CS_VIDEOGAME_ID ? await Promise.all(teams.map(withValveSquad)) : teams),
       (error) => {
         if (cache.get(key) === hit) cache.delete(key); // retried next time
         throw error;

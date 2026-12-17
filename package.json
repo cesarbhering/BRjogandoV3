@@ -13,6 +13,7 @@
     "app:dev": "BRJ_APP=1 nuxt dev --port 3200 --host",
     "app:build": "BRJ_APP=1 nuxt generate",
     "app:sync": "npm run app:build && cap sync",
+    "mock:predictions": "node scripts/mock-predictions.mjs",
     "test": "node --test \"tests/*.test.mjs\""
   },
   "devDependencies": {
@@ -34,7 +35,7 @@
     "@fontsource/saira-condensed": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.0.0",
     "@iconify/vue": "^5.0.0",
-    "@mdi/font": "^7.2.96",
+    "@mdi/js": "7.2.96",
     "@pinia/nuxt": "^1.0.3",
     "@resvg/resvg-js": "2.6.2",
     "engine.io": "^6.6.13",

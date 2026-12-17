@@ -42,7 +42,7 @@
             />
           </div>
           <div class="side-text">
-            <span class="side-acronym">{{ team.acronym }}</span>
+            <TeamLink :slug="team.isPlayer ? null : team.slug" :name="team.name" :game="d.match.value.videogame?.slug" class="side-acronym">{{ team.acronym }}</TeamLink>
             <span class="side-name">{{ team.name }}</span>
             <span
               v-if="team.id && d.match.value.game_advantage === team.id"
@@ -74,6 +74,7 @@
             </div>
             <div v-else class="score is-pending">VS</div>
           </template>
+          <StakeLine :match="d.match.value" pill class="center-stake" />
           <span class="center-meta">
             <span v-if="d.bestOf.value">{{ $t("matchView.bestOf", { n: d.bestOf.value }) }}</span>
             <span>{{ formatDate(d.match.value.begin_at) }}</span>
@@ -88,9 +89,12 @@
         <ModalsTournamentInfo :match-info="{ tournament: { ...d.match.value.tournament, tier: null }, league: d.match.value.league }" class="lt-facts" />
       </div>
 
+      <!-- Who wins? Not in the phone app yet. -->
+      <MatchPrediction v-if="!isApp" :match="d.match.value" class="arena-prediction" />
+
       <div class="arena-body">
         <!-- Everything about the match, in one column. Each section is an accordion, open at first
-             (the road to the title starts closed). -->
+             (the lineups and the road to the title start closed). -->
         <div class="arena-main">
           <!-- Watch: streams grouped by platform, as compact chips; the highlighted one (a Portuguese stream
                for Portuguese visitors, else the official one; see useMatchDetails) first, with an accent. -->
@@ -105,7 +109,7 @@
             <p v-if="!d.streams.value.length" class="muted">{{ $t("matchView.noStreams") }}</p>
             <div v-else class="stream-groups">
               <div v-for="group in d.streamGroups.value" :key="group.platform" class="stream-group">
-                <span class="stream-provider"><i :class="group.icon" aria-hidden="true" />{{ group.platform }}</span>
+                <span class="stream-provider"><FaIcon :name="group.icon" />{{ group.platform }}</span>
                 <ul class="stream-chips">
                   <li v-for="stream in group.streams" :key="stream.url">
                     <a
@@ -131,12 +135,24 @@
             </div>
           </ModalsMatchSection>
 
+          <!-- Game by game, when there is more than the score (Dota 2). -->
+          <v-expand-transition>
+            <div v-if="gameDetails.games.length || gameDetails.live">
+              <ModalsMatchSection class="block" :title="$t('match.gameByGame')">
+                <GameDetails :match="d.match.value" :details="gameDetails" />
+              </ModalsMatchSection>
+            </div>
+          </v-expand-transition>
+
           <!-- Lineups -->
-          <ModalsMatchSection class="block lineups-block" :title="$t('matchView.tabLineups')">
+          <!-- One against one has no lineups. Nor does a live game whose source gives each player's numbers (Valve's Dota,
+               LoL Esports): "game by game" above already lists them, with more (owner, 2026-12-15). The match's own page
+               keeps its squads: search engines read them. -->
+          <ModalsMatchSection v-if="!d.teams.value[0].isPlayer && !liveRoster" class="block lineups-block" :start-open="false" :title="$t('matchView.tabLineups')">
             <div v-if="!d.rosters.value" class="block-loading"><v-progress-circular indeterminate size="24" width="2" /></div>
             <div v-else class="lineups">
               <div v-for="index in [0, 1]" :key="index" class="lineup">
-                <h4 class="lineup-team">{{ d.teams.value[index].name }}</h4>
+                <h4 class="lineup-team"><TeamLink :slug="d.teams.value[index].slug" :name="d.teams.value[index].name" :game="d.match.value.videogame?.slug">{{ d.teams.value[index].name }}</TeamLink></h4>
                 <p v-if="!d.activePlayers(index).length" class="muted">{{ $t("matchView.noLineup") }}</p>
                 <button
                   v-for="(player, n) in d.activePlayers(index)"
@@ -176,6 +192,8 @@
           <ModalsMatchSection class="block" :title="$t('match.relevantLinks')">
             <ModalsMatchLinks :match-info="d.match.value" :mobile="mobile" />
           </ModalsMatchSection>
+
+          <MatchSource :match="d.match.value" />
         </div>
 
         <!-- Live chat. Beside the column on desktop; on phones it sits above the lineups (CSS order) and
@@ -259,6 +277,12 @@ const { t, locale } = useI18n();
 const { teamLogoThumb } = useLogos();
 const { formatDate } = useFormatDate();
 const d = useMatchDetails(() => props.matchInfo);
+const gameDetails = useGameDetails(() => props.matchInfo);
+// The game being played comes with each player and their numbers: the lineups would only repeat the names.
+const liveRoster = computed(() => {
+  const live = gameDetails.value.live;
+  return props.matchInfo.status === "running" && !!live?.sides?.every((side) => side.players.length && side.players.some((p) => p.kills != null));
+});
 // The player card stays on screen while its dialog closes (useLingering).
 const { shown: shownPlayer, settle: settlePlayer } = useLingering(d.selectedPlayer);
 // Phones: the chat opened as a layer over the modal (the "detach" of small screens).
@@ -926,6 +950,24 @@ const countdownUnits = computed(() => {
 }
 
 /* ---- Body ---- */
+.arena-prediction {
+  margin: 12px 20px 0;
+  padding: 14px 20px;
+  border-radius: 8px;
+  background: var(--a-panel);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+
+  :deep(.sides) {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .mobile & {
+    margin: 12px 12px 0;
+    padding: 12px;
+  }
+}
+
 .arena-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -996,9 +1038,8 @@ const countdownUnits = computed(() => {
   font-size: 13px;
   font-weight: 600;
 
-  i {
+  .fa-icon {
     width: 16px;
-    text-align: center;
   }
 
   .mobile & {

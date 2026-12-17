@@ -17,7 +17,7 @@
           <NuxtLinkLocale to="/jogos">{{ $t("nav.games") }}</NuxtLinkLocale>
         </nav>
         <h1>{{ game.name }}</h1>
-        <p class="lede">{{ $t("gamePage.lede") }}</p>
+        <p class="lede">{{ $t(game.tournaments ? "gamePage.ledePlayers" : "gamePage.lede") }}</p>
         <p class="answer">{{ answer }}</p>
       </div>
     </header>
@@ -35,7 +35,26 @@
         <section aria-labelledby="game-upcoming">
           <h2 id="game-upcoming" class="block-title">{{ $t("gamePage.upcoming") }}</h2>
           <HomeUpcomingAgenda v-if="data.upcoming.length" :matches="data.upcoming" />
-          <p v-else class="empty">{{ $t("gamePage.noUpcoming", { game: game.name }) }}</p>
+          <p v-else class="empty">{{ game.tournaments ? $t("gamePage.calledOnTheDay") : $t("gamePage.noUpcoming", { game: game.name }) }}</p>
+        </section>
+
+        <!-- Fighting games: the tournaments, since their matches seldom have a time of their own. -->
+        <section v-if="game.tournaments" class="tournaments" aria-labelledby="game-tournaments">
+          <h2 id="game-tournaments" class="block-title">{{ $t("gamePage.tournaments") }}</h2>
+          <p v-if="!data.tournaments?.length" class="empty">{{ $t("gamePage.noTournaments") }}</p>
+          <ul v-else>
+            <li v-for="event in data.tournaments" :key="event.id">
+              <a :href="event.url" target="_blank" rel="noopener">
+                <time :datetime="event.start"><strong>{{ onDay(event, { day: "2-digit" }) }}</strong>{{ onDay(event, { month: "short" }) }}</time>
+                <span class="event-text">
+                  <strong>{{ event.name }}</strong>
+                  <span>{{ placeOf(event) }}<template v-if="event.entrants"> · {{ $t("gamePage.entrants", event.entrants) }}</template></span>
+                </span>
+                <span v-if="event.live" class="event-live">{{ $t("gamePage.live") }}</span>
+                <span v-else-if="event.tier === 's'" class="event-tier">★ {{ $t("cards.sTier") }}</span>
+              </a>
+            </li>
+          </ul>
         </section>
       </div>
 
@@ -101,6 +120,13 @@ const when = (match) => {
     time: at.toLocaleTimeString(locale.value, { timeZone: BRT, hour: "2-digit", minute: "2-digit", hour12: false }),
   };
 };
+// A tournament's day is the one where it happens.
+const onDay = (event, options) => new Date(event.start).toLocaleDateString(locale.value, { timeZone: event.timeZone || BRT, ...options });
+const placeOf = (event) => {
+  if (event.online) return t("gamePage.online");
+  const country = event.country ? new Intl.DisplayNames([locale.value], { type: "region" }).of(event.country) : null;
+  return [event.city, country].filter(Boolean).join(", ") || t("gamePage.placeUnknown");
+};
 const teamsOf = (match) => (match.opponents || []).map((o) => o?.opponent?.name).filter(Boolean);
 const eventOf = (match) => {
   const stage = match.name?.includes(":") ? translateRound(match.name.split(":")[0].trim(), locale.value) : null;
@@ -119,6 +145,8 @@ const answer = computed(() => {
     const [a, b] = teamsOf(nextBr);
     sentences.push(t("gamePage.nextBrazilian", { a, b, ...when(nextBr) }));
   }
+  const event = data.value.tournaments?.find((e) => !e.live);
+  if (event) sentences.push(t("gamePage.nextTournament", { name: event.name, date: onDay(event, { day: "numeric", month: "long", year: "numeric" }), place: placeOf(event) }));
   return sentences.join(" ");
 });
 
@@ -170,7 +198,9 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
+/* Grey behind the white cards, as on the home page. */
 .game-page {
+  background: var(--brj-cold-gray);
   font-family: var(--brj-font);
   color: var(--brj-black-piano);
 }
@@ -276,6 +306,86 @@ h1 {
   color: var(--brj-smoke);
 }
 
+.tournaments {
+  margin-top: 32px;
+
+  ul {
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--brj-radius-lg);
+    background: var(--brj-white);
+    box-shadow: 0 4px 14px rgb(4 12 45 / 7%);
+    list-style: none;
+  }
+
+  li + li {
+    border-top: 1px solid var(--brj-cold-gray);
+  }
+
+  a {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 16px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--brj-fake-white);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--brj-flag-blue);
+      outline-offset: -2px;
+    }
+  }
+
+  time {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: center;
+    width: 48px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-transform: uppercase;
+
+    strong {
+      font-size: 22px;
+      font-weight: var(--brj-weight-black);
+    }
+  }
+}
+
+.event-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  span {
+    color: var(--brj-smoke);
+    font-size: var(--brj-text-small);
+  }
+}
+
+.event-tier,
+.event-live {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--brj-radius-sm);
+  background: var(--brj-flag-yellow);
+  color: var(--brj-alt-blue);
+  font-size: 11px;
+  font-weight: var(--brj-weight-bold);
+}
+
+.event-live {
+  background: var(--brj-error);
+  color: var(--brj-white);
+}
+
 .side {
   display: flex;
   flex-direction: column;
@@ -309,7 +419,24 @@ h1 {
 }
 
 [data-theme="dark"] .game-page {
+  background: none;
   color: var(--brj-white);
+
+  .tournaments ul {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .tournaments li + li {
+    border-color: rgb(255 255 255 / 12%);
+  }
+
+  .tournaments a:hover {
+    background: rgb(255 255 255 / 6%);
+  }
+
+  .event-text span {
+    color: var(--brj-fog);
+  }
 
   .block-title {
     color: var(--brj-white);

@@ -43,6 +43,8 @@ const LIQUIPEDIA_WIKIS = {
   mlbb: "mobilelegends",
   "cod-mw": "callofduty",
   fifa: "easportsfc",
+  "street-fighter-6": "fighters",
+  "tekken-8": "fighters",
 };
 
 // Liquipedia's search with go=Go jumps straight to the page whose title matches (most team and
@@ -67,6 +69,10 @@ onMounted(async () => {
 
 const links = computed(() => {
   const list = customLinks.value.map((link) => ({ key: `custom-${link.id}`, url: link.url, label: link.label, icon: "mdi-link-variant" }));
+
+  // Where the match's data is from, when not PandaScore: start.gg asks for the credit, and has the whole bracket.
+  const { source } = props.matchInfo;
+  if (source) list.push({ key: "source", url: source.url, label: t("match.bracketOn", { name: source.name }), icon: "mdi-tournament" });
 
   const league = props.matchInfo.league;
   if (league?.url) {

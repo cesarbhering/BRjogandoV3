@@ -1,0 +1,98 @@
+<template>
+  <!-- A surf event in a modal (useSurfModal, ?surfe=<key>): SurfEventDetails with a close button, like the match modal
+       (MatchModalHost): full screen and from the bottom on phones. "shown" keeps the event on screen while the dialog
+       closes, so it animates instead of blinking out. -->
+  <v-dialog
+    :model-value="!!openKey"
+    :fullscreen="mobile"
+    :transition="mobile ? 'dialog-bottom-transition' : undefined"
+    :max-width="mobile ? undefined : 1100"
+    scrollable
+    @update:model-value="(open) => !open && close()"
+    @after-leave="shown = null"
+  >
+    <div v-if="shown" class="surf-modal">
+      <button type="button" class="close" :aria-label="$t('surf.close')" :title="$t('surf.close')" @click="close">
+        <v-icon aria-hidden="true">mdi-close</v-icon>
+      </button>
+      <SurfEventDetails :event="shown" />
+    </div>
+    <div v-else-if="openKey" class="surf-modal loading">
+      <v-progress-circular indeterminate color="white" />
+    </div>
+  </v-dialog>
+</template>
+
+<script setup>
+import { useDisplay } from "vuetify";
+
+const { mobile } = useDisplay();
+const { openKey, close } = useSurfModal();
+const shown = shallowRef(null);
+
+// The event, fetched when the modal opens (the home page's summary has only the Brazilians' next heats), and again
+// every minute while it's on. An unknown key just closes the modal.
+async function load(key) {
+  const found = await $fetch(`/api/surf/${encodeURIComponent(key)}`).catch(() => null);
+  if (openKey.value !== key) return;
+  if (found) shown.value = found;
+  else close();
+}
+let timer = null;
+onMounted(() => {
+  watch(
+    openKey,
+    (key) => {
+      clearInterval(timer);
+      if (!key) return;
+      if (shown.value?.key !== key) shown.value = null;
+      load(key);
+      timer = setInterval(() => shown.value?.state === "live" && !document.hidden && load(key), 60_000);
+    },
+    { immediate: true }
+  );
+});
+onBeforeUnmount(() => clearInterval(timer));
+</script>
+
+<style lang="scss" scoped>
+.surf-modal {
+  position: relative;
+  overflow-y: auto;
+  border-radius: var(--brj-radius-lg);
+  background: var(--brj-cold-gray);
+
+  &.loading {
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    background: linear-gradient(120deg, var(--brj-alt-blue), #0a6f96);
+  }
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 16%);
+  color: var(--brj-white);
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 28%);
+  }
+}
+
+@media (max-width: 960px) {
+  .surf-modal {
+    min-height: 100%;
+    border-radius: 0;
+  }
+}
+</style>

@@ -6,6 +6,8 @@
 // far below the free plan's 1,000 requests per hour. Player ids and team ids are different id spaces:
 // asking /teams/<player id> answers 404, hence kind.
 import { parseId } from "../match-posts";
+import { isFightingId } from "#shared/utils/fighting";
+import { fightingHeadToHead } from "../live/fighting";
 
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_ENTRIES = 2000;
@@ -38,7 +40,8 @@ export default defineEventHandler(async (event) => {
 });
 
 async function fetchHeadToHead(kind, a, b) {
-  const list = await pandascore(
+  // Fighting games: start.gg knows who played whom.
+  const list = isFightingId(a) && isFightingId(b) ? await fightingHeadToHead(a, b, LIMIT) : await pandascore(
     `/${kind}/${a}/matches?filter[opponent_id]=${b}&filter[status]=finished&sort=-begin_at&per_page=${LIMIT}`
   ).catch((error) => {
     // An id PandaScore doesn't know (404) just means no meetings to show; cache that too.

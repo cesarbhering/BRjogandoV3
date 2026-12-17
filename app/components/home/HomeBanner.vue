@@ -2,11 +2,15 @@
   <!-- Full-width banner: Degradê/Azul with a game image blended on top, Hero title and text. -->
   <section class="home-banner" :class="[`is-${size}`, { 'is-compact-mobile': compactOnMobile }]" :style="{ '--banner-image': `url(${image})` }">
     <div class="banner-content">
-      <h1 v-if="headingLevel === 1" class="banner-title">{{ title }}</h1>
-      <h2 v-else class="banner-title">{{ title }}</h2>
-      <p class="banner-text">{{ text }}</p>
-      <!-- Extra content under the text, e.g. the mobile game picker. -->
-      <slot />
+      <div class="banner-main">
+        <h1 v-if="headingLevel === 1" class="banner-title">{{ title }}</h1>
+        <h2 v-else class="banner-title">{{ title }}</h2>
+        <p class="banner-text">{{ text }}</p>
+        <!-- Extra content under the text, e.g. the mobile game picker. -->
+        <slot />
+      </div>
+      <!-- Larger screens: something beside the text, e.g. the highlighted live match. -->
+      <div v-if="$slots.aside" class="banner-aside"><slot name="aside" /></div>
     </div>
   </section>
 </template>
@@ -50,10 +54,27 @@ defineProps({
   }
 }
 
-.banner-content {
+.banner-main {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+}
+
+/* Takes no room while it's empty. */
+.banner-aside {
+  flex: 0 1 auto;
+  min-width: 0;
+
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+.banner-content {
+  display: flex;
+  gap: 40px;
   max-width: calc(var(--brj-content-width) + 2 * var(--brj-gutter));
   margin: 0 auto;
   padding: 88px var(--brj-gutter) 64px;

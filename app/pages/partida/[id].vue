@@ -30,7 +30,7 @@
           <img v-if="logos[index]" :src="logos[index]" alt="" width="56" height="56" />
           <span v-else class="initials">{{ teamInitials(team.name) }}</span>
         </span>
-        <span class="side-name">{{ team.acronym }}</span>
+        <TeamLink :slug="team.isPlayer ? null : team.slug" :name="team.name" :game="d.match.value.videogame?.slug" class="side-name">{{ team.acronym }}</TeamLink>
         <FollowButton :match="match" :index="index" />
       </div>
       <div class="center">
@@ -42,6 +42,8 @@
     </section>
 
     <p class="summary">{{ summary }}</p>
+
+    <MatchPrediction :match="match" class="page-prediction" />
 
     <!-- Opens the match modal over this page (?match=); closing it comes back here. -->
     <button type="button" class="open-full" @click="openModal(d.match.value.id)">
@@ -64,11 +66,16 @@
       <p v-else class="muted">{{ $t("matchPage.noStreams") }}</p>
     </section>
 
+    <section v-if="gameDetails.games.length || gameDetails.live" class="block" aria-labelledby="games-title">
+      <h2 id="games-title">{{ $t("match.gameByGame") }}</h2>
+      <GameDetails :match="match" :details="gameDetails" />
+    </section>
+
     <section v-if="lineups" class="block" aria-labelledby="lineups-title">
       <h2 id="lineups-title">{{ $t("matchPage.lineups") }}</h2>
       <div class="lineups">
         <div v-for="team in lineups" :key="team.id" class="lineup">
-          <h3>{{ team.name }}</h3>
+          <h3><TeamLink :slug="d.teams.value.find((side) => side.id === team.id)?.slug" :name="d.teams.value.find((side) => side.id === team.id)?.name" :game="d.match.value.videogame?.slug">{{ team.name }}</TeamLink></h3>
           <ul>
             <li v-for="player in team.players" :key="player.id">
               <strong>{{ player.name }}</strong>
@@ -104,6 +111,8 @@
       </dl>
     </section>
 
+    <MatchSource :match="match" />
+
     <NuxtLinkLocale to="/" class="back">← {{ $t("matchPage.allMatches") }}</NuxtLinkLocale>
   </v-container>
 </template>
@@ -136,6 +145,9 @@ const { opponentImage } = useLogos();
 
 // Lineups, X posts and whether the page is indexed (never a PandaScore request; see the route).
 const { data: extras } = await useAsyncData(`match-page-${id}`, () => $fetch(`/api/matches/${id}/page`).catch(() => null));
+// Dota 2 game by game: what we already have goes in the page; the browser asks for what is missing.
+const { data: knownGames } = await useAsyncData(`match-games-${id}`, () => (hasGameDetails(match.value) ? $fetch(`/api/matches/${id}/games`).catch(() => null) : Promise.resolve(null)));
+const gameDetails = useGameDetails(match, knownGames.value);
 const lineups = computed(() => extras.value?.lineups?.filter(Boolean) || null);
 const indexable = computed(() => extras.value?.indexable ?? hasBrazilianConnection(match.value));
 useSeoMeta({ robots: () => (indexable.value ? undefined : "noindex, follow") });
@@ -339,6 +351,10 @@ h1 {
   margin: 20px 0;
   font-size: var(--brj-text-subtitle);
   line-height: 1.5;
+}
+
+.page-prediction {
+  margin: 0 0 20px;
 }
 
 .open-full {

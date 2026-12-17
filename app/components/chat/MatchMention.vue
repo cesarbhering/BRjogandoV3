@@ -2,12 +2,13 @@
   <button
     type="button"
     class="match-mention"
-    :class="[`is-${state}`, { 'is-unlisted': !match }]"
+    :class="[`is-${state}`, { 'is-unlisted': !match, 'has-winner': winner !== -1 }]"
     :title="title"
     @click="open(mention.matchId)"
   >
     <Icon :icon="gameIcon(mention.game)" class="mention-game" />
-    <span class="mention-teams">{{ teams[0] }}<span class="mention-vs">×</span>{{ teams[1] }}</span>
+    <!-- Once it's over, the winner stands out and the other side steps back. -->
+    <span class="mention-teams"><span :class="{ won: winner === 0 }">{{ teams[0] }}</span><span class="mention-vs">×</span><span :class="{ won: winner === 1 }">{{ teams[1] }}</span></span>
     <span v-if="state === 'running'" class="mention-status live">
       <span class="live-dot" />{{ score || $t("chat.live") }}
     </span>
@@ -19,6 +20,7 @@
 <script setup>
 import { gameIcon } from "~/utils/gameIcon";
 import { useGamesStore } from "~/stores/games";
+import { scoreOf } from "~/utils/schedule";
 
 // mention is the snapshot saved with the message (see utils/chatMentions.js).
 const props = defineProps({
@@ -30,13 +32,27 @@ const { open } = useMatchModal();
 const { formatDate } = useFormatDate();
 const { t } = useI18n();
 
-// The live match, when it is still in one of the lists. Otherwise the snapshot is shown as is;
-// clicking still opens the modal, which loads the match by id (see MatchModalHost).
-const match = computed(() =>
+// The match as it is now: from the page's lists, or from our server once it left them (a result stays there
+// only a few days). Until it's known, or when it isn't, the snapshot is shown as is; clicking still opens the
+// modal, which loads the match by id (see MatchModalHost).
+const { found, need } = useMentionedMatches();
+const listed = computed(() =>
   [...gamesStore.runningMatches, ...gamesStore.upcomingMatches, ...gamesStore.pastMatches].find(
     (m) => m.id === props.mention.matchId
   )
 );
+const match = computed(() => listed.value || found.value[props.mention.matchId]);
+// Not before the lists had their chance to have it.
+const listsLoaded = computed(() => gamesStore.hasFullLists && gamesStore.loaded.past);
+onMounted(() =>
+  watch([listed, listsLoaded], ([isListed, loaded]) => !isListed && loaded && need(props.mention.matchId), { immediate: true })
+);
+
+// Which side won (0 or 1), or -1: not over, a draw, or unknown.
+const winner = computed(() => {
+  const { status, winner_id: id, opponents } = match.value || {};
+  return status === "finished" && id ? opponents.findIndex((o) => o.opponent?.id === id) : -1;
+});
 
 const state = computed(() => match.value?.status || "unknown");
 
@@ -49,11 +65,13 @@ const teams = computed(() => {
 const score = computed(() => {
   const results = match.value?.results;
   if (!results || results.length !== 2) return "";
-  return results.map((r) => r.score).join("–");
+  // In the order of the teams, which isn't always the results' order.
+  return `${scoreOf(match.value, 0)}–${scoreOf(match.value, 1)}`;
 });
 
 const title = computed(() => {
   const label = [props.mention.game, props.mention.league].filter(Boolean).join(" · ");
+  if (winner.value !== -1) return `${label} · ${t("chat.won", { team: teams.value[winner.value] })}`;
   return match.value ? label : `${label} (${t("chat.matchUnlisted")})`;
 });
 </script>
@@ -109,6 +127,18 @@ const title = computed(() => {
 .mention-teams {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.has-winner .mention-teams {
+  font-weight: var(--brj-weight-regular);
+
+  > span:not(.won) {
+    opacity: 0.7;
+  }
+
+  > .won {
+    font-weight: var(--brj-weight-black);
+  }
 }
 
 .mention-status {

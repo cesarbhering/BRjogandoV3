@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openChatDb } from "../server/chat/db.js";
-import { claimEvent, cleanUp, deleteDevice, recipients, saveDevice } from "../server/push/store.js";
+import { claimEvent, cleanUp, deleteDevice, deviceById, listDevices, recipients, saveDevice } from "../server/push/store.js";
 import { parseDevice } from "../server/push/validate.js";
 import { buildMessage } from "../server/push/message.js";
 import { createDispatcher, dueEvents } from "../server/push/dispatch.js";
@@ -164,4 +164,17 @@ test("Firebase: signing, the request, retries and errors", async () => {
   assert.deepEqual(waits, [3000, 2000]);
   answers = [fcmError(500, "INTERNAL"), fcmError(500, "INTERNAL"), fcmError(500, "INTERNAL")];
   assert.equal(await send(address(1), message), "INTERNAL");
+});
+
+test("the admin's list: last heard from first, what each saved, never the whole address", () => {
+  const now = Date.parse("2026-12-15T15:00:00Z");
+  saveDevice(db, device(901, { matches: [1, 2], follows: [{ type: "team", id: 7 }] }), now - 60 * 60 * 1000);
+  saveDevice(db, device(902, { locale: "en", soon: false }), now - 5 * 60 * 1000);
+  const listed = listDevices(db).filter((d) => [now - 60 * 60 * 1000, now - 5 * 60 * 1000].includes(d.seenAt));
+  assert.deepEqual(listed.map((d) => [d.locale, d.soon, d.matches, d.follows, d.start.length]), [["en", false, 0, 0, 8], ["pt-BR", true, 2, 1, 8]]);
+  assert.ok(listed.every((d) => !("address" in d)));
+  assert.equal(deviceById(db, listed[0].id).address, address(902));
+  assert.equal(deviceById(db, 999999), null);
+  deleteDevice(db, address(901));
+  deleteDevice(db, address(902));
 });

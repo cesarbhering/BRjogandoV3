@@ -1,52 +1,87 @@
-# Handoff: sessions of 2026-12-10 to 2026-12-13
+# Handoff: sessions of 2026-12-10 to 2026-12-16
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the three sections
 below; the session logs after them are newest first.
 
-## Start here (2026-12-13)
+## Start here (2026-12-16)
 
-**Build 4 of the Android app is submitted for production on Google Play and waiting for Google's review.** Not public yet.
+**Focus is the website** (owner, 2026-12-16): build 6 works on the tablet; Google's review of build 4 and Apple's of the
+account are still running. Back to the app when Google approves (promote build 6 at once).
 
-- **What was sent**: version 4 (1.0), commit `18b359d`, full rollout, Brazil only, with the store page and the forms.
-  Managed publishing is off, so it goes live by itself once approved. Build 2 (Back button bug) was sent first and
-  replaced the same day. When last seen, Google's quick checks were running; the full review follows by itself.
-- **How to know it's live**: https://play.google.com/store/apps/details?id=br.com.brjogando.app opens (it was a 404 on
-  2026-12-13), or Play Console → "Visão geral da publicação". Officially up to 7 days or more; the account already has
-  another app in production, so it may be quicker. Don't send other changes meanwhile: they can restart the review.
-- **If Google rejects it**: the reason is in the Play Console and the owner's email. Texts and form answers: `store/google-play.md`.
+**Built on 2026-12-16 and pushed to `master` that evening:**
+
+- **Icons are inline SVG**, both icon fonts gone: `app/utils/mdiIcons.js` and `faIcons.js` list what's used;
+  `tests/icons.test.mjs` fails on a missing one.
+- **`/llms.txt`** (`server/seo/llms.js`) and a real **FAQ** at `/institutional/questions` (FAQPage JSON-LD, in the sitemap).
+- **No JSON endpoint for agents, dropped from the plan**: PandaScore's terms (clauses 6.3 and 6.4, read 2026-12-16) allow
+  its data only on our own site, credited "Source: PandaScore", and no raw data passed on. start.gg's are reported to
+  restrict redistribution (a search excerpt; their page didn't load), so `llms.txt` has no fighting-game matches.
+- **Slim answers**: `/api/matches`, `/api/matches/<id>`, `/api/rosters` and so the pages' HTML carry only the fields
+  screens read (`server/live/slim.js`). **A new field used in the browser must be added there.** Builds 4, 5 and 6 of
+  the app were compared before and after.
+- **Footer**: "Source: PandaScore" (its words; don't translate them). The app gets it in a later version.
+- **`/api` answers only our pages and the app** (`server/middleware/api-guard.js`): a plain curl gets 403, so to try
+  a route use `curl -H 'Sec-Fetch-Site: same-origin' …`. The Docker and Coolify health check is the one exception.
+- **No app builds or app work until Google approves** (owner, 2026-12-16): just don't break its API.
+- **With the owner**: a review of the data providers' terms. Ask before adding public data routes.
+- **Surf, where to watch** (`shared/utils/surfWatch.js`): ge tv (free, Brazil only, some events: add each to `ON_GE_TV`),
+  WSL's YouTube (free; some 2026 finals days blocked in Brazil), sportv 3 and Globoplay (paid). Check again in March.
+- **Surf's last day** now lasts until midnight in Hawaii (`surfEventState`): it was over at 14:00 there.
+
+**UFC, built and committed on 2026-12-16, not pushed yet** (owner: strip C on desktop and A on phones, both with the venue, and
+the Arena modal, with chat):
+
+- `server/ufc/`: cards, results and who's Brazilian from **Wikipedia's API** (CC BY-SA: keep the credit and links),
+  start times and the main event's winner from **UFCalendar** (`UFCALENDAR_API_KEY`, free plan: **100 requests a
+  month**, shared by production and development; `budget.js` decides, never call it from a route or by hand in a loop).
+  Never ufc.com: its terms forbid scraping and databases. No UFC logo, posters or photos.
+- `/ufc` lists every event with a Brazilian; `/ufc/<key>` is one; `?ufc=<key>` the modal; chat room `ufc:<page id>`.
+  The home strip shows from 6 days before to 18 hours after the main card. No card among upcoming matches.
+- To see the strip outside fight week, in development: `/?ufc-demo=upcoming|live|over`, optionally `:<key>`.
+- Not seen yet on a real fight night: the first is 2027-01-16. Look for `[ufc]` in the log.
+
+After deploying: open `/llms.txt`, ask for indexing of the FAQ in Search Console, submit the sitemap in Bing.
+
+## As of 2026-12-15
+
+**The Android app's build 4 is still in Google's production review (sent 2026-12-13), and it has a bug: the home page
+doesn't scroll by touch.** Fixed in build 5; build 6 adds the question at the first save. Both were built by GitHub
+Actions; build 6's .aab: https://github.com/cesarbhering/BRjogandoV3/actions/runs/49607955581/artifacts/16910994618
+(the `google-play` artifact).
+
+The owner's plan: leave the production review alone (a new production release may restart it); put build 6 on
+internal testing and check it on the tablet (scroll, the question at the first save); when build 4 is approved,
+promote build 6 to production at once; don't announce the app before. If build 4 is still in review after about a
+week, replacing it with build 6 costs little. Managed publishing (Publishing overview) would stop build 4 from going
+live by itself; check first that turning it on doesn't touch the review.
+
+**Notifications work on a real device** (the owner's Android 10 tablet): a match notification and the admin's test both
+arrived. `/admin` lists the registered phones with a test button each (see `CLAUDE.md`, "Phone app").
 
 Next:
 
-1. **The first real notification** (still never tested, nor has any real device): the owner's Android tablet (charging on 2026-12-13) with build 4 from internal
-   testing (the owner was told to add build 4 there; not confirmed), following a team that plays that day.
-   `NUXT_FIREBASE_SERVICE_ACCOUNT` is in Coolify, and the site was deployed again on 2026-12-13. Each sending leaves a
-   `[push] … sent` line in Coolify's log.
-2. **For the next app version**: a match without X posts says "Nenhum post ainda. Compartilhe o primeiro!", but the app
-   can't add posts. Change the text when `isApp`.
-3. **After approval**: `assetlinks.json` on the site, so match links open the app (`MOBILE.md`, "To do").
+1. Build 6 on internal testing, checked on the tablet; then production as above.
+2. **LoL live data** (lolesports.com's undocumented feed) has never seen a live match: the first is the LEC on
+   2027-01-15, 16:00 UTC (13:00 Brasília). If the modal shows no live data then, look for `[lol]` in the log.
+3. **Surf** reads worldsurfleague.com (the owner's decision, against their terms; limits in `CLAUDE.md`, "Surf"). After
+   each deploy the job reads the schedule, the open event and the 2026 season's past events (one a minute). If WSL
+   changes its pages the log says `[surf] … no heats read`; if they put up bot protection or ask, stop.
+4. For the next app version: a match without X posts says "Nenhum post ainda. Compartilhe o primeiro!", but the app
+   can't add posts. Change the text when `isApp`. After approval: `assetlinks.json` (`MOBILE.md`, "To do").
 
-Done on 2026-12-13:
-
-- **Terms of use** (`app/pages/institutional/terms.vue`, commit `d97b889`, pushed and live, in the sitemap): site and app,
-  both languages. Written by an agent, not reviewed by a lawyer, without the company's legal name or CNPJ.
-- **Tablet screenshots** for the store, from the app in a browser (603×1072 and 810×1440 at 2x, so exactly 9:16).
-- The icon stays the "BR" mark with the arrow. The owner mentioned the site's flag icon; a change needs a new build.
-
-Committed but not pushed:
-
-- `../BRjogandoV3-app` (`mobile-app`): notes and the tablet screenshots. Every push starts a new build, so they can go with
-  the next app change. `mobile-app` has app-only changes that `master` doesn't; `master` has the terms page that `mobile-app` doesn't.
-- `master`: the same notes (`CLAUDE.md`, `HANDOFF.md`, `MOBILE.md`). A push deploys the site again, so they can go with the next change.
+**New features: website first, the app later** (owner). Still on the plan: highlights from official YouTube channels;
+weekly summary of followed teams and "add to calendar"; other sports with Brazilians (surf was the first).
 
 Waiting on others: Google's review; Apple's review of the developer account. With the owner: the contato@brjogando.com.br
 mailbox (the terms, the privacy policy and the store page all point to it), the keys (`~/BRjogando-android-key` and the
-Firebase file in Downloads) into the password manager, whether the repository should be public. No dev server was left
-running: `npm run dev` (site, 3000), `npm run app:dev` in `../BRjogandoV3-app` (app, 3200).
+Firebase file in Downloads) into the password manager. Dev servers: `npm run dev` (site, 3000) was left running;
+`npm run app:dev` in `../BRjogandoV3-app` (app, 3200) was stopped.
 
-## Where things stand (2026-12-13)
+## Where things stand (2026-12-15)
 
-- **Branch `master`**: all code is pushed to GitHub and live. A push to `master` reaches production by
+- **Branch `master`**: all code is pushed to GitHub and live (last: `588e53f`, 2026-12-15). `mobile-app` (`../BRjogandoV3-app`)
+  is pushed too (last: `4bcf5ab`, build 6). A push to `master` reaches production by
   itself (seen on 2026-12-13: about 5 minutes). Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
   `YOUTUBE_API_KEY` in Coolify (the owner added them) for viewer counts; without them the counts
   simply don't show. The repository asks for
@@ -62,6 +97,11 @@ running: `npm run dev` (site, 3000), `npm run app:dev` in `../BRjogandoV3-app` (
 ## Open items (all sessions)
 
 To check or decide:
+
+- **Surf from WSL against their terms** (owner's choice, 2026-12-15): a lawyer's view was suggested (with the predictions
+  prizes question). Paid alternatives seen: ALT Sports Data (WSL's partner, betting), DataSportsGroup (quote only).
+- **WSL writes some names without accents** ("Joao Chianca"); shown as WSL writes them.
+- **Dota games of small leagues** are found only if one of their games was seen live (`.data/live/dota-seen.json`).
 
 - **On the server: `NUXT_CHAT_CLIENT_IP_HEADER` must be `cf-connecting-ip`** (the owner wasn't sure).
   Without it, every chat message and X post records the tunnel's address, flags are wrong, and rate
@@ -86,8 +126,7 @@ Engineering:
 
 - Dark theme: black team logos (FURIA, Spirit…) are hard to see on dark rows (live list, agenda,
   ticket-like surfaces). A light backdrop behind logos in dark mode hasn't been tried.
-- CSS is still 146 KB gzipped, mostly the two complete icon fonts (Material Design Icons and Font
-  Awesome). Trimming them to the icons used is the next size win.
+- The icon fonts are gone (2026-12-16). The next size wins: Poppins as WOFF2, the phone-sized hero, the image proxy.
 - PandaScore sometimes leaves out bracket links and records walkovers as "canceled" with a winner;
   `useRoad` works around both, but odd brackets can show a team as "still standing" too long.
 - Nuxt wants `"type": "module"` in `package.json`; nothing blocks it any more (check build and dev).
@@ -100,6 +139,31 @@ Engineering:
   game pages use the generic image.
 - `cards/Medium.vue` (the old live carousel card) was deleted; `v-slide-group` is no longer used on
   the home page.
+
+## Session of 2026-12-15
+
+Everything below is pushed (`master` up to `588e53f`, `mobile-app` up to `4bcf5ab`). Details and rules in `CLAUDE.md`.
+
+- **Dota 2 live from Valve** (`STEAM_API_KEY`, in Coolify and `~/.zshrc`): `GetLiveLeagueGames` gives each player's
+  numbers, the bans and the net-worth lead, and has games OpenDota misses; a long broadcast delay (up to 15 min) made
+  readings look stale at first (fixed: staleness counts from Valve's answer). Smaller leagues' finished games found
+  through Valve's league history (`GetMatchHistory`), checked on OpenDota by length.
+- **League of Legends live** from lolesports.com's API and feed (undocumented; owner's choice): tested on the 2026 Worlds
+  final's recorded frames, not on a live match yet (the season resumes 2027-01-15).
+- **Team pages moved to `/times/<game>/<team>`** (`/times/cs2/furia`), `/times/<game>` lists a game's teams, old
+  addresses redirect (301). Names lose "Esports", "Gaming", a leading "Team".
+- **Search Console**: the nested tournament event lacked startDate and location; now complete or left out.
+  `/sitemap.html` shows the sitemap to people; `sitemap.xml` shows its tags again through a CSS stylesheet (Chrome
+  dropped XSLT, and with it its XML tree view, in November 2026).
+- **Surf (WSL Championship Tour)**, option B of three mock-ups: strip above the home page's filters while an event is
+  on, event cards in the upcoming list, `/surfe/<event>` pages and a modal (`?surfe=`). Brazilian women included
+  (Luana Silva); seeded surfers and bracket heats are read from each heat's own header.
+- **Home page upcoming list: only the next 72 hours** (cards, agenda, game card counts, surf events).
+- **Phone app**: the touch-scroll bug found on the tablet and fixed (builds 5 and 6, above); the question at the first
+  save; `/admin` lists phones with a test each, and has a PT/EN switch.
+- Fighting games checked: working locally and in production (start.gg token replaced by the owner). No match upcoming:
+  Evo Singapore (2027-01-15) is the next event.
+- Steam key: Dota only; CS2 has no such data in Valve's API (its pro matches run on organisers' servers).
 
 ## SEO and AI visibility (audit and plan, end of 2026-12-11)
 
@@ -343,8 +407,8 @@ Accessibility and agentic findings (both reports):
      privacy policy line
 5. Game hub pages: **done and pushed (2026-12-11)**, `/jogos` and `/jogos/<game>` (see "Game
    pages" in `CLAUDE.md`). Next: team pages.
-6. `/llms.txt`, the agents' endpoint, FAQ content; Search Console and Bing Webmaster Tools; then
-   WebMCP tools.
+6. `/llms.txt` and FAQ content: **built 2026-12-16**. The agents' endpoint: dropped (PandaScore's terms, see "Start
+   here"). Still open: Bing Webmaster Tools; then WebMCP tools.
 
 ## Follow teams (2026-12-12), step 1 of the app plan
 

@@ -20,6 +20,7 @@ export function useMatchDetails(matchRef) {
       return opponent
         ? {
             id: opponent.id,
+            slug: opponent.slug || null, // its page's address (TeamLink); players have none
             name: opponent.name,
             acronym: opponent.acronym || opponent.name,
             imageUrl: opponent.image_url,
@@ -27,7 +28,7 @@ export function useMatchDetails(matchRef) {
             country: (entry.type === "Player" ? opponent.nationality : opponent.location) || null,
             isPlayer: entry.type === "Player",
           }
-        : { id: null, name: t("match.tbd"), acronym: t("match.tbd"), imageUrl: null, location: null, country: null, isPlayer: false };
+        : { id: null, slug: null, name: t("match.tbd"), acronym: t("match.tbd"), imageUrl: null, location: null, country: null, isPlayer: false };
     })
   );
 
@@ -101,7 +102,7 @@ export function useMatchDetails(matchRef) {
         const { platform, icon } = streamPlatform(stream.raw_url);
         return {
           url: stream.raw_url,
-          channel: streamChannel(stream.raw_url),
+          channel: stream.name || streamChannel(stream.raw_url),
           language: stream.language,
           official: stream.official,
           main: stream.main,
@@ -137,7 +138,14 @@ export function useMatchDetails(matchRef) {
 
   // ---- Rosters (loaded once per match, kept by id in the store) --------------------
   const rosters = computed(() => gamesStore.rosters[match.value.id]);
-  const activePlayers = (index) => (rosters.value?.[index]?.players || []).filter((player) => player.active).slice(0, 5);
+  // Everyone PandaScore has as active, which can be more than five (a coach, somebody who left). Cutting the list hid real
+  // players, like the only Brazilian of a team. With too many, the ones it updated last come first: the current squad.
+  const SQUAD_MAX = 10;
+  const activePlayers = (index) => {
+    const players = (rosters.value?.[index]?.players || []).filter((player) => player.active);
+    const day = (player) => String(player.modified_at || "").slice(0, 10);
+    return (players.length > 5 ? [...players].sort((a, b) => day(b).localeCompare(day(a))) : players).slice(0, SQUAD_MAX);
+  };
   onMounted(() => {
     if (match.value.opponents?.length >= 2) gamesStore.fetchGameRosters(match.value);
   });

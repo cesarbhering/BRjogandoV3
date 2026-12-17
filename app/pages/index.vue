@@ -1,5 +1,8 @@
 <template>
   <div class="home">
+    <!-- Development only, at /?demo: tries out the highlighted match. -->
+    <ClientOnly v-if="HighlightDemo && 'demo' in route.query"><component :is="HighlightDemo" /></ClientOnly>
+
     <!-- HERO + GAME CARDS -->
     <HomeBanner
       size="hero"
@@ -11,6 +14,16 @@
     >
       <!-- Phones: a game picker (button + dropdown) instead of the big cards below. -->
       <div class="mobile-picker"><HomeGamePickerDropdown /></div>
+      <!-- Larger screens: the highlighted live match, when one earns it (shared/utils/highlight.js). -->
+      <template #aside>
+        <v-fade-transition mode="out-in">
+          <div v-if="highlight" :key="highlight.id" class="hero-highlight">
+            <!-- Why a match without Brazilians is here (owner's text, 2026-12-13). -->
+            <p v-if="!hasBrazilianConnection(highlight)" class="highlight-note">{{ $t("home.noBrazilianLive") }}</p>
+            <HomeLiveSpotlight :match="highlight" />
+          </div>
+        </v-fade-transition>
+      </template>
     </HomeBanner>
     <div class="home-container game-row-wrap hide-on-mobile">
       <div class="game-row" role="group" :aria-label="$t('home.gamesLabel')">
@@ -30,6 +43,20 @@
     <v-snackbar v-model="toast.open" :timeout="3500" location="bottom" color="#040c2d">
       {{ toast.text }}
     </v-snackbar>
+
+    <!-- Surf (useSurf): an event on now, above the filters (owner, 2026-12-15); not under a game or the bookmarks filter. -->
+    <v-expand-transition>
+      <div v-if="surfLive.length" class="home-container surf-live">
+        <SurfLiveStrip v-for="event in surfLive" :key="event.key" :event="event" />
+      </div>
+    </v-expand-transition>
+
+    <!-- UFC (useUfc): the event of the week, with Brazilians on the card; hidden by the same filters as surf. -->
+    <v-expand-transition>
+      <div v-if="ufcStrip" class="home-container ufc-week">
+        <UfcStrip :event="ufcStrip" />
+      </div>
+    </v-expand-transition>
 
     <!-- PARTIDAS EM ALTA (live matches) -->
     <!-- Filters for both lists (live and upcoming), so they sit above the first one. -->
@@ -75,7 +102,7 @@
 
     <!-- Not there at all while nothing is live, or nothing live passes the filters (owner, 2026-12-12). -->
     <v-expand-transition>
-      <div v-if="!gamesStore.loaded.running || liveMatches.length" class="live-section">
+      <div v-if="!gamesStore.loaded.running || (wide ? boardMatches : liveMatches).length" class="live-section">
         <section id="partidas-ao-vivo" class="home-section" aria-labelledby="live-title">
           <h2 id="live-title" class="section-title home-container">{{ $t("home.liveMatches") }}</h2>
           <!-- The board spans the whole window (not the content width), so big screens show more matches. -->
@@ -89,7 +116,7 @@
               <HomeLiveList :matches="liveMatches" />
             </div>
             <div class="live-wide hide-on-mobile">
-              <HomeLiveBoard :matches="liveMatches" />
+              <HomeLiveBoard v-if="boardMatches.length" :matches="boardMatches" :spotlight="!highlight" />
             </div>
           </template>
         </section>
@@ -120,15 +147,12 @@
         </p>
         <!-- Phones: an agenda (matches by day on a timeline) instead of the cards. -->
         <div v-else-if="phone" class="phone-upcoming">
-          <HomeUpcomingAgenda :matches="visibleUpcoming" />
+          <HomeUpcomingAgenda :matches="visibleUpcoming" :events="surfUpcoming" />
         </div>
-        <CardsBig
-          v-for="(match, index) in visibleUpcoming"
-          v-else
-          :key="match.id"
-          :match-info="match"
-          :class="{ 'is-revealed': index >= revealedFrom }"
-        />
+        <template v-for="(item, index) in upcomingCards" v-else :key="item.key">
+          <SurfEventCard v-if="item.event" :event="item.event" :class="{ 'is-revealed': index >= revealedFrom }" />
+          <CardsBig v-else :match-info="item.match" :class="{ 'is-revealed': index >= revealedFrom }" />
+        </template>
         <!-- Inside the grid, so on phones it stays with the cards, before the chat and recent results. -->
         <div v-if="hiddenUpcomingCount > 0" class="load-more">
           <button
@@ -145,7 +169,7 @@
             </template>
             <template v-else>
               {{ $t("home.loadMore") }}
-              <i class="fa-solid fa-chevron-down" aria-hidden="true" />
+              <FaIcon name="chevron-down" />
             </template>
           </button>
         </div>
@@ -177,10 +201,16 @@ import { gameSectionHash } from "~/utils/games";
 import { HERO_GAMES, findGame } from "#shared/utils/games";
 import { hasBrazilianConnection } from "~/utils/brazil";
 import { isSTier } from "~/utils/liveMatch";
+import { pickHighlight } from "#shared/utils/highlight";
 import { cancelSmoothScroll } from "~/utils/smoothScroll";
 import newsData from "~/data/news.json";
+import { isApp } from "~/utils/platform";
+
+// A constant in the production build, which then leaves the component out.
+const HighlightDemo = import.meta.dev ? defineAsyncComponent(() => import("~/components/dev/HighlightDemo.vue")) : null;
 
 const gamesStore = useGamesStore();
+const { width } = useDisplay();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -222,12 +252,15 @@ watch(hasSaved, (has) => !has && (showOnlyBookmarked.value = false));
 // The game filter lives in the URL (?game=slug), so the header menu can link to it.
 const selectedGame = computed(() => (findGame(route.query.game) ? route.query.game : null));
 
+// The live matches in the section below the filters: without the one beside the banner.
+const listedLive = () => (wide.value ? notHighlighted : (list) => list)(brazilFilter(gamesStore.runningMatches));
+
 // Filtering scrolls to the game's live matches when it has some, to its upcoming matches otherwise.
 function toggleGame(slug) {
   const query = { ...route.query };
   if (selectedGame.value === slug) delete query.game;
   else query.game = slug;
-  router.replace({ query, hash: query.game ? gameSectionHash(query.game, brazilFilter(gamesStore.runningMatches)) : "#proximas-partidas" });
+  router.replace({ query, hash: query.game ? gameSectionHash(query.game, listedLive()) : "#proximas-partidas" });
 }
 
 const hasFilters = computed(() => showOnlyBrazilian.value || showOnlyBookmarked.value || !!selectedGame.value);
@@ -249,7 +282,7 @@ onMounted(() => {
     (loaded) => {
       if (!loaded) return;
       queueMicrotask(() => stopWatching());
-      const hash = gameSectionHash(selectedGame.value, brazilFilter(gamesStore.runningMatches));
+      const hash = gameSectionHash(selectedGame.value, listedLive());
       if (hash !== route.hash) router.replace({ query: route.query, hash });
     },
     { immediate: true }
@@ -271,20 +304,59 @@ const { matchViewers, watchViewers } = useViewers();
 let stopViewers = null;
 onMounted(() => (stopViewers = watchViewers()));
 onBeforeUnmount(() => stopViewers?.());
-const liveMatches = computed(() => {
-  const list = byGame(brazilFilter(gamesStore.runningMatches));
+const sortLive = (list) => {
   const byAudience = (matches) => matches.map((m) => [m, matchViewers(m) ?? -1]).sort((a, b) => b[1] - a[1]).map(([m]) => m);
   return [...byAudience(list.filter(isSTier)), ...byAudience(list.filter((match) => !isSTier(match)))];
+};
+const liveMatches = computed(() => sortLive(byGame(brazilFilter(gamesStore.runningMatches))));
+
+// The match beside the banner: of everything live, whatever the filters say (they are below it), and then not
+// repeated in the board. Phones have no such place, so their list keeps it.
+const highlight = computed(() => pickHighlight(sortLive(gamesStore.runningMatches), { isBrazilian: (match) => hasBrazilianConnection(match), viewers: matchViewers }));
+const notHighlighted = (matches) => matches.filter((match) => match.id !== highlight.value?.id);
+const boardMatches = computed(() => notHighlighted(liveMatches.value));
+const wide = computed(() => width.value > 960);
+
+// ---- The next 72 hours (owner, 2026-12-15) --------------------------------------
+// The upcoming list, its game counts and surf's events show only what starts within UPCOMING_WINDOW_MS: a match
+// weeks away isn't news on the home page (game and team pages keep theirs). "now" is the server's render time until
+// hydration, so both renders agree, then the visitor's clock, a minute at a time, so matches come in as time passes.
+const UPCOMING_WINDOW_MS = 72 * 60 * 60 * 1000;
+const { initialNow } = useClientTime();
+const now = ref(initialNow());
+let nowTimer = null;
+onMounted(() => {
+  now.value = Date.now();
+  nowTimer = setInterval(() => (now.value = Date.now()), 60_000);
 });
+onBeforeUnmount(() => clearInterval(nowTimer));
+const startsSoon = (match) => {
+  const at = Date.parse(match.begin_at || match.scheduled_at || "");
+  return at > 0 && at - now.value <= UPCOMING_WINDOW_MS;
+};
+const soonUpcoming = computed(() => gamesStore.upcomingMatches.filter(startsSoon));
 
 const upcomingMatches = computed(() => {
-  return byGame(brazilFilter(gamesStore.upcomingMatches));
+  return byGame(brazilFilter(soonUpcoming.value));
 });
+
+// ---- Surf (option B, owner 2026-12-15) -----------------------------------------
+// Events on now get a strip above the live matches; the next ones a card among the upcoming matches, by their first
+// day. Surf always has Brazilians, so the Brazilian filter keeps it; a game or the bookmarks filter hides it.
+// Not in the phone app yet (MOBILE.md).
+const surf = useSurf();
+const surfShown = computed(() => !isApp && !selectedGame.value && !showOnlyBookmarked.value);
+const surfLive = computed(() => (surfShown.value ? surf.value.live : []));
+
+// ---- UFC (owner, 2026-12-16) ---------------------------------------------------
+// One strip: the event on now, just over, or the next of this week. It has no card among the upcoming matches: the
+// strip already covers those 72 hours. /ufc lists the events further away.
+const { data: ufc } = useUfc();
+const ufcStrip = computed(() => (!isApp && !selectedGame.value && !showOnlyBookmarked.value ? ufc.value.strip : null));
 
 // ---- Upcoming: load more ----------------------------------------------------
 // The grid starts with the cards beside the sidebar plus one full row under it, so the news below
 // isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
-const { width } = useDisplay();
 const SIDEBAR_ROWS = 6;
 const phone = computed(() => width.value <= 700);
 const gridColumns = computed(() => (width.value > 1279 ? 4 : width.value > 999 ? 3 : 2));
@@ -296,6 +368,22 @@ const initialUpcoming = computed(() => {
 const extraBatches = ref(0);
 const upcomingLimit = computed(() => initialUpcoming.value + extraBatches.value * gridColumns.value * 3);
 const visibleUpcoming = computed(() => upcomingMatches.value.slice(0, upcomingLimit.value));
+// The events up to the last match shown (all of them once every match is): "Load more" brings later ones in order.
+const surfUpcoming = computed(() => {
+  if (!surfShown.value) return [];
+  const last = hiddenUpcomingCount.value > 0 ? visibleUpcoming.value.at(-1) : null;
+  const until = last ? new Date(last.begin_at || last.scheduled_at).toISOString().slice(0, 10) : "9999";
+  return surf.value.upcoming.filter((event) => event.start <= until && Date.parse(`${event.start}T00:00:00Z`) - now.value <= UPCOMING_WINDOW_MS);
+});
+// Cards in time order: an event before the matches of its first day.
+const upcomingCards = computed(() => {
+  const cards = visibleUpcoming.value.map((match) => ({ key: match.id, match, day: new Date(match.begin_at || match.scheduled_at).toISOString().slice(0, 10) }));
+  for (const event of surfUpcoming.value) {
+    const at = cards.findIndex((card) => card.match && card.day >= event.start);
+    cards.splice(at === -1 ? cards.length : at, 0, { key: `surf-${event.key}`, event });
+  }
+  return cards;
+});
 const hiddenUpcomingCount = computed(() => upcomingMatches.value.length - visibleUpcoming.value.length);
 // A new filter starts from the first batch again.
 watch([selectedGame, showOnlyBrazilian, showOnlyBookmarked], () => {
@@ -319,7 +407,7 @@ async function loadMoreUpcoming() {
   const grid = upcomingGrid.value;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const from = grid.offsetHeight;
-  revealedFrom.value = visibleUpcoming.value.length;
+  revealedFrom.value = upcomingCards.value.length; // cards, surf events among them
   if (!reducedMotion) {
     grid.style.height = `${from}px`;
     grid.style.overflow = "hidden";
@@ -352,7 +440,7 @@ function countBySlug(matches) {
   }
   return counts;
 }
-const upcomingCountBySlug = computed(() => countBySlug(gamesStore.upcomingMatches));
+const upcomingCountBySlug = computed(() => countBySlug(soonUpcoming.value));
 const liveCountBySlug = computed(() => countBySlug(gamesStore.runningMatches));
 
 // A game card without live or upcoming matches can't filter; it explains why instead.
@@ -409,6 +497,18 @@ $gap: 24px;
   scroll-margin-top: 96px;
 }
 
+/* UFC's strip, under surf's when both are on. */
+.ufc-week {
+  padding-top: 20px;
+}
+
+/* Surf's strip, above the live matches. */
+.surf-live {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
 /* Holds the section's top margin, so it grows and shrinks with it. */
 .live-section {
   display: flow-root;
@@ -450,6 +550,27 @@ $gap: 24px;
   }
 }
 
+/* ---- The highlighted live match, beside the banner's text ---- */
+.hero-highlight {
+  position: relative;
+  width: clamp(400px, 44vw, 580px);
+  height: 284px;
+  margin: -28px 0 -12px; /* keeps clear of the game cards, and never makes the banner taller */
+}
+
+/* In the space above the match, so the match stays in the same place with or without it. */
+.highlight-note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  margin: 0;
+  color: var(--brj-white);
+  font-size: 13px;
+  line-height: 1.35;
+  text-shadow: 0 1px 4px rgb(4 12 45 / 80%);
+}
+
 /* ---- Game cards, overlapping the bottom of the hero ---- */
 .game-row-wrap {
   position: relative;
@@ -485,7 +606,7 @@ $gap: 24px;
 /* Loading: the board's shape (a spotlight two columns wide and two rows tall, tiles beside it). */
 .live-skeletons {
   display: grid;
-  grid-auto-rows: 136px;
+  grid-auto-rows: 158px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $gap;
 }
@@ -525,7 +646,7 @@ $gap: 24px;
   font-size: var(--brj-text-small);
   cursor: pointer;
 
-  .fa-solid {
+  .fa-icon {
     font-size: var(--brj-icon-sm);
   }
 
@@ -699,7 +820,7 @@ $gap: 24px;
   cursor: pointer;
   transition: background-color 0.15s;
 
-  .fa-solid {
+  .fa-icon {
     font-size: var(--brj-icon-sm);
   }
 

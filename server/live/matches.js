@@ -19,6 +19,9 @@ import { findTeamCountries, withCountries } from "./countries";
 import { readJson, writeJson } from "./store";
 import { archiveMatch } from "./archive";
 import { getRosters, peekRosters, rosterKeyOf } from "./rosters";
+import { rememberTeams } from "./teams";
+import { streamsVersion, withStreams } from "./streams";
+import { fightingVersion, getFighting, getFightingEnded, getFightingMatch } from "./fighting";
 
 const REFRESH_MS = 10 * 60 * 1000;
 const POLL_FAST_MS = 30 * 1000;
@@ -45,10 +48,11 @@ const timeOf = (match) => Date.parse(match.begin_at || match.scheduled_at || 0) 
 const endOf = (match) => Date.parse(match.end_at || match.begin_at || match.scheduled_at || 0) || 0;
 
 // The flag is computed when served, so a rediscovery of Brazilian ids applies at once.
-const withFlag = (match) => ({ ...withCountries(withGame(match)), brazilian: isBrazilianMatch(match) });
+const withFlag = (match) => ({ ...withStreams(withCountries(withGame(match))), brazilian: isBrazilianMatch(match) });
 
 export function getList(occurrence) {
-  const values = [...lists[occurrence].values()];
+  // Fighting games come from start.gg, in the same shape (server/live/fighting.js).
+  const values = occurrence === "past" ? [...lists.past.values()] : [...lists[occurrence].values(), ...getFighting(occurrence)];
   if (occurrence === "upcoming") {
     // PandaScore sometimes never closes a match that didn't happen; one long past its start is dropped.
     const stale = Date.now() - STALE_MS;
@@ -60,16 +64,17 @@ export function getList(occurrence) {
   const cutoff = Date.now() - PAST_KEEP_MS;
   const keep = new Set(newest.slice(0, PAST_GLOBAL).map((m) => m.id));
   for (const match of newest) if (endOf(match) >= cutoff && isBrazilianMatch(match)) keep.add(match.id);
-  return newest.filter((m) => keep.has(m.id)).slice(0, PAST_MAX).map(withFlag);
+  const fighting = getFighting("past");
+  return [...newest.filter((m) => keep.has(m.id)).slice(0, PAST_MAX - fighting.length), ...fighting].sort((a, b) => endOf(b) - endOf(a)).map(withFlag);
 }
 
 /** Every match we saw ending lately, not only the few getList("past") shows (server/push/dispatch.js). */
 export function getEnded() {
-  return [...lists.past.values()].map((match) => withFlag(match));
+  return [...lists.past.values(), ...getFightingEnded()].map((match) => withFlag(match));
 }
 
 export function getVersion(occurrence) {
-  return versions[occurrence];
+  return versions[occurrence] + fightingVersion() + streamsVersion();
 }
 
 export function getMatch(id) {
@@ -77,7 +82,8 @@ export function getMatch(id) {
     const match = lists[occurrence].get(id);
     if (match) return withFlag(match);
   }
-  return null;
+  const fighting = getFightingMatch(id);
+  return fighting ? withFlag(fighting) : null;
 }
 
 // ---- Writing ------------------------------------------------------------------------------
@@ -180,6 +186,7 @@ export async function refresh() {
     if (replace("past", past.filter((m) => m.status === "finished"))) changed.add("past");
     running.forEach(loadLineupsOf);
     past.forEach(archiveMatch);
+    rememberTeams([...running, ...upcoming, ...past]);
     // Not awaited either; the lists get a new version if it finds something.
     findTeamCountries([...running, ...upcoming, ...lists.past.values()]).then(
       (found) => found && bump(new Set(["running", "upcoming", "past"]))
@@ -209,6 +216,7 @@ export async function poll() {
     const touched = new Set();
     // Oldest change first, so the newest version of a match is the one that stays.
     for (const match of fresh.reverse()) for (const occurrence of place(match)) touched.add(occurrence);
+    rememberTeams(fresh);
     prunePast();
     bump(touched);
   } catch (error) {

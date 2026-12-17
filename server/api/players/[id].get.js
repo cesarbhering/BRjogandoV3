@@ -5,6 +5,7 @@
 // per-player statistics, and for some games (Call of Duty, for one) it refuses a player's match list
 // too; then the player's current team's matches are used instead (matchesSource: "team").
 import { parseId } from "../../match-posts";
+import { isFightingId } from "#shared/utils/fighting";
 
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_ENTRIES = 2000;
@@ -14,6 +15,8 @@ const cache = new Map(); // player id -> { at, data }
 export default defineEventHandler(async (event) => {
   const id = parseId(getRouterParam(event, "id"));
   if (!id) throw createError({ statusCode: 400, statusMessage: "Invalid player id" });
+
+  if (isFightingId(id)) throw createError({ statusCode: 404, statusMessage: "Player not found" }); // start.gg's, not PandaScore's
 
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
