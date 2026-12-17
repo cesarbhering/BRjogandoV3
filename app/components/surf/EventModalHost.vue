@@ -72,21 +72,22 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 
 .close {
-  position: absolute;
+  /* Sticky, as it's inside what scrolls. The negative margin gives its room back, so it lies over the hero. */
+  position: sticky;
   top: 12px;
-  right: 12px;
   z-index: 2;
+  margin: 12px 12px -52px auto;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 16%);
+  background: rgb(4 12 45 / 65%); /* it also passes over the white panels */
   color: var(--brj-white);
 
   &:hover,
   &:focus-visible {
-    background: rgb(255 255 255 / 28%);
+    background: rgb(4 12 45 / 90%);
   }
 }
 

@@ -76,7 +76,8 @@
     > .close {
       position: fixed;
       top: calc(12px + var(--safe-top));
-      background: rgb(4 12 45 / 65%);
+      right: 12px;
+      margin: 0; /* the site's sticky X has margins */
     }
   }
 

@@ -271,16 +271,21 @@ const nextCall = computed(() => {
     order: 2;
     height: auto;
     margin-bottom: 18px;
+
+    /* The modal's X passes over this header: "expand" stays out from under it. */
+    > .chat-head {
+      padding-right: 44px;
+    }
   }
 }
 
 .chat {
   position: sticky;
-  top: 12px;
+  top: 64px; /* under the modal's X */
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: min(600px, calc(100dvh - 120px));
+  height: min(600px, calc(100dvh - 136px)); /* the dialog's margins (48), the top (64) and the body's padding (24) */
   overflow: hidden;
   border-radius: var(--brj-radius-lg);
   background: var(--brj-white);

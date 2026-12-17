@@ -28,15 +28,18 @@ While it's in review:
   Play Console support to the owner.
 - If it's rejected again: ask for the issue's details and the version code they name.
 
-**`master` has build 7's code since 2026-12-17, merged locally and not pushed.** A push deploys the site. What changes
-there is small: a failed refresh no longer closes the surf modal; the rest is behind `isApp`. The site wasn't tried in
-a browser after the merge (it builds, tests pass).
+**Pushed to `master` on 2026-12-17 (owner asked), which deploys the site; none of it is a new build of the app:**
 
-**Chat in the surf modal, site only (owner, 2026-12-17)**: built after build 7, so it isn't in it. See `CLAUDE.md`, "Surf".
+- Build 7's code. On the site it only means that a failed refresh no longer closes the surf modal.
+- **Chat in the surf modal, site only** (`CLAUDE.md`, "Surf"), and that modal's dark background.
+- **The surf modal's X stays in reach while scrolling**: sticky, with the chat sticking under it. The app gets this
+  with build 8, for screens wider than 1280 px (narrower ones have had it since build 7).
+
+Tried on a production build without keys: the chat between two visitors, the X at every scroll position in Chrome and
+in macOS's WebKit, and the app's build (scroll, Back, X). Not tried on a real phone.
 
 Open, found while making build 7:
 
-- On screens wider than 1280 px the surf modal's close button scrolls away with the event.
 - The site's modals still have Vuetify's close-on-back, which in the app left a second copy of the page in the history.
   Not checked on the site.
 - The store listing and the content rating were written for esports only; UFC is a combat sport. The WSL and UFC
