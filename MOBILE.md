@@ -50,6 +50,11 @@ The plugin is `@capacitor-firebase/messaging` 8.x (works with Capacitor 8; 9.x i
 Only its native part is used (`app/mobile/messaging.js`), so Firebase's web library isn't needed.
 The Android notification channel has to be called `matches`.
 
+Everything starts off. The first time someone saves a match or follows a team, the app asks once "Avisar quando suas
+partidas começarem?" (`components/AskOnSave.vue`; owner, 2026-12-15): "Sim" turns on "when it starts", "Agora não"
+leaves it off, and it's never asked again. Not on by default: the privacy policy's legal basis is consent, which takes
+an action (LGPD); a switch already on would need another basis and a lawyer.
+
 ### Firebase, step by step
 
 Steps 1 to 3 are done (project `brjogando-def70`); step 5 waits for Apple. The plist is already in the Xcode project.
@@ -70,12 +75,20 @@ No Firebase database, and no other Firebase product.
 ## Building and publishing (no Android Studio)
 
 `.github/workflows/android.yml` builds the app on GitHub at every push to `mobile-app` (or by hand, "Run workflow"):
-it opens the app on a virtual phone, with screenshots in the run's `virtual-phone` artifact, and leaves the signed
+it opens the app on a virtual phone and swipes its screens, with screenshots in the run's `virtual-phone` artifact, and leaves the signed
 `google-play` artifact (`.aab`) to upload in the Play Console. The version number is the run's number.
 
 - Keys: `scripts/app-signing.sh`, run once by the owner, after `gh auth login`. It creates the upload key in
   `~/BRjogando-android-key` and sets the GitHub secrets. The repository is **public**: keys only as secrets.
 - Icons, opening screens and store images: `node scripts/app-icons.mjs`. Texts and form answers: `store/google-play.md`.
+
+## Surf and UFC (build 7, 2026-12-17)
+
+- The site's components on the app's home: strips above the filters, surf's coming events in the agenda (72 hours). A
+  game hides them; "Brasileiros" keeps them. `/surfe/<key>` and `/ufc/<key>` aren't screens: the modals show the events.
+- UFC's list (`mobile/pages/ufc.vue`) opens from Settings, as it's in the site's footer: the strip is only for fight week.
+- No chat in the UFC modal. No notifications for either.
+- "Source: PandaScore" is in Settings.
 
 ## On the website, not in the app yet
 
@@ -83,16 +96,10 @@ New features go to the website first (owner, 2026-12-13). For a later version, a
 
 - **Team pages** (`/times`, `/times/<game>/<team>`): needs screens in `app/mobile/pages/`, then `TeamLink` can link there (it shows plain text when
   `isApp`). The data is ready: `/api/teams` and `/api/teams/<game>/<team>`.
-- **Surf** (WSL Championship Tour, 2026-12-15): the home page's strip and event cards, and `/surfe/<key>`. The home page hides them
-  when `isApp`. The data is ready: `/api/surf` and `/api/surf/<key>`. Where to watch comes from `shared/utils/surfWatch.js`.
-- **UFC** (2026-12-16): the home page's strip, `/ufc`, `/ufc/<key>` and the event modal with its chat. Hidden when
-  `isApp`. The data is ready: `/api/ufc` and `/api/ufc/<key>`.
-- **"Source: PandaScore"** is in the site's footer; the app has no footer, so put it in its Settings.
 - **The API sends only the fields screens read** (`publicMatch` and `publicRoster`, `server/live/slim.js`): a field a
   new screen needs is added there. Before removing one, check every build still installed (4, 5, 6).
-- **Icons as SVG** (2026-12-16) reach the app with the next merge of `master`: a new `mdi-` name must also be in
-  `app/utils/mdiIcons.js` (`npm test` says so). In that merge keep `mobile-app`'s `body::after` block of
-  `app/mobile/style.scss` (the navy status bar): `master` doesn't have it.
+- **A new `mdi-` name** must also be in `app/utils/mdiIcons.js` (`npm test` says so). When merging `master`, keep
+  `mobile-app`'s `body::after` block of `app/mobile/style.scss` (the navy status bar) until `master` has it.
 - **Predictions** (`/palpites`, `MatchPrediction`): needs a screen, PUT and DELETE for `/api/predictions` and its `x-prediction-key` header
   in `server/middleware/app-cors.js`, and the result as a notification. Update Google's data safety form with that version.
 - Dota 2 and LoL game by game come with the match modal in the next version built from this code; nothing to do.
@@ -102,9 +109,8 @@ New features go to the website first (owner, 2026-12-13). For a later version, a
 
 ## To do
 
-1. Google Play: build 4 is awaiting Google's review for production (sent 2026-12-13) and goes live by itself once
-   approved. Details in `HANDOFF.md`, "Start here". The owner: a working contato@brjogando.com.br
-   (`NUXT_FIREBASE_SERVICE_ACCOUNT` is already in Coolify).
+1. Google Play: build 4 was rejected (no scrolling by touch). Send build 7, on every track that still has 4. Details
+   in `HANDOFF.md`, "Start here". The owner: a working contato@brjogando.com.br.
 2. Match links opening the app: `assetlinks.json` (needs the signing certificate from the Play Console) and
    `apple-app-site-association` on the site.
 3. On a real device (the owner's Android tablet): notifications (2026-12-15) and build 6 (2026-12-16) work. Not yet: an iPhone.

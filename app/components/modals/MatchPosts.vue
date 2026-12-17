@@ -3,7 +3,7 @@
        post (pages/admin.vue); visitors add posts from verified accounts with the form below. -->
   <section class="match-posts" :class="{ mobile }">
     <h3 class="section-title">{{ $t("match.peopleSaying") }}</h3>
-    <p v-if="loaded && !posts.length" class="posts-empty">{{ $t("match.noPostsYet") }}</p>
+    <p v-if="loaded && !posts.length" class="posts-empty">{{ $t(isApp ? "match.noPostsInApp" : "match.noPostsYet") }}</p>
     <!-- Up to three posts sit in a row; more turn the row into a carousel (scroll, swipe or arrows). -->
     <div v-if="posts.length" class="posts-wrap" :class="{ 'is-carousel': isCarousel }">
       <button

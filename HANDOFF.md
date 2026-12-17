@@ -1,13 +1,25 @@
-# Handoff: sessions of 2026-12-10 to 2026-12-16
+# Handoff: sessions of 2026-12-10 to 2026-12-17
 
 What was built, where things stand, and what is still open. The lasting rules and the reasons
 behind them are in `CLAUDE.md`; deployment is in `DEPLOY_GUIDE.md`. Start with the three sections
 below; the session logs after them are newest first.
 
-## Start here (2026-12-16)
+## Start here (2026-12-17)
 
-**Focus is the website** (owner, 2026-12-16): build 6 works on the tablet; Google's review of build 4 and Apple's of the
-account are still running. Back to the app when Google approves (promote build 6 at once).
+**Google rejected build 4: Broken Functionality, "users cannot scroll".** Reproduced with that build's own files: no
+page scrolled by touch; build 6 scrolls on all. The owner asked for build 7, with surf and UFC (branch `mobile-app`):
+
+- surf and UFC in the app (`MOBILE.md`, "Surf and UFC"), and what `master` had since build 6;
+- Back: from a player's card it closes the card only; a closed modal no longer leaves a second copy of the page;
+- "Nenhum post ainda." without the invitation to add one; "Source: PandaScore" in Settings;
+- the cloud build swipes the screens, and asks `/api` with the header the guard wants.
+
+Next: the owner checks build 7 on the tablet and sends it to production, replacing 4 on every track. `master` doesn't
+have build 7's changes: merge `mobile-app` into it (a push to `master` deploys the site).
+
+## As of 2026-12-16
+
+Build 6 works on the owner's tablet. Apple's review of the account is still running.
 
 **Built on 2026-12-16 and pushed to `master` that evening:**
 
@@ -20,10 +32,9 @@ account are still running. Back to the app when Google approves (promote build 6
 - **Slim answers**: `/api/matches`, `/api/matches/<id>`, `/api/rosters` and so the pages' HTML carry only the fields
   screens read (`server/live/slim.js`). **A new field used in the browser must be added there.** Builds 4, 5 and 6 of
   the app were compared before and after.
-- **Footer**: "Source: PandaScore" (its words; don't translate them). The app gets it in a later version.
+- **Footer**: "Source: PandaScore" (its words; don't translate them). In the app's Settings since build 7.
 - **`/api` answers only our pages and the app** (`server/middleware/api-guard.js`): a plain curl gets 403, so to try
   a route use `curl -H 'Sec-Fetch-Site: same-origin' …`. The Docker and Coolify health check is the one exception.
-- **No app builds or app work until Google approves** (owner, 2026-12-16): just don't break its API.
 - **With the owner**: a review of the data providers' terms. Ask before adding public data routes.
 - **Surf, where to watch** (`shared/utils/surfWatch.js`): ge tv (free, Brazil only, some events: add each to `ON_GE_TV`),
   WSL's YouTube (free; some 2026 finals days blocked in Brazil), sportv 3 and Globoplay (paid). Check again in March.
@@ -45,35 +56,23 @@ After deploying: open `/llms.txt`, ask for indexing of the FAQ in Search Console
 
 ## As of 2026-12-15
 
-**The Android app's build 4 is still in Google's production review (sent 2026-12-13), and it has a bug: the home page
-doesn't scroll by touch.** Fixed in build 5; build 6 adds the question at the first save. Both were built by GitHub
-Actions; build 6's .aab: https://github.com/cesarbhering/BRjogandoV3/actions/runs/49607955581/artifacts/16910994618
-(the `google-play` artifact).
-
-The owner's plan: leave the production review alone (a new production release may restart it); put build 6 on
-internal testing and check it on the tablet (scroll, the question at the first save); when build 4 is approved,
-promote build 6 to production at once; don't announce the app before. If build 4 is still in review after about a
-week, replacing it with build 6 costs little. Managed publishing (Publishing overview) would stop build 4 from going
-live by itself; check first that turning it on doesn't touch the review.
-
 **Notifications work on a real device** (the owner's Android 10 tablet): a match notification and the admin's test both
 arrived. `/admin` lists the registered phones with a test button each (see `CLAUDE.md`, "Phone app").
 
 Next:
 
-1. Build 6 on internal testing, checked on the tablet; then production as above.
+1. The app: see "Start here".
 2. **LoL live data** (lolesports.com's undocumented feed) has never seen a live match: the first is the LEC on
    2027-01-15, 16:00 UTC (13:00 Brasília). If the modal shows no live data then, look for `[lol]` in the log.
 3. **Surf** reads worldsurfleague.com (the owner's decision, against their terms; limits in `CLAUDE.md`, "Surf"). After
    each deploy the job reads the schedule, the open event and the 2026 season's past events (one a minute). If WSL
    changes its pages the log says `[surf] … no heats read`; if they put up bot protection or ask, stop.
-4. For the next app version: a match without X posts says "Nenhum post ainda. Compartilhe o primeiro!", but the app
-   can't add posts. Change the text when `isApp`. After approval: `assetlinks.json` (`MOBILE.md`, "To do").
+4. After approval: `assetlinks.json` (`MOBILE.md`, "To do").
 
 **New features: website first, the app later** (owner). Still on the plan: highlights from official YouTube channels;
 weekly summary of followed teams and "add to calendar"; other sports with Brazilians (surf was the first).
 
-Waiting on others: Google's review; Apple's review of the developer account. With the owner: the contato@brjogando.com.br
+Waiting on others: Apple's review of the developer account. With the owner: the contato@brjogando.com.br
 mailbox (the terms, the privacy policy and the store page all point to it), the keys (`~/BRjogando-android-key` and the
 Firebase file in Downloads) into the password manager. Dev servers: `npm run dev` (site, 3000) was left running;
 `npm run app:dev` in `../BRjogandoV3-app` (app, 3200) was stopped.

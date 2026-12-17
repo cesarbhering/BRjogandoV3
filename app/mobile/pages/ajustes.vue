@@ -24,10 +24,18 @@
         </select>
       </label>
     </div>
+    <!-- The site has this in its footer: outside fight week it's the only way to the coming events. -->
+    <div class="group">
+      <NuxtLink to="/ufc" class="item"><span>{{ $t("ufc.list.heading") }}</span><v-icon size="20" aria-hidden="true">mdi-chevron-right</v-icon></NuxtLink>
+    </div>
     <div class="group">
       <NuxtLink to="/privacidade" class="item"><span>{{ $t("pages.privacy") }}</span><v-icon size="20" aria-hidden="true">mdi-chevron-right</v-icon></NuxtLink>
       <a href="https://brjogando.com.br" target="_blank" rel="noopener" class="item"><span>{{ $t("app.openSite") }}</span><v-icon size="18" aria-hidden="true">mdi-open-in-new</v-icon></a>
     </div>
+    <!-- PandaScore's terms (6.4) ask for these exact words, in both languages (AppFooter.vue). -->
+    <p class="group-hint">
+      {{ $t("footer.pandascore") }} <span lang="en">Source: <a href="https://www.pandascore.co" target="_blank" rel="noopener">PandaScore</a></span>.
+    </p>
   </div>
 </template>
 
@@ -75,6 +83,10 @@ async function chooseLocale(code) {
   color: var(--brj-smoke);
   font-size: 13px;
   line-height: 1.45;
+}
+
+.group-hint a {
+  color: inherit;
 }
 
 .item {

@@ -32,7 +32,7 @@ O BRjogando é independente e não tem vínculo com as desenvolvedoras dos jogos
 
 ## Images (this folder)
 
-icon-512.png, feature-1024x500.png, screenshots/ (phone).
+icon-512.png, feature-1024x500.png, screenshots/ (phone), screenshots-tablet-7/, screenshots-tablet-10/.
 
 ## Category and contact
 

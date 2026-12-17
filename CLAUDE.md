@@ -75,7 +75,7 @@ version of its own, once its first version is public. Until then:
 - Don't change an API answer in a way that breaks the app version on people's phones: add fields, don't rename or remove.
 - Write what the app is missing in `MOBILE.md`, "On the website, not in the app yet".
 
-## Phone app: where it stands (2026-12-15)
+## Phone app: where it stands (2026-12-17)
 
 Android and iPhone app, Capacitor 8, ID `br.com.brjogando.app` in both stores. Worked on in the branch
 `mobile-app`, in its own folder (git worktree) `../BRjogandoV3-app`, and merged into `master` for its server part.
@@ -83,13 +83,12 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 - **Goal**: notifications (10 minutes before, live, final result, each with a switch). No accounts. No chat and
   no adding X posts in the first version. One set of screens for both phones, so not React Native.
-- **On Google Play: build 4 (`18b359d`) is awaiting Google's review for production (sent 2026-12-13)**, Brazil only. It goes
-  live by itself once approved. **Build 4 has a bug: the home page doesn't scroll by touch** (fixed in build 5). The plan
-  (owner, 2026-12-15): don't touch the production review; when build 4 is approved, promote build 6 to production at
-  once, and don't announce the app before. Never go back to build 2: its Back button leaves the app.
-- **Builds on internal testing**: 5 (run #5, `e1c9662`: the scroll fix) and 6 (run #6, `4bcf5ab`: the question at the
-  first save). The build number is GitHub's run number. A new build updates in place: never uninstall to update (an
-  uninstall left the Play Store answering "try again" until its data was cleared).
+- **Google rejected build 4 for production (told on 2026-12-17): "users cannot scroll"**, the bug fixed in build 5.
+  Build 7 replaces it: the fix, plus surf and UFC (owner, 2026-12-17). It has to take build 4's place on every track
+  that still has 4. Never send 2 or 4 again.
+- **Builds on internal testing before that**: 5 (run #5, `e1c9662`: the scroll fix) and 6 (run #6, `4bcf5ab`: the
+  question at the first save). The build number is GitHub's run number. A new build updates in place: never uninstall
+  to update (an uninstall left the Play Store answering "try again" until its data was cleared).
 - **Notifications work on a real device** (owner's Android 10 tablet, 2026-12-15): a match's notification and the
   admin's test both arrived. A phone registers only when one of the app's switches is on; the app checks in when
   something changes, or once a week, not every time it opens. Since build 6 it asks once, at the first save, whether
@@ -100,6 +99,9 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - **Scrolling**: `overscroll-behavior-y` must stay on `html`, never on `body` (`app/mobile/style.scss`): on body,
   which `overflow-x: hidden` turns into a box of its own, it swallowed every vertical swipe. Reproduced and checked
   in headless Chrome with touch emulation (CDP `Input.synthesizeScrollGesture`); worth repeating after layout changes.
+  Since build 7 the cloud build also swipes on the virtual phone and fails when a screen doesn't move.
+- **Modals kept in the address take `:close-on-back="!isApp"`**: the router closes them. Dialogs over them are closed
+  first by `plugins/app-native.client.js`. A new modal of that kind needs both (its query key is listed there).
 - **Firebase: done by the owner.** Project `brjogando-def70`, only Cloud Messaging, for Android and iPhone. The two
   config files are in place in that folder and git-ignored (a fresh clone needs them again, from the
   Firebase console): `android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`.
@@ -110,7 +112,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   keeps the file; never read it, print it or put it in git. The Android upload key is in `~/BRjogando-android-key`: the same rules.
 - **No Android Studio or Xcode on the Mac, by the owner's choice**: GitHub Actions builds and signs the Android app.
 - **The repository is public.** Keys only as GitHub or Coolify secrets.
-- **Next**: build 6 checked on the tablet, then production as above; then what `MOBILE.md` lists under "To do".
+- **Next**: build 7 checked on the tablet, then production; then what `MOBILE.md` lists under "To do".
 - The EA FC art is our own drawing and StarCraft II uses the public-domain wordmark, since 2026-12-12 (rights).
 
 ## Rules we live by
@@ -452,7 +454,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   the event at the centre. A strip on the home page above the live matches while an event's window is open (`SurfLiveStrip`: the day's
   call, the Brazilian in the water, the next one); each upcoming event as one card among the upcoming matches by its first day
   (`SurfEventCard`; an entry in the phone agenda); and the event's page `/surfe/<name>-<year>` (the Brazilians' path round by round,
-  every heat with the surfers' flags). A game or the bookmarks filter hides surf; the Brazilian filter keeps it. Web only for now.
+  every heat with the surfers' flags). A game or the bookmarks filter hides surf; the Brazilian filter keeps it. In the app since build 7.
 - **Read from worldsurfleague.com, which has no API. Its terms of use forbid automated copying; the owner chose to read the facts
   anyway** (who surfs which heat, countries, scores, results; never texts, photos or videos), within these limits, kept in
   `server/utils/wsl.js`: one request at a time, 2 s apart, at most 300 an hour; our bot named honestly (robots.txt blocks only AI
