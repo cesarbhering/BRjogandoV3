@@ -29,7 +29,7 @@ account are still running. Back to the app when Google approves (promote build 6
   WSL's YouTube (free; some 2026 finals days blocked in Brazil), sportv 3 and Globoplay (paid). Check again in March.
 - **Surf's last day** now lasts until midnight in Hawaii (`surfEventState`): it was over at 14:00 there.
 
-**UFC, built and committed on 2026-12-16, not pushed yet** (owner: strip C on desktop and A on phones, both with the venue, and
+**UFC, pushed and live since 2026-12-16, 21:32** (owner: strip C on desktop and A on phones, both with the venue, and
 the Arena modal, with chat):
 
 - `server/ufc/`: cards, results and who's Brazilian from **Wikipedia's API** (CC BY-SA: keep the credit and links),
@@ -80,7 +80,7 @@ Firebase file in Downloads) into the password manager. Dev servers: `npm run dev
 
 ## Where things stand (2026-12-15)
 
-- **Branch `master`**: all code is pushed to GitHub and live (last: `588e53f`, 2026-12-15). `mobile-app` (`../BRjogandoV3-app`)
+- **Branch `master`**: all code is pushed to GitHub and live (last: `d77a550`, 2026-12-16). `mobile-app` (`../BRjogandoV3-app`)
   is pushed too (last: `4bcf5ab`, build 6). A push to `master` reaches production by
   itself (seen on 2026-12-13: about 5 minutes). Production needs `TWITCH_API_KEY`, `KICK_API_KEY` and
   `YOUTUBE_API_KEY` in Coolify (the owner added them) for viewer counts; without them the counts

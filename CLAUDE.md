@@ -484,7 +484,11 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 
 ### Git
 
-- Commit messages: lowercase, imperative, like the history (`add …`, `redesign …`), with a short body.
+- **Commit messages must be semantic** (Conventional Commits; owner, 2026-12-16): `type(scope): description`, as in
+  `feat(ufc): add events with brazilians`, lowercase and imperative, with a short body. Types: `feat`, `fix`, `perf`,
+  `refactor`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`. The scope is the area (`ufc`, `surf`, `api`,
+  `chat`, `seo`…) and may be left out. A breaking change takes a `!` before the colon and a `BREAKING CHANGE:` footer.
+  Older commits don't follow this: don't copy their style, and don't rewrite them.
 - Commit only when asked; don't push or open a pull request unless asked.
 - Never commit `.env`, `.data/` or `design/`.
 
