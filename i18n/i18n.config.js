@@ -430,6 +430,9 @@ export default defineI18nConfig(() => ({
       },
       surf: {
         sport: 'Surf',
+        chat: 'Event chat',
+        chatEmpty: 'No messages yet. Start the talk about this event!',
+        chatPlaceholder: 'Talk about the event…',
         tour: 'WSL Championship Tour',
         stop: 'Event {n}',
         stripLabel: 'Surf event on now',
@@ -1137,6 +1140,9 @@ export default defineI18nConfig(() => ({
       },
       surf: {
         sport: 'Surfe',
+        chat: 'Chat da etapa',
+        chatEmpty: 'Nenhuma mensagem ainda. Comece a conversa sobre a etapa!',
+        chatPlaceholder: 'Fale sobre a etapa…',
         tour: 'WSL Championship Tour',
         stop: 'Etapa {n}',
         stripLabel: 'Etapa de surfe acontecendo',

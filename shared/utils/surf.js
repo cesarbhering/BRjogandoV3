@@ -37,6 +37,15 @@ export const surfFlag = (country) => (CODES[country] ? `https://flagcdn.com/w40/
 export const surfEventKey = (slug, year) => `${slug}-${year}`;
 export const surfEventPath = (key) => `/surfe/${key}`;
 
+/**
+ * An event's chat room: by our key, not WSL's id, which events months away don't have yet. Like the address, it
+ * changes if WSL renames the event.
+ */
+export const surfRoom = (key) => `surf:${key}`;
+const SURF_ROOM = /^surf:([a-z0-9][a-z0-9-]{1,114}-20\d\d)$/;
+/** The event's key, from a surf room; null for anything else. */
+export const surfRoomKey = (room) => (typeof room === "string" ? SURF_ROOM.exec(room)?.[1] || null : null);
+
 /** Today as "YYYY-MM-DD" in UTC; event dates are plain days, compared as text. */
 export const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 

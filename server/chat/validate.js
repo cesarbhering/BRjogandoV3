@@ -1,4 +1,5 @@
 // Input rules for everything a chat client sends. Anything that fails returns null.
+import { surfRoomKey } from "../../shared/utils/surf.js";
 
 export const MAX_BODY_LENGTH = 500;
 const MAX_MENTIONS = 5;
@@ -6,11 +7,12 @@ const MATCH_PHASES = new Set(["not_started", "running", "finished"]);
 const NICKNAME_PATTERN = /^[\p{L}\p{N}_.\- ]{2,20}$/u;
 const SLUG_PATTERN = /^[a-z0-9_]{3,60}$/;
 
-// "global", "match:<PandaScore match id>", "player:<PandaScore player id>" or "ufc:<event id>". A room is only a label
-// on its messages: nothing is stored for it until someone sends the first message.
+// "global", "match:<PandaScore match id>", "player:<PandaScore player id>", "ufc:<event id>" or "surf:<event key>". A room
+// is only a label on its messages: nothing is stored for it until someone sends the first message.
 export function parseRoom(room) {
   if (room === "global") return room;
   if (typeof room === "string" && /^(match|player|ufc):\d{1,12}$/.test(room)) return room;
+  if (surfRoomKey(room)) return room;
   return null;
 }
 

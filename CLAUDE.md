@@ -191,7 +191,7 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
 - One SQLite file for everything (`users`, `messages`, `match_posts`, `custom_links`, `match_snapshots`).
   (Also `teams`, `team_slugs`, `predictions` and the `push_*` tables.)
   **Migrations in `server/chat/db.js` are append-only**: add a new entry at the end, never edit an old one.
-- A chat room is only a label on its messages (`global`, `match:<id>`, `player:<id>`); nothing is
+- A chat room is only a label on its messages (`global`, `match:<id>`, `player:<id>`, `ufc:<id>`, `surf:<key>`); nothing is
   stored for a room until someone sends its first message, so unopened rooms cost nothing.
 - Rosters are kept by match id in the Pinia store (`stores/games.js`), not on match objects: a match
   opened by link is first a separate copy, then the copy in its list.
@@ -455,6 +455,9 @@ Read `MOBILE.md` first: how it works, decisions, building and publishing, to-do.
   call, the Brazilian in the water, the next one); each upcoming event as one card among the upcoming matches by its first day
   (`SurfEventCard`; an entry in the phone agenda); and the event's page `/surfe/<name>-<year>` (the Brazilians' path round by round,
   every heat with the surfers' flags). A game or the bookmarks filter hides surf; the Brazilian filter keeps it. In the app since build 7.
+- **Chat in the event's modal, on the site only** (owner, 2026-12-17), laid out as UFC's: room `surf:<key>`, by our key
+  because events months away have no WSL id. A renamed event gets a new address and so a new room. Not on the event's
+  page, not in the app.
 - **Read from worldsurfleague.com, which has no API. Its terms of use forbid automated copying; the owner chose to read the facts
   anyway** (who surfs which heat, countries, scores, results; never texts, photos or videos), within these limits, kept in
   `server/utils/wsl.js`: one request at a time, 2 s apart, at most 300 an hour; our bot named honestly (robots.txt blocks only AI

@@ -5,6 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { nameSlug, parseDateRange, parseDivisionPage, parseEventPage, parseHeatName, parseSchedule } from "../server/surf/parse.js";
 import { brazilianHeats, brazilianPaths, surfEventState, surfFlag, surfRoundName, surfRoundRank } from "../shared/utils/surf.js";
+import { parseRoom } from "../server/chat/validate.js";
+import { surfRoom, surfRoomKey } from "../shared/utils/surf.js";
 
 test("dates: one month, two months, across the new year, and with the year written", () => {
   assert.deepEqual(parseDateRange("Dec 8 - 20", 2026), { start: "2026-12-08", end: "2026-12-20" });
@@ -168,4 +170,14 @@ test("a bracket's heats not surfed yet: round and number from their own header, 
     [115090, "Round 2", 4, "upcoming", ["L. Exemplo"]],
     [2, "Round 2", 7, "over", []],
   ]);
+});
+
+test("an event's chat room", () => {
+  for (const key of ["lexus-pipe-masters-2026", "western-australia-margaret-river-pro-2027", "j-bay-2027"]) {
+    assert.equal(parseRoom(surfRoom(key)), `surf:${key}`);
+    assert.equal(surfRoomKey(surfRoom(key)), key);
+  }
+  const bad = ["surf:", "surf:446", "surf:pipe", "surf:Pipe-Masters-2026", "surf:pipe masters-2026", "surf:../../x-2026", "surf:pipe-2026/..", "surf:pipe-2026\n", `surf:${"a".repeat(200)}-2026`, ["surf:pipe-2026"], null];
+  for (const room of bad) assert.equal(parseRoom(room), null, String(room));
+  assert.equal(surfRoomKey("ufc:84648370"), null);
 });

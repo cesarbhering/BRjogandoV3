@@ -32,6 +32,8 @@ While it's in review:
 there is small: a failed refresh no longer closes the surf modal; the rest is behind `isApp`. The site wasn't tried in
 a browser after the merge (it builds, tests pass).
 
+**Chat in the surf modal, site only (owner, 2026-12-17)**: built after build 7, so it isn't in it. See `CLAUDE.md`, "Surf".
+
 Open, found while making build 7:
 
 - On screens wider than 1280 px the surf modal's close button scrolls away with the event.

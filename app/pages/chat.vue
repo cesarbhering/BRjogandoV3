@@ -1,6 +1,7 @@
 <template>
   <!-- A chat in its own window (composables/useChatWindow.js): the global chat at /chat, a match's
-       chat at /chat?room=match:<id>, a player's at /chat?room=player:<id>, or a UFC event's at /chat?room=ufc:<id>. -->
+       chat at /chat?room=match:<id>, a player's at /chat?room=player:<id>, a UFC event's at /chat?room=ufc:<id>, or
+       a surf event's at /chat?room=surf:<key>. -->
   <v-app>
     <div class="chat-window">
       <header class="chat-window-header">
@@ -16,6 +17,10 @@
           <h1>{{ ufcEvent ? ufcTitle(ufcEvent.title, locale) : $t("ufc.chat") }}</h1>
           <p>{{ ufcEvent ? ufcPlace(ufcEvent, locale) : "" }}</p>
         </template>
+        <template v-else-if="surfKey">
+          <h1>{{ surfEvent?.name || $t("surf.chat") }}</h1>
+          <p>{{ surfEvent?.location }}</p>
+        </template>
         <template v-else>
           <h1>{{ $t("chat.globalTitle") }}</h1>
           <p>{{ $t("chat.globalHint") }}</p>
@@ -29,6 +34,7 @@
 
 <script setup>
 import { useGamesStore } from "~/stores/games";
+import { surfRoom, surfRoomKey } from "#shared/utils/surf";
 import { ufcPlace, ufcTitle } from "#shared/utils/ufc";
 
 definePageMeta({ layout: false });
@@ -36,12 +42,17 @@ definePageMeta({ layout: false });
 const { t, locale } = useI18n();
 const route = useRoute();
 
-// ?room= is "match:<id>", "player:<id>" (PandaScore ids) or "ufc:<id>"; anything else is the global chat.
+// ?room= is "match:<id>", "player:<id>" (PandaScore ids), "ufc:<id>" or "surf:<key>"; anything
+// else is the global chat.
 const roomParts = computed(() => String(route.query.room || "").match(/^(match|player|ufc):(\d{1,12})$/));
 const ufcId = computed(() => (roomParts.value?.[1] === "ufc" ? Number(roomParts.value[2]) : null));
 const matchId = computed(() => (roomParts.value?.[1] === "match" ? Number(roomParts.value[2]) : null));
 const playerId = computed(() => (roomParts.value?.[1] === "player" ? Number(roomParts.value[2]) : null));
-const room = computed(() => (roomParts.value ? `${roomParts.value[1]}:${roomParts.value[2]}` : "global"));
+const surfKey = computed(() => surfRoomKey(route.query.room));
+const room = computed(() => {
+  if (surfKey.value) return surfRoom(surfKey.value);
+  return roomParts.value ? `${roomParts.value[1]}:${roomParts.value[2]}` : "global";
+});
 
 // A player room shows the player's name and team.
 const player = ref(null);
@@ -55,6 +66,10 @@ onMounted(async () => {
 const ufcEvent = ref(null);
 onMounted(async () => {
   if (ufcId.value) ufcEvent.value = await $fetch(`/api/ufc/${ufcId.value}`).catch(() => null);
+});
+const surfEvent = ref(null);
+onMounted(async () => {
+  if (surfKey.value) surfEvent.value = await $fetch(`/api/surf/${surfKey.value}`).catch(() => null);
 });
 const playerSubtitle = computed(() =>
   player.value ? [player.value.team?.name, player.value.videogame?.name].filter(Boolean).join(" · ") : ""
@@ -101,6 +116,7 @@ useHead({
     if (matchId.value) return `${matchTitle.value || t("chat.matchTitle")} · BRjogando`;
     if (playerId.value) return `${player.value?.name || t("chat.playerTitle")} · BRjogando`;
     if (ufcId.value) return `${ufcEvent.value ? ufcTitle(ufcEvent.value.title, locale.value) : t("ufc.chat")} · BRjogando`;
+    if (surfKey.value) return `${surfEvent.value?.name || t("surf.chat")} · BRjogando`;
     return `${t("chat.globalTitle")} · BRjogando`;
   },
 });

@@ -87,7 +87,7 @@ it opens the app on a virtual phone and swipes its screens, with screenshots in 
 - The site's components on the app's home: strips above the filters, surf's coming events in the agenda (72 hours). A
   game hides them; "Brasileiros" keeps them. `/surfe/<key>` and `/ufc/<key>` aren't screens: the modals show the events.
 - UFC's list (`mobile/pages/ufc.vue`) opens from Settings, as it's in the site's footer: the strip is only for fight week.
-- No chat in the UFC modal. No notifications for either.
+- No chat in the UFC and surf modals (the site has it in both). No notifications for either.
 - "Source: PandaScore" is in Settings.
 
 ## On the website, not in the app yet

@@ -1,8 +1,10 @@
 <!-- A surf event, whole: its dates and place, the day's call, one sentence on the Brazilians, their path round by round
-     and every heat. On the event's page (pages/surfe/[key].vue) and in the modal over any page (SurfEventModalHost).
+     and every heat. On the event's page (pages/surfe/[key].vue) and in the modal over any page (SurfEventModalHost),
+     where the site also has the event's chat, as UFC's modal: beside the column, or on phones after "where to watch",
+     with a layer over the modal. No chat on the page (indexed chat would need moderation) or in the app.
      Data: /api/surf/<key> (server/surf/surf.js, read from worldsurfleague.com, credited at the end). -->
 <template>
-  <div class="surf-page">
+  <div class="surf-page" :class="{ mobile, 'has-chat': hasChat }">
     <header class="hero">
       <div class="hero-inner">
         <nav v-if="page" class="crumbs" :aria-label="$t('matchPage.breadcrumb')">
@@ -24,7 +26,8 @@
     </header>
 
     <div class="body">
-      <SurfWatch :event="event" />
+      <div class="column">
+      <SurfWatch :event="event" class="watch-block" />
 
       <!-- Each Brazilian's way through the draw, one column per round. -->
       <section v-if="paths.length" class="panel" aria-labelledby="path-title">
@@ -100,12 +103,50 @@
         <a v-if="event.source" :href="event.source" target="_blank" rel="noopener">{{ $t("surf.sourceName") }}</a>
         <template v-else>{{ $t("surf.sourceName") }}</template>
       </p>
+      </div>
+
+      <aside v-if="hasChat" class="chat" :aria-label="$t('surf.chat')">
+        <header class="chat-head">
+          <span>{{ $t("surf.chat") }}</span>
+          <button v-if="!mobile && !chatDetached" type="button" class="chat-button" :title="$t('chat.detach')" :aria-label="$t('chat.detach')" @click="detach(room)">
+            <v-icon size="16">mdi-open-in-new</v-icon>
+          </button>
+          <button v-if="mobile && !chatOver" type="button" class="chat-button" :title="$t('chat.expand')" :aria-label="$t('chat.expand')" @click="chatOver = true">
+            <v-icon size="16">mdi-arrow-expand</v-icon>
+          </button>
+        </header>
+        <div v-if="chatDetached" class="chat-away">
+          <v-icon size="28">mdi-dock-window</v-icon>
+          <p>{{ $t("chat.detachedHere") }}</p>
+          <button type="button" @click="bringBack(room)">{{ $t("chat.bringBack") }}</button>
+        </div>
+        <div v-else-if="chatOver" class="chat-away">
+          <v-icon size="28">mdi-arrow-expand</v-icon>
+          <p>{{ $t("chat.overModal") }}</p>
+          <button type="button" @click="chatOver = false">{{ $t("chat.bringBack") }}</button>
+        </div>
+        <ChatRoom v-else :room="room" :fit="mobile" class="chat-room-slot" />
+      </aside>
     </div>
+
+    <!-- Phones: the chat as a layer over the modal, as in the match and UFC modals. -->
+    <v-dialog v-if="hasChat && mobile" v-model="chatOver" class="chat-layer-dialog" transition="dialog-bottom-transition">
+      <section class="chat chat-layer" :aria-label="$t('surf.chat')">
+        <header class="chat-head">
+          <span>{{ $t("surf.chat") }}</span>
+          <button type="button" class="chat-button" :title="$t('chat.close')" :aria-label="$t('chat.close')" @click="chatOver = false">
+            <v-icon size="18">mdi-close</v-icon>
+          </button>
+        </header>
+        <ChatRoom :room="room" class="chat-room-slot" />
+      </section>
+    </v-dialog>
   </div>
 </template>
 
 <script setup>
-import { brazilianPaths, isBrazilian, surfRoundName, surfRoundRank } from "#shared/utils/surf";
+import { useDisplay } from "vuetify";
+import { brazilianPaths, isBrazilian, surfRoom, surfRoundName, surfRoundRank } from "#shared/utils/surf";
 import { translateRound } from "#shared/utils/rounds";
 
 const props = defineProps({
@@ -118,6 +159,16 @@ const { t, locale } = useI18n();
 const { timeZone, initialNow } = useClientTime();
 const { range } = useSurfDates();
 const answer = useSurfAnswer();
+
+// ---- Chat (the modal, on the site) ---------------------------------------------------------
+const { mobile } = useDisplay();
+const hasChat = computed(() => !isApp && !props.page);
+const room = computed(() => surfRoom(event.value.key));
+const { isDetached, detach, bringBack } = useChatWindow();
+const chatDetached = computed(() => isDetached(room.value));
+const chatOver = ref(false);
+// A window made wider has no layer: the chat goes back beside the column.
+watch(mobile, (is) => !is && (chatOver.value = false));
 
 const isWomen = (name) => /women/i.test(name || "");
 const roundName = (name) => translateRound(surfRoundName(name), locale.value);
@@ -178,6 +229,132 @@ const nextCall = computed(() => {
   max-width: 1180px;
   margin: 0 auto;
   padding: 24px 16px;
+}
+
+/* ---- With the chat (the modal, on the site) ---- */
+.column {
+  min-width: 0;
+}
+
+.has-chat .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+  max-width: none;
+}
+
+/* Phones: the chat right after "where to watch", as in the match and UFC modals. */
+.has-chat.mobile {
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .column {
+    display: contents;
+
+    > * {
+      order: 3;
+    }
+
+    > .watch-block {
+      order: 1;
+    }
+  }
+
+  .body > .chat {
+    --chat-fit-max: 60dvh;
+    position: static;
+    order: 2;
+    height: auto;
+    margin-bottom: 18px;
+  }
+}
+
+.chat {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: min(600px, calc(100dvh - 120px));
+  overflow: hidden;
+  border-radius: var(--brj-radius-lg);
+  background: var(--brj-white);
+  box-shadow: var(--brj-shadow);
+  color: var(--brj-black-piano);
+  font-family: var(--brj-font);
+}
+
+.chat-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 8px 10px 8px 16px;
+  background: linear-gradient(120deg, var(--brj-alt-blue), #0a6f96);
+  color: var(--brj-white);
+  font-weight: var(--brj-weight-bold);
+}
+
+.chat-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 16%);
+  color: inherit;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 28%);
+  }
+}
+
+.chat-room-slot {
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-away {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    color: inherit;
+    font-weight: var(--brj-weight-bold);
+    text-decoration: underline;
+  }
+}
+
+.chat-layer-dialog :deep(.v-overlay__content) {
+  width: calc(100vw - 16px) !important;
+  max-width: none !important;
+  height: calc(100dvh - 16px) !important;
+  max-height: none !important;
+  margin: 8px !important;
+}
+
+.chat.chat-layer {
+  position: relative;
+  top: auto;
+  height: 100%;
+  border-radius: 18px;
 }
 
 .crumbs {
@@ -485,6 +662,11 @@ h1 {
 
   .panel {
     background: #151b2e;
+  }
+
+  .chat {
+    background: #151b2e;
+    color: var(--brj-white);
   }
 
   .step,

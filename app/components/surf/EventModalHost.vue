@@ -6,7 +6,7 @@
     :model-value="!!openKey"
     :fullscreen="mobile"
     :transition="mobile ? 'dialog-bottom-transition' : undefined"
-    :max-width="mobile ? undefined : 1100"
+    :max-width="mobile ? undefined : isApp ? 1100 : 1240"
     scrollable
     :close-on-back="!isApp"
     @update:model-value="(open) => !open && close()"
@@ -88,6 +88,11 @@ onBeforeUnmount(() => clearInterval(timer));
   &:focus-visible {
     background: rgb(255 255 255 / 28%);
   }
+}
+
+/* Not while loading: that's the sea's gradient. */
+[data-theme="dark"] .surf-modal:not(.loading) {
+  background: #0a0a0a;
 }
 
 @media (max-width: 960px) {

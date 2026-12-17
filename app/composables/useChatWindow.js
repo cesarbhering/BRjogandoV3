@@ -1,5 +1,5 @@
 // Chat rooms opened in their own browser window (pages/chat.vue), shared by the global chat
-// (components/chat/ChatDock.vue) and each match's chat (components/modals/MatchModal.vue).
+// (components/chat/ChatDock.vue), each match's chat (components/modals/MatchModal.vue) and the UFC and surf events'.
 // Kept per room at module level, so a match chat stays detached when its modal closes and reopens.
 const detached = reactive(new Map()); // room -> Window
 let watcher = null;
