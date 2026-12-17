@@ -18,6 +18,8 @@
       </nav>
     </div>
     <ModalsMatchModalHost />
+    <SurfEventModalHost />
+    <UfcEventModalHost />
     <AskOnSave />
     <AppToast />
   </v-app>

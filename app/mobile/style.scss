@@ -56,6 +56,35 @@
     }
   }
 
+  .ufc-arena.mobile {
+    padding-top: var(--safe-top);
+
+    .bar {
+      top: calc(10px + var(--safe-top));
+    }
+
+    .arena-scroll {
+      padding-bottom: var(--safe-bottom);
+    }
+  }
+
+  .v-dialog--fullscreen .surf-modal {
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+
+    /* Stays in reach while the event scrolls: an iPhone has no Back button. */
+    > .close {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      background: rgb(4 12 45 / 65%);
+    }
+  }
+
+  &[data-theme="dark"] .surf-modal,
+  [data-theme="dark"] .surf-modal {
+    background: var(--bg-primary, #0a0a0a);
+  }
+
   .player-card.mobile,
   .past-match.mobile {
     padding-top: calc(16px + var(--safe-top));

@@ -343,7 +343,7 @@ const upcomingMatches = computed(() => {
 // ---- Surf (option B, owner 2026-12-15) -----------------------------------------
 // Events on now get a strip above the live matches; the next ones a card among the upcoming matches, by their first
 // day. Surf always has Brazilians, so the Brazilian filter keeps it; a game or the bookmarks filter hides it.
-// Not in the phone app yet (MOBILE.md).
+// The phone app has its own home page (app/mobile/pages/index.vue), with the same rules.
 const surf = useSurf();
 const surfShown = computed(() => !isApp && !selectedGame.value && !showOnlyBookmarked.value);
 const surfLive = computed(() => (surfShown.value ? surf.value.live : []));

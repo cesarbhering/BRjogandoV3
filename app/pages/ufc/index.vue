@@ -3,7 +3,7 @@
      the modal. Data: /api/ufc (server/ufc/ufc.js). -->
 <template>
   <v-container class="ufc-page py-8">
-    <nav class="crumbs" :aria-label="$t('matchPage.breadcrumb')">
+    <nav v-if="!isApp" class="crumbs" :aria-label="$t('matchPage.breadcrumb')">
       <NuxtLinkLocale to="/">{{ $t("nav.home") }}</NuxtLinkLocale>
     </nav>
     <h1>{{ $t("ufc.list.heading") }}</h1>

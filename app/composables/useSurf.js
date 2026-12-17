@@ -1,14 +1,15 @@
 // Surf on the home page (/api/surf: server/surf/surf.js): the events on now and the next ones. Rendered on the server
 // with the page; while an event is on, asked again every minute after hydration, like the viewer counts.
-// Web only for now: the phone app doesn't show surf yet (MOBILE.md).
+// In the phone app it's asked every minute while on screen: the app stays open for days, or may start offline.
 const EMPTY = { live: [], upcoming: [] };
 const AGAIN_MS = 60_000;
 
 export function useSurf() {
-  const { data, refresh } = useAsyncData("surf", () => $fetch("/api/surf").catch(() => EMPTY), { default: () => EMPTY });
+  // The app keeps what it had when a request fails.
+  const { data, refresh } = useAsyncData("surf", () => $fetch("/api/surf").catch(() => (isApp && data.value) || EMPTY), { default: () => EMPTY });
   let timer = null;
   onMounted(() => {
-    timer = setInterval(() => data.value.live.length && !document.hidden && refresh(), AGAIN_MS);
+    timer = setInterval(() => (isApp || data.value.live.length) && !document.hidden && refresh(), AGAIN_MS);
   });
   onBeforeUnmount(() => clearInterval(timer));
   return data;

@@ -51,7 +51,7 @@
         <span v-if="!event.startsAt">{{ $t("ufc.timeSoon") }}</span>
       </p>
 
-      <div class="body">
+      <div class="body" :class="{ 'no-chat': isApp }">
         <div class="column">
           <ModalsMatchSection v-if="event.state !== 'over'" class="block first-block" :title="$t('ufc.watch.title')">
             <div class="watch">
@@ -87,7 +87,8 @@
           </p>
         </div>
 
-        <aside v-if="!page" class="chat" :aria-label="$t('ufc.chat')">
+        <!-- No chat in the phone app: no visitors' content there (MOBILE.md). -->
+        <aside v-if="!page && !isApp" class="chat" :aria-label="$t('ufc.chat')">
           <header class="chat-head">
             <span>{{ $t("ufc.chat") }}</span>
             <button v-if="!mobile && !chatDetached" type="button" class="round small" :title="$t('chat.detach')" :aria-label="$t('chat.detach')" @click="detach(room)">
@@ -113,7 +114,7 @@
     </div>
 
     <!-- Phones: the chat as a layer over the modal, as in the match modal. -->
-    <v-dialog v-if="mobile && !page" v-model="chatOver" class="chat-layer-dialog" transition="dialog-bottom-transition">
+    <v-dialog v-if="mobile && !page && !isApp" v-model="chatOver" class="chat-layer-dialog" transition="dialog-bottom-transition">
       <section class="ufc-arena chat-layer" :aria-label="$t('ufc.chat')">
         <header class="chat-head">
           <span>{{ $t("ufc.chat") }}</span>
@@ -130,7 +131,7 @@
 <script setup>
 import { useDisplay } from "vuetify";
 import { flagUrl } from "#shared/utils/countries";
-import { hasBrazilian, isDerby, isSettled, splitName, ufcCountry, ufcRoom } from "#shared/utils/ufc";
+import { hasBrazilian, isDerby, isSettled, splitName, ufcCountry, ufcEventPath, ufcRoom } from "#shared/utils/ufc";
 
 const props = defineProps({
   event: { type: Object, required: true }, // /api/ufc/<key>
@@ -179,8 +180,17 @@ const chatDetached = computed(() => isDetached(room.value));
 const chatOver = ref(false);
 
 const { show } = useToast();
+const { siteUrl } = useRuntimeConfig().public;
 async function share() {
-  const url = `${window.location.origin}${ufcPath(props.event.key)}`;
+  // In the app the page's own address is the phone's (https://localhost): the link is the site's.
+  const url = isApp
+    ? `${siteUrl}${locale.value === "en" ? "/en" : ""}${ufcEventPath(props.event.key)}`
+    : `${window.location.origin}${ufcPath(props.event.key)}`;
+  if (__BRJ_APP__) {
+    // The phone's own share sheet, as for matches (useMatchDetails).
+    const { Share } = await import("@capacitor/share");
+    if ((await Share.canShare()).value) return Share.share({ url, title: title(props.event) }).catch(() => {});
+  }
   try {
     await navigator.clipboard.writeText(url);
     show(t("match.linkCopiedToast"), { icon: "mdi-check-circle" });
@@ -505,7 +515,8 @@ async function share() {
   align-items: start;
   padding: 20px;
 
-  .is-page & {
+  .is-page &,
+  &.no-chat {
     grid-template-columns: minmax(0, 1fr);
   }
 

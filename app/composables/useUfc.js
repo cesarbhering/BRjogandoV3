@@ -1,5 +1,5 @@
 // UFC on the home page and /ufc (/api/ufc: server/ufc/ufc.js). Rendered on the server with the page; while the strip
-// shows, asked again every minute after hydration, like surf. Web only for now (MOBILE.md).
+// shows, asked again every minute after hydration, like surf (in the phone app, always while on screen).
 import { UFC_WATCH, splitName, ufcPlace, ufcTitle, ufcWatchUrl, ufcWeight } from "#shared/utils/ufc";
 
 const EMPTY = { strip: null, upcoming: [], recent: [] };
@@ -13,10 +13,10 @@ export function useUfcDemo() {
 
 export function useUfc() {
   const demo = useUfcDemo();
-  const answer = useAsyncData("ufc", () => $fetch("/api/ufc", { query: demo() }).catch(() => EMPTY), { default: () => EMPTY });
+  const answer = useAsyncData("ufc", () => $fetch("/api/ufc", { query: demo() }).catch(() => (isApp && answer.data.value) || EMPTY), { default: () => EMPTY });
   let timer = null;
   onMounted(() => {
-    timer = setInterval(() => answer.data.value.strip && !document.hidden && answer.refresh(), AGAIN_MS);
+    timer = setInterval(() => (isApp || answer.data.value.strip) && !document.hidden && answer.refresh(), AGAIN_MS);
   });
   onBeforeUnmount(() => clearInterval(timer));
   return answer;
