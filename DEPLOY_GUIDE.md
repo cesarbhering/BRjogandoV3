@@ -170,6 +170,7 @@ own; without its key, its streams just show no count:
 | `KICK_API_KEY` | `<client id>:<client secret>` of an app in Kick's Settings → Developer (scope "Read channel information"). |
 | `YOUTUBE_API_KEY` | A YouTube Data API v3 key from Google Cloud. Free quota 10,000 units a day; the job keeps searches under 6,000. |
 | `STARTGG_TOKEN` | start.gg token, for the fighting games; expires after a year |
+| `UFCALENDAR_API_KEY` | UFCalendar key, for UFC start times and main-event winners (free: 100 requests a month; runtime only) |
 | `STEAM_API_KEY` | Steam Web API key (steamcommunity.com/dev/apikey, domain brjogando.com.br), for each player's numbers in Dota 2's live games. Without it, OpenDota's live data only. |
 
 Already set by the image, change only if you know why:

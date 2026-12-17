@@ -1,6 +1,6 @@
 <template>
   <!-- A chat in its own window (composables/useChatWindow.js): the global chat at /chat, a match's
-       chat at /chat?room=match:<id>, or a player's at /chat?room=player:<id>. -->
+       chat at /chat?room=match:<id>, a player's at /chat?room=player:<id>, or a UFC event's at /chat?room=ufc:<id>. -->
   <v-app>
     <div class="chat-window">
       <header class="chat-window-header">
@@ -11,6 +11,10 @@
         <template v-else-if="playerId">
           <h1>{{ player?.name || $t("chat.playerTitle") }}</h1>
           <p>{{ playerSubtitle }}</p>
+        </template>
+        <template v-else-if="ufcId">
+          <h1>{{ ufcEvent ? ufcTitle(ufcEvent.title, locale) : $t("ufc.chat") }}</h1>
+          <p>{{ ufcEvent ? ufcPlace(ufcEvent, locale) : "" }}</p>
         </template>
         <template v-else>
           <h1>{{ $t("chat.globalTitle") }}</h1>
@@ -25,14 +29,16 @@
 
 <script setup>
 import { useGamesStore } from "~/stores/games";
+import { ufcPlace, ufcTitle } from "#shared/utils/ufc";
 
 definePageMeta({ layout: false });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 
-// ?room= is "match:<id>" or "player:<id>" (PandaScore ids); anything else is the global chat.
-const roomParts = computed(() => String(route.query.room || "").match(/^(match|player):(\d{1,12})$/));
+// ?room= is "match:<id>", "player:<id>" (PandaScore ids) or "ufc:<id>"; anything else is the global chat.
+const roomParts = computed(() => String(route.query.room || "").match(/^(match|player|ufc):(\d{1,12})$/));
+const ufcId = computed(() => (roomParts.value?.[1] === "ufc" ? Number(roomParts.value[2]) : null));
 const matchId = computed(() => (roomParts.value?.[1] === "match" ? Number(roomParts.value[2]) : null));
 const playerId = computed(() => (roomParts.value?.[1] === "player" ? Number(roomParts.value[2]) : null));
 const room = computed(() => (roomParts.value ? `${roomParts.value[1]}:${roomParts.value[2]}` : "global"));
@@ -44,6 +50,11 @@ onMounted(async () => {
   try {
     player.value = (await $fetch(`/api/players/${playerId.value}`)).player;
   } catch {}
+});
+// An event's room shows the event and where it is.
+const ufcEvent = ref(null);
+onMounted(async () => {
+  if (ufcId.value) ufcEvent.value = await $fetch(`/api/ufc/${ufcId.value}`).catch(() => null);
 });
 const playerSubtitle = computed(() =>
   player.value ? [player.value.team?.name, player.value.videogame?.name].filter(Boolean).join(" · ") : ""
@@ -89,6 +100,7 @@ useHead({
   title: () => {
     if (matchId.value) return `${matchTitle.value || t("chat.matchTitle")} · BRjogando`;
     if (playerId.value) return `${player.value?.name || t("chat.playerTitle")} · BRjogando`;
+    if (ufcId.value) return `${ufcEvent.value ? ufcTitle(ufcEvent.value.title, locale.value) : t("ufc.chat")} · BRjogando`;
     return `${t("chat.globalTitle")} · BRjogando`;
   },
 });

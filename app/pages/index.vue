@@ -51,6 +51,13 @@
       </div>
     </v-expand-transition>
 
+    <!-- UFC (useUfc): the event of the week, with Brazilians on the card; hidden by the same filters as surf. -->
+    <v-expand-transition>
+      <div v-if="ufcStrip" class="home-container ufc-week">
+        <UfcStrip :event="ufcStrip" />
+      </div>
+    </v-expand-transition>
+
     <!-- PARTIDAS EM ALTA (live matches) -->
     <!-- Filters for both lists (live and upcoming), so they sit above the first one. -->
     <div class="filter-chips home-container" role="group" :aria-label="$t('home.filtersLabel')">
@@ -341,6 +348,12 @@ const surf = useSurf();
 const surfShown = computed(() => !isApp && !selectedGame.value && !showOnlyBookmarked.value);
 const surfLive = computed(() => (surfShown.value ? surf.value.live : []));
 
+// ---- UFC (owner, 2026-12-16) ---------------------------------------------------
+// One strip: the event on now, just over, or the next of this week. It has no card among the upcoming matches: the
+// strip already covers those 72 hours. /ufc lists the events further away.
+const { data: ufc } = useUfc();
+const ufcStrip = computed(() => (!isApp && !selectedGame.value && !showOnlyBookmarked.value ? ufc.value.strip : null));
+
 // ---- Upcoming: load more ----------------------------------------------------
 // The grid starts with the cards beside the sidebar plus one full row under it, so the news below
 // isn't pushed far down; "Load more" adds three rows at a time. Columns follow the grid's CSS breakpoints.
@@ -482,6 +495,11 @@ $gap: 24px;
 .home-section {
   margin-top: 48px;
   scroll-margin-top: 96px;
+}
+
+/* UFC's strip, under surf's when both are on. */
+.ufc-week {
+  padding-top: 20px;
 }
 
 /* Surf's strip, above the live matches. */

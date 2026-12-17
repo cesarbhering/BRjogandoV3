@@ -29,6 +29,18 @@ account are still running. Back to the app when Google approves (promote build 6
   WSL's YouTube (free; some 2026 finals days blocked in Brazil), sportv 3 and Globoplay (paid). Check again in March.
 - **Surf's last day** now lasts until midnight in Hawaii (`surfEventState`): it was over at 14:00 there.
 
+**UFC, built and committed on 2026-12-16, not pushed yet** (owner: strip C on desktop and A on phones, both with the venue, and
+the Arena modal, with chat):
+
+- `server/ufc/`: cards, results and who's Brazilian from **Wikipedia's API** (CC BY-SA: keep the credit and links),
+  start times and the main event's winner from **UFCalendar** (`UFCALENDAR_API_KEY`, free plan: **100 requests a
+  month**, shared by production and development; `budget.js` decides, never call it from a route or by hand in a loop).
+  Never ufc.com: its terms forbid scraping and databases. No UFC logo, posters or photos.
+- `/ufc` lists every event with a Brazilian; `/ufc/<key>` is one; `?ufc=<key>` the modal; chat room `ufc:<page id>`.
+  The home strip shows from 6 days before to 18 hours after the main card. No card among upcoming matches.
+- To see the strip outside fight week, in development: `/?ufc-demo=upcoming|live|over`, optionally `:<key>`.
+- Not seen yet on a real fight night: the first is 2027-01-16. Look for `[ufc]` in the log.
+
 After deploying: open `/llms.txt`, ask for indexing of the FAQ in Search Console, submit the sitemap in Bing.
 
 ## As of 2026-12-15

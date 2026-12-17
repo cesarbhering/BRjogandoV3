@@ -5,6 +5,7 @@
      <AppFooter /> 
     <ModalsMatchModalHost />
     <SurfEventModalHost />
+    <UfcEventModalHost />
     <AppToast />
   </v-app>
 </template>

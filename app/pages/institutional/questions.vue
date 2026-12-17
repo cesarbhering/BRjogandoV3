@@ -28,7 +28,7 @@ const FAQ = {
       {
         id: "o-que-e",
         q: "O que é o BRjogando?",
-        a: ["O BRjogando é um site gratuito e independente que acompanha times e jogadores brasileiros nos esports: partidas ao vivo, agenda, resultados, links para transmissões e notícias. Também acompanha os brasileiros no Championship Tour de surfe da WSL. Não precisa de cadastro."],
+        a: ["O BRjogando é um site gratuito e independente que acompanha times e jogadores brasileiros nos esports: partidas ao vivo, agenda, resultados, links para transmissões e notícias. Também acompanha os brasileiros no UFC e no Championship Tour de surfe da WSL. Não precisa de cadastro."],
       },
       {
         id: "onde-assistir",
@@ -77,6 +77,13 @@ const FAQ = {
         ],
       },
       {
+        id: "ufc",
+        q: "Onde assistir ao UFC no Brasil? Tem pay-per-view?",
+        a: ["No Brasil, o UFC passa no Paramount+ desde janeiro de 2026, com assinatura e sem pay-per-view. O BRjogando lista os próximos eventos com brasileiros, com o card, o horário e o local de cada um."],
+        to: "/ufc",
+        link: "Ver os eventos do UFC",
+      },
+      {
         id: "salvar",
         q: "Como seguir um time ou salvar uma partida?",
         a: ["Use o botão de seguir do time ou o marcador da partida. Seguir um time salva todas as partidas dele, e o filtro Salvos mostra só o que você salvou. No site, isso fica apenas no seu navegador, então não aparece em outro aparelho."],
@@ -92,7 +99,7 @@ const FAQ = {
         id: "fontes",
         q: "De onde vêm os dados das partidas?",
         a: [
-          "Partidas, placares, times e campeonatos de esports: Source: PandaScore. Jogos de luta: start.gg. Elencos e ranking de Counter-Strike: Valve. Detalhes jogo a jogo: OpenDota e Valve no Dota 2, Leaguepedia e LoL Esports no League of Legends. Surfe: World Surf League.",
+          "Partidas, placares, times e campeonatos de esports: Source: PandaScore. Jogos de luta: start.gg. Elencos e ranking de Counter-Strike: Valve. Detalhes jogo a jogo: OpenDota e Valve no Dota 2, Leaguepedia e LoL Esports no League of Legends. Surfe: World Surf League. UFC: Wikipédia (CC BY-SA 4.0) e UFCalendar.",
           "Como os dados vêm de terceiros, podem atrasar ou conter erros. O BRjogando não tem vínculo com times, ligas ou desenvolvedoras.",
         ],
         to: "/institutional/terms",
@@ -109,7 +116,7 @@ const FAQ = {
       {
         id: "o-que-e",
         q: "What is BRjogando?",
-        a: ["BRjogando is a free, independent site that follows Brazilian teams and players in esports: live matches, schedules, results, links to streams and news. It also follows the Brazilians in surfing's WSL Championship Tour. No account is needed."],
+        a: ["BRjogando is a free, independent site that follows Brazilian teams and players in esports: live matches, schedules, results, links to streams and news. It also follows the Brazilians in the UFC and in surfing's WSL Championship Tour. No account is needed."],
       },
       {
         id: "onde-assistir",
@@ -158,6 +165,13 @@ const FAQ = {
         ],
       },
       {
+        id: "ufc",
+        q: "Where can I watch the UFC in Brazil? Is it pay-per-view?",
+        a: ["In Brazil, the UFC has been on Paramount+ since January 2026, with a subscription and no pay-per-view. BRjogando lists the next events with Brazilians, each with its card, time and venue."],
+        to: "/ufc",
+        link: "See the UFC events",
+      },
+      {
         id: "salvar",
         q: "How do I follow a team or save a match?",
         a: ["Use the team's follow button or the match's bookmark. Following a team bookmarks all its matches, and the bookmarks filter shows only what you saved. On the site this stays in your browser alone, so it won't show on another device."],
@@ -173,7 +187,7 @@ const FAQ = {
         id: "fontes",
         q: "Where does the match data come from?",
         a: [
-          "Esports matches, scores, teams and tournaments: Source: PandaScore. Fighting games: start.gg. Counter-Strike squads and ranking: Valve. Game by game: OpenDota and Valve for Dota 2, Leaguepedia and LoL Esports for League of Legends. Surfing: World Surf League.",
+          "Esports matches, scores, teams and tournaments: Source: PandaScore. Fighting games: start.gg. Counter-Strike squads and ranking: Valve. Game by game: OpenDota and Valve for Dota 2, Leaguepedia and LoL Esports for League of Legends. Surfing: World Surf League. UFC: Wikipedia (CC BY-SA 4.0) and UFCalendar.",
           "As the data comes from third parties, it can be late or wrong. BRjogando has no ties to the teams, leagues or game developers.",
         ],
         to: "/institutional/terms",

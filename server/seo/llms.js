@@ -43,8 +43,8 @@ function line(match, origin, detail) {
   return `- [${names}](${origin}/partida/${match.id}): ${about}`;
 }
 
-/** { origin, running, upcoming: matches as the live lists serve them, surf: listed events not over, now } -> text */
-export function llmsText({ origin, running = [], upcoming = [], surf = [], now = Date.now() }) {
+/** { origin, running, upcoming: matches as the live lists serve them, surf, ufc: listed events not over, now } -> text */
+export function llmsText({ origin, running = [], upcoming = [], surf = [], ufc = [], now = Date.now() }) {
   const live = running.filter(listed).slice(0, MAX);
   const next = upcoming.filter((match) => listed(match) && timeOf(match) && timeOf(match) <= now + SOON_MS).slice(0, MAX);
   const page = (name, path, about) => `- [${name}](${origin}${path}): ${about}`;
@@ -83,6 +83,17 @@ export function llmsText({ origin, running = [], upcoming = [], surf = [], now =
           "## Surf (WSL Championship Tour)",
           "",
           ...surf.map((event) => page(plain(event.name), `/surfe/${event.key}`, `${event.start} to ${event.end}, the Brazilians and where to watch`)),
+          "",
+        ]
+      : []),
+    ...(ufc.length
+      ? [
+          "## UFC (events with Brazilians)",
+          "",
+          page("UFC", "/ufc", "every coming event with a Brazilian on the card"),
+          ...ufc.map((event) => page(plain(event.title), `/ufc/${event.key}`, `${event.date}, the Brazilians, the card and where to watch`)),
+          "",
+          "UFC cards are adapted from Wikipedia (CC BY-SA 4.0); each event's page links to the article.",
           "",
         ]
       : []),

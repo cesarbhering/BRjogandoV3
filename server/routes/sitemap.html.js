@@ -9,6 +9,7 @@ const KINDS = [
   ["team-list", "Teams of a game"],
   ["team", "Teams"],
   ["surf", "Surf events"],
+  ["ufc", "UFC events"],
   ["match", "Matches in the live lists"],
   ["archived", "Archived matches"],
 ];

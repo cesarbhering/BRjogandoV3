@@ -18,6 +18,8 @@ import { FEATURED_GAMES, findGame } from "#shared/utils/games";
 import { findGameBySegment } from "#shared/utils/teams";
 import { surfEventPath } from "#shared/utils/surf";
 import { surfEvents } from "../surf/surf";
+import { ufcEventPath } from "#shared/utils/ufc";
+import { ufcEvents } from "../ufc/ufc";
 
 const ARCHIVE_MAX = 5000;
 
@@ -25,6 +27,7 @@ const PAGES = [
   { path: "/", changefreq: "always", priority: "1.0" },
   { path: "/jogos", changefreq: "daily", priority: "0.7" },
   ...FEATURED_GAMES.map((game) => ({ path: `/jogos/${game.page}`, changefreq: "hourly", priority: "0.8" })),
+  { path: "/ufc", changefreq: "daily", priority: "0.7" },
   { path: "/palpites", changefreq: "daily", priority: "0.6" },
   { path: "/times", changefreq: "daily", priority: "0.7" },
   { path: "/institutional/questions", changefreq: "monthly", priority: "0.6" },
@@ -41,7 +44,8 @@ export const inLocale = (path, code) => (code === "en" ? `/en${path === "/" ? ""
 
 /**
  * The pages, once each (both languages are written from it): { path, kind, label?, changefreq, priority, lastmod? }.
- * kind: page, team-list, team, surf (an event of the WSL tour), match (live lists) or archived; label: what it is, for
+ * kind: page, team-list, team, surf (an event of the WSL tour), ufc (an event with
+ * Brazilians), match (live lists) or archived; label: what it is, for
  * people (not in the XML).
  */
 export function sitemapEntries() {
@@ -72,5 +76,6 @@ export function sitemapEntries() {
     priority: "0.6",
   }));
   const surf = surfEvents().map((event) => ({ path: surfEventPath(event.key), kind: "surf", label: `${event.name} · ${event.start}`, changefreq: "daily", priority: "0.6" }));
-  return [...PAGES.map((page) => ({ ...page, kind: "page" })), ...lists, ...teams, ...surf, ...matches, ...archived];
+  const ufc = ufcEvents().map((event) => ({ path: ufcEventPath(event.key), kind: "ufc", label: `${event.title} · ${event.date}`, changefreq: "daily", priority: "0.6" }));
+  return [...PAGES.map((page) => ({ ...page, kind: "page" })), ...lists, ...teams, ...surf, ...ufc, ...matches, ...archived];
 }

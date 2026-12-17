@@ -214,7 +214,7 @@ const STICK_TO_BOTTOM_PX = 80;
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
 const props = defineProps({
-  // "global", "match:<id>" or "player:<id>"
+  // "global", "match:<id>", "player:<id>" or "ufc:<id>"
   room: { type: String, required: true },
   // The PandaScore match, for match rooms. Its status is saved with each message.
   match: { type: Object, default: null },
@@ -239,11 +239,12 @@ const unseen = ref(0);
 let stuckToBottom = true;
 
 const isPlayerRoom = computed(() => props.room.startsWith("player:"));
+const isEventRoom = computed(() => props.room.startsWith("ufc:"));
 const emptyText = computed(() =>
-  isPlayerRoom.value ? t("chat.emptyPlayer") : props.match ? t("chat.emptyMatch") : t("chat.emptyGlobal")
+  isPlayerRoom.value ? t("chat.emptyPlayer") : isEventRoom.value ? t("ufc.chatEmpty") : props.match ? t("chat.emptyMatch") : t("chat.emptyGlobal")
 );
 const placeholder = computed(() =>
-  isPlayerRoom.value ? t("chat.placeholderPlayer") : props.match ? t("chat.placeholderMatch") : t("chat.placeholderGlobal")
+  isPlayerRoom.value ? t("chat.placeholderPlayer") : isEventRoom.value ? t("ufc.chatPlaceholder") : props.match ? t("chat.placeholderMatch") : t("chat.placeholderGlobal")
 );
 
 // ---- Message list -------------------------------------------------------

@@ -10,6 +10,7 @@
           <NuxtLinkLocale :to="{ name: 'institutional-contact' }">{{ $t("footer.contact") }}</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-terms' }">{{ $t("footer.terms") }}</NuxtLinkLocale>
           <NuxtLinkLocale to="/jogos">{{ $t("footer.games") }}</NuxtLinkLocale>
+          <NuxtLinkLocale to="/ufc">UFC</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-profile' }">{{ $t("footer.profile") }}</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-questions' }">{{ $t("footer.faq") }}</NuxtLinkLocale>
           <NuxtLinkLocale :to="{ name: 'institutional-privacy' }">{{ $t("footer.privacy") }}</NuxtLinkLocale>
